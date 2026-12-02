@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perhitungan Hadiah Togel IDN</title>
+<style>
+/*
+  Halaman "PERHITUNGAN HADIAH TOGEL IDN" — file TERPISAH yang ditampilkan lewat
+  iframe di dalam index.html. Judul berjalan (topbar) tetap ada di index.html.
+  Untuk mengubah tampilan (CSS), daftar pasaran, atau tarif hadiah, cukup edit
+  file ini: bagian CSS ini = tampilan, bagian JavaScript di bawah = data tarif
+  per pasaran + logika kalkulator.
+*/
+  :root{
+    --bg-app: #11113d;
+    --bg-panel: #0a0d1a;
+    --bg-card: #0a0d24;
+    --header-biru: #12163b;
+    --accent-emas: #dbc36e;
+    --pink: #e91e63;
+    --pink-dark: #c2185b;
+    --blue: #2196d8;
+    --white: #f5f3cb;
+    --calm-teal: #3e6a63;
+    --calm-teal-dark: #2c4d47;
+    --calm-taupe: #6e5f52;
+    --calm-taupe-dark: #55483e;
+    --greend: #e6f5cb;
+    --input-bg: #e9edf3;
+    --input-text: #6b7280;
+    --border-soft: rgba(255,255,255,0.15);
+    --text-light: #f3ede7;
+  }
+  *{ box-sizing: border-box; }
+  /* Aturan dasar yang sebelumnya diwarisi dari index.html (reset margin/padding,
+     font dasar, dan teks tebal) — disalin ke sini supaya tampilan TIDAK berubah
+     setelah dipisah. */
+  *{ margin:0; padding:0; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  * { font-weight:bold !important; }
+  html, body{ margin:0; }
+  body{
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--text-light);
+  }
+
+.panel{
+    margin: 14px 16px;
+    background: var(--bg-panel);
+    border-radius:8px;
+    padding:18px 20px 26px;
+    box-shadow: 0 0 30px rgba(255,255,255,0.12), 0 0 0 1px rgba(255,255,255,0.06);
+  }
+.market-dropdown{
+    position:relative;
+    display:inline-block;
+    margin-bottom:10px;
+  }
+.market-toggle{
+    background:none;
+    border:none;
+    color: var(--greend);
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:2px 0;
+    font-family:Arial, sans-serif;
+  }
+.market-toggle .caret{
+    font-size:14px;
+    transition: transform .15s ease;
+    color: var(--greend);
+  }
+.market-toggle.open .caret{ transform: rotate(180deg); }
+.market-list{
+    position:absolute;
+    top:calc(100% + 6px);
+    left:0;
+    background: var(--bg-card);
+    border:1px solid var(--border-soft);
+    border-radius:6px;
+    min-width:260px;
+    max-height:340px;
+    overflow:hidden;
+    z-index:20;
+    box-shadow:0 8px 20px rgba(0,0,0,0.4);
+    display:none;
+  }
+.market-list.show{ display:block; }
+.market-search{
+    width:100%;
+    box-sizing:border-box;
+    padding:10px 14px;
+    border:none;
+    border-bottom:1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.07);
+    color: var(--text-light);
+    font-size:15px;
+    outline:none;
+  }
+.market-search::placeholder{ color: rgba(255,255,255,0.45); }
+.market-items{
+    max-height:290px;
+    overflow-y:auto;
+  }
+.market-item{
+    padding:10px 16px;
+    font-size:16px;
+    cursor:pointer;
+    color: var(--text-light);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    white-space:nowrap;
+    font-family:Arial, sans-serif;
+  }
+.market-item:last-child{ border-bottom:none; }
+.market-item:hover{ background: rgba(255,255,255,0.08); }
+.market-item.active{ color: var(--greend-dark); font-weight:700; }
+.market-empty{
+    padding:14px 16px;
+    color: rgba(255,255,255,0.5);
+    font-size:14px;
+    text-align:center;
+  }
+hr.divider{
+    border:none;
+    border-top:1px solid rgba(255,255,255,0.35);
+    margin: 8px 0 16px;
+  }
+.tabs{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:14px;
+  }
+.tab-btn{
+    background:#3a1b5e;
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:6px;
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:0.5px;
+    cursor:pointer;
+  }
+.tab-btn.active{
+    background:#6a2fc0;
+  }
+.section-pill-wrap{
+    text-align:center;
+    margin: 6px 0 16px;
+  }
+.section-pill{
+    display:inline-block;
+    border:1.5px solid var(--accent-emas);
+    color:#fff;
+    font-size:14px;
+    font-weight:800;
+    padding:5px 14px;
+    border-radius:5px;
+  }
+.group-block{ margin-bottom: 8px; }
+.cards-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap:16px;
+  }
+.card{
+    background: var(--bg-card);
+    border-radius:8px;
+    padding:16px 16px 18px;
+    border: 1px solid rgba(255,255,255,0.35);
+  }
+.card h3{
+    font-size:18px;
+    font-weight:800;
+    text-align:center;
+    margin:0 0 8px;
+    letter-spacing:0.4px;
+    color:#ffffff;
+    white-space:nowrap;
+  }
+.card .meta{
+    text-align:center;
+    font-size:14px;
+    font-weight:700;
+    color:#f0e2d6;
+    border-top:1px dashed rgba(255,255,255,0.3);
+    border-bottom:1px dashed rgba(255,255,255,0.3);
+    padding:6px 0;
+    margin-bottom:12px;
+  }
+.card input{
+    width:100%;
+    padding:9px 10px;
+    border-radius:6px;
+    border:none;
+    background: var(--input-bg);
+    color:#1f2937;
+    font-size:15px;
+    text-align:center;
+    margin-bottom:10px;
+  }
+.card input::placeholder{ color: var(--input-text); }
+.btn-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:6px;
+  }
+.btn{
+    flex:1;
+    border:none;
+    padding:8px 0;
+    border-radius:6px;
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:0.4px;
+    cursor:pointer;
+    color:#fff;
+  }
+.btn-hitung{ background: var(--calm-teal); }
+.btn-hitung:hover{ background: var(--calm-teal-dark); }
+.btn-reset{ background: var(--calm-taupe); }
+.btn-reset:hover{ background: var(--calm-taupe-dark); }
+.result-box{
+    margin-top:10px;
+    border:1px dashed rgba(255,255,255,0.4);
+    border-radius:6px;
+    padding:9px 11px;
+    font-size:16px;
+  }
+.result-line{
+    display:block;
+    text-align:center;
+    padding:3px 0;
+    font-weight:700;
+  }
+.result-line .label{ color:#e7e0da; font-weight:700; }
+.result-line.bayar .value{ color:#4fc3ff; font-weight:800; }
+.result-line.menang .value{ color: var(--greend-dark); font-weight:800; }
+.result-line.total{
+    border-top:1px dashed rgba(255,255,255,0.3);
+    margin-top:4px;
+    padding-top:6px;
+    font-size:17px;
+  }
+.result-line.total .label{ color:#ffb35c; font-weight:800; }
+.result-line.total .value{ color:#ff7a3c; font-weight:800; }
+.error-text{
+    color:#ff8080;
+    font-size:13px;
+    text-align:center;
+    margin-top:6px;
+  }
+@media (max-width:600px){
+    .panel{ padding:14px 12px 20px; margin:8px; }
+    .tab-btn{ padding:8px 10px; font-size:14px; }
+  }
+@media (max-width:400px){
+    .card h3{ font-size:15px; letter-spacing:0.2px; }
+  }
+
+  /* Aturan di bawah ini dulunya berasal dari <style> menu Odds yang ikut berlaku
+     global di index.html dan ikut menata tombol tab & tombol Reset kalkulator.
+     Disalin ke sini supaya tampilan TIDAK berubah setelah dipisah. */
+@media(max-width: 900px) {
+    .tab-btn {
+                font-size: 15px;
+                white-space: normal;
+            }
+}
+@media(max-width: 768px) {
+    .tab-btn {
+                font-size: 15px;
+                white-space: normal;
+            }
+}
+.tab-btn {
+            background-color: #111d16;
+            border: 1px solid #1e3828;
+            border-radius: 10px;
+            padding: 10px 8px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 13px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+.tab-btn.active {
+            background: linear-gradient(135deg, #00b0ff, #00e676);
+            color: #000;
+            border: none;
+            box-shadow: 0 0 15px rgba(0, 230, 118, 0.4);
+        }
+  .btn-reset,
+    .btn-outline {
+        background-color: #0d1711;
+        color: #ff5252;
+        border: 1px solid #ff5252;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 17px;
+        cursor: pointer;
+        transition: 0.2s;
+        padding: 12px;
+    }
+</style>
+</head>
+<body>
+
+<div class="panel">
+    <div class="market-dropdown">
+      <button type="button" class="market-toggle" id="marketToggleIdn">
+        <span id="marketLabelIdn">TOTO MACAU 4D</span>
+        <span class="caret">&#9660;</span>
+      </button>
+      <div class="market-list" id="marketListIdn"></div>
+    </div>
+    <hr class="divider">
+
+    <div class="tabs" id="tabsIdn"></div>
+    <div class="section-pill-wrap" id="activePillIdn" style="display:none;">
+      <span class="section-pill" id="activePillTextIdn"></span>
+    </div>
+
+    <div id="contentIdn"></div>
+  </div>
+
+<script>
+(function(){
+
+  // Urutan & label tab (dipakai oleh kalkulator di bawah)
+  var TAB_ORDER = ["semua","diskon","betfull","prize","tepatbb","lainnya"];
+  var TAB_LABELS = {
+    semua:"SEMUA", diskon:"DISKON", betfull:"BET FULL",
+    prize:"PRIZE", tepatbb:"TEPAT & BB", lainnya:"LAINNYA"
+  };
+
+  // ---------------------------------------------------------------------
+  // Perhitungan Togel IDN market list. No specific rate data has been
+  // provided for these markets yet, so all of them are wired to the same
+  // Hongkong-style placeholder rate table (including Prize) for now.
+  // Update each entry's categories once the real rates are available.
+  // ---------------------------------------------------------------------
+  var IDN_MARKET_NAMES = [
+    "TOTO MACAU 4D",
+    "TOTO MACAU 5D",
+    "KINGKONG",
+    "BANGKOK",
+    "BRUNEI",
+    "CHELSEA",
+    "HONGKONG",
+    "HUA HIN",
+    "MAGNUM4D",
+    "NEVADA",
+    "POIPET",
+    "SYDNEY",
+    "TOTO CAMBODIA",
+    "BULLSEYE",
+    "CALIFORNIA",
+    "CAROLINA EVE",
+    "CAROLINA DAY",
+    "FLORIDA EVE",
+    "FLORIDA MID",
+    "KENTUCKY EVE",
+    "KENTUCKY MID",
+    "NEW YORK EVE",
+    "NEW YORK MID",
+    "OREGON",
+    "PCSO",
+    "SINGAPORE",
+    "HOKI DRAW",
+    "JAKARTA",
+    "TOTOMALI"
+  ];
+  var IDN_MARKETS = {};
+  // Tiap pasaran di daftar ini diberi tabel tarif sendiri di bawah (seluruhnya
+  // ditimpa di bagian-bagian berikutnya), jadi isi awal ini hanya penampung.
+  IDN_MARKET_NAMES.forEach(function(name){
+    IDN_MARKETS[name] = { categories: {} };
+  });
+
+  // Perhitungan Togel IDN: Hongkong & Sydney rates confirmed per reference
+  // screenshots (different from the PNG menu's rates: extra Diskon 2D
+  // variants, different Bet Full multipliers, and an expanded Lainnya list).
+  var IDN_HK_SYD_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 4D", diskon:66.5, mode:"hadiah", value:3000 },
+        { name:"DISKON 3D", diskon:59.5, mode:"hadiah", value:400 },
+        { name:"DISKON 2D", diskon:29.5, mode:"hadiah", value:70 },
+        { name:"DISKON 2D DEPAN", diskon:29.5, mode:"hadiah", value:65 },
+        { name:"DISKON 2D TENGAH", diskon:29.5, mode:"hadiah", value:65 }
+      ]
+    },
+    betfull: {
+      label: "Bet Full",
+      items: [
+        { name:"BET FULL 4D", diskon:0, mode:"hadiah", value:9800 },
+        { name:"BET FULL 3D", diskon:0, mode:"hadiah", value:980 },
+        { name:"BET FULL 2D", diskon:0, mode:"hadiah", value:98 }
+      ]
+    },
+    prize: {
+      label: "Prize",
+      items: [
+        { name:"PRIZE 1 - 1", diskon:0, mode:"hadiah", value:6500 },
+        { name:"PRIZE 1 - 2", diskon:0, mode:"hadiah", value:650 },
+        { name:"PRIZE 1 - 3", diskon:0, mode:"hadiah", value:70 },
+        { name:"PRIZE 2 - 1", diskon:0, mode:"hadiah", value:2100 },
+        { name:"PRIZE 2 - 2", diskon:0, mode:"hadiah", value:210 },
+        { name:"PRIZE 2 - 3", diskon:0, mode:"hadiah", value:20 },
+        { name:"PRIZE 3 - 1", diskon:0, mode:"hadiah", value:1100 },
+        { name:"PRIZE 3 - 2", diskon:0, mode:"hadiah", value:110 },
+        { name:"PRIZE 3 - 3", diskon:0, mode:"hadiah", value:8 }
+      ]
+    },
+    tepatbb: {
+      label: "Tepat & BB",
+      items: [
+        { name:"4D TEPAT", diskon:0, mode:"hadiah", value:4000 },
+        { name:"4D BB", diskon:0, mode:"hadiah", value:200 },
+        { name:"3D TEPAT", diskon:0, mode:"hadiah", value:400 },
+        { name:"3D BB", diskon:0, mode:"hadiah", value:100 },
+        { name:"2D TEPAT", diskon:0, mode:"hadiah", value:70 },
+        { name:"2D BB", diskon:0, mode:"hadiah", value:20 }
+      ]
+    },
+    lainnya: {
+      label: "Lainnya",
+      showTotal: true,
+      items: [
+        { name:"COLOK BEBAS", diskon:6, mode:"hadiah", value:1.5 },
+        { name:"COLOK BEBAS ( 2 )", diskon:6, mode:"hadiah", value:3 },
+        { name:"COLOK BEBAS ( 3 )", diskon:6, mode:"hadiah", value:4.5 },
+        { name:"COLOK BEBAS ( 4 )", diskon:6, mode:"hadiah", value:6 },
+        { name:"COLOK BEBAS 2D ( 2 )", diskon:10, mode:"hadiah", value:7 },
+        { name:"COLOK BEBAS 2D ( 3 )", diskon:10, mode:"hadiah", value:11 },
+        { name:"COLOK BEBAS 2D ( 4 )", diskon:10, mode:"hadiah", value:18 },
+        { name:"COLOK JITU", diskon:6, mode:"hadiah", value:8 },
+        { name:"MACAU SHIO", diskon:10, mode:"hadiah", value:110 },
+        { name:"COLOK NAGA ( 3 )", diskon:10, mode:"hadiah", value:23 },
+        { name:"COLOK NAGA ( 4 )", diskon:10, mode:"hadiah", value:35 },
+        { name:"SHIO", diskon:5, mode:"hadiah", value:9.5 },
+        { name:"50 - 50", diskon:2, mode:"kei", value:-3 },
+        { name:"TENGAH TEPI", diskon:2, mode:"kei", value:-3 },
+        { name:"SILANG HOMO", diskon:2, mode:"kei", value:-3 },
+        { name:"KEMBANG - KEMPIS - KEMBAR", diskon:2, mode:"kei", value:-3 },
+        { name:"KOMBINASI", diskon:8, mode:"hadiah", value:2.6 },
+        { name:"DASAR GANJIL - BESAR", diskon:2, mode:"kei", value:-25 },
+        { name:"DASAR GENAP - KECIL", diskon:2, mode:"kei", value:10 }
+      ]
+    }
+  };
+  IDN_MARKETS["HONGKONG"] = { categories: IDN_HK_SYD_CATEGORIES };
+  IDN_MARKETS["SYDNEY"] = { categories: IDN_HK_SYD_CATEGORIES };
+
+  // Perhitungan Togel IDN: PCSO / Bullseye / California / Oregon / Kentucky /
+  // Florida / Carolina / New York rates per reference screenshots. Same
+  // Diskon (5 items) and Lainnya (19 items) as Hongkong/Sydney's IDN table,
+  // but Bet Full is x10000/x1000/x100 and there is no Prize category.
+  var IDN_US_CATEGORIES = {
+    diskon: IDN_HK_SYD_CATEGORIES.diskon,
+    betfull: {
+      label: "Bet Full",
+      items: [
+        { name:"BET FULL 4D", diskon:0, mode:"hadiah", value:10000 },
+        { name:"BET FULL 3D", diskon:0, mode:"hadiah", value:1000 },
+        { name:"BET FULL 2D", diskon:0, mode:"hadiah", value:100 }
+      ]
+    },
+    tepatbb: IDN_HK_SYD_CATEGORIES.tepatbb,
+    lainnya: IDN_HK_SYD_CATEGORIES.lainnya
+  };
+  ["PCSO","BULLSEYE","CALIFORNIA","OREGON",
+   "KENTUCKY EVE","KENTUCKY MID",
+   "FLORIDA EVE","FLORIDA MID",
+   "CAROLINA EVE","CAROLINA DAY",
+   "NEW YORK MID","NEW YORK EVE"].forEach(function(name){
+    IDN_MARKETS[name] = { categories: IDN_US_CATEGORIES };
+  });
+
+  // Perhitungan Togel IDN: CHELSEA, POIPET, BRUNEI, BANGKOK, HUA HIN, NEVADA,
+  // MAGNUM4D, SINGAPORE rates per reference screenshots. Same Diskon, Prize,
+  // Tepat & BB, and Lainnya as Hongkong/Sydney's IDN table, but Bet Full is
+  // x10000/x1000/x100 (same multipliers as the US-style markets).
+  var IDN_CHELSEA_GROUP_CATEGORIES = {
+    diskon: IDN_HK_SYD_CATEGORIES.diskon,
+    betfull: IDN_US_CATEGORIES.betfull,
+    prize: IDN_HK_SYD_CATEGORIES.prize,
+    tepatbb: IDN_HK_SYD_CATEGORIES.tepatbb,
+    lainnya: IDN_HK_SYD_CATEGORIES.lainnya
+  };
+  ["CHELSEA","POIPET","BRUNEI","BANGKOK","HUA HIN",
+   "NEVADA","MAGNUM4D","SINGAPORE","TOTO CAMBODIA"].forEach(function(name){
+    IDN_MARKETS[name] = { categories: IDN_CHELSEA_GROUP_CATEGORIES };
+  });
+
+  // Perhitungan Togel IDN: KINGKONG rates per reference screenshots. No
+  // Prize category for this market. Diskon has only 3 items (4D/3D/2D, no
+  // Depan/Tengah). Bet Full is x9000/x950/x95. Lainnya keeps the same
+  // 19-item list/order as Hongkong's IDN table but with 0% diskon on every
+  // item and its own set of hadiah/kei values.
+  var IDN_KINGKONG_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 4D", diskon:33, mode:"hadiah", value:6000 },
+        { name:"DISKON 3D", diskon:24, mode:"hadiah", value:700 },
+        { name:"DISKON 2D", diskon:15, mode:"hadiah", value:80 }
+      ]
+    },
+    betfull: {
+      label: "Bet Full",
+      items: [
+        { name:"BET FULL 4D", diskon:0, mode:"hadiah", value:9000 },
+        { name:"BET FULL 3D", diskon:0, mode:"hadiah", value:950 },
+        { name:"BET FULL 2D", diskon:0, mode:"hadiah", value:95 }
+      ]
+    },
+    tepatbb: IDN_HK_SYD_CATEGORIES.tepatbb,
+    lainnya: {
+      label: "Lainnya",
+      showTotal: true,
+      items: [
+        { name:"COLOK BEBAS", diskon:0, mode:"hadiah", value:1.6 },
+        { name:"COLOK BEBAS ( 2 )", diskon:0, mode:"hadiah", value:3.2 },
+        { name:"COLOK BEBAS ( 3 )", diskon:0, mode:"hadiah", value:4.8 },
+        { name:"COLOK BEBAS ( 4 )", diskon:0, mode:"hadiah", value:6.4 },
+        { name:"COLOK BEBAS 2D ( 2 )", diskon:0, mode:"hadiah", value:7 },
+        { name:"COLOK BEBAS 2D ( 3 )", diskon:0, mode:"hadiah", value:13 },
+        { name:"COLOK BEBAS 2D ( 4 )", diskon:0, mode:"hadiah", value:21 },
+        { name:"COLOK JITU", diskon:0, mode:"hadiah", value:8.3 },
+        { name:"MACAU SHIO", diskon:0, mode:"hadiah", value:110 },
+        { name:"COLOK NAGA ( 3 )", diskon:0, mode:"hadiah", value:27 },
+        { name:"COLOK NAGA ( 4 )", diskon:0, mode:"hadiah", value:41 },
+        { name:"SHIO", diskon:0, mode:"hadiah", value:10 },
+        { name:"50 - 50", diskon:0, mode:"kei", value:-5 },
+        { name:"KOMBINASI", diskon:0, mode:"hadiah", value:2.8 },
+        { name:"SILANG HOMO", diskon:0, mode:"kei", value:-2.2 },
+        { name:"TENGAH TEPI", diskon:0, mode:"kei", value:-2.2 },
+        { name:"KEMBANG - KEMPIS - KEMBAR", diskon:0, mode:"kei", value:-2.2 },
+        { name:"DASAR GANJIL - BESAR", diskon:0, mode:"kei", value:-25 },
+        { name:"DASAR GENAP - KECIL", diskon:0, mode:"kei", value:10 }
+      ]
+    }
+  };
+  IDN_MARKETS["KINGKONG"] = { categories: IDN_KINGKONG_CATEGORIES };
+
+  // Perhitungan Togel IDN: TOTOMALI rates per reference screenshots. Diskon
+  // has only 3 items (4D/3D/2D, no Depan/Tengah) with its own rates. Bet
+  // Full is x10000/x1000/x100. Prize and Tepat & BB match Hongkong/Sydney's
+  // IDN table. Lainnya keeps Hongkong's diskon % per item but with its own
+  // hadiah/kei values (matching Kingkong's Lainnya numbers).
+  var IDN_TOTOMALI_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 4D", diskon:67, mode:"hadiah", value:3000 },
+        { name:"DISKON 3D", diskon:57, mode:"hadiah", value:400 },
+        { name:"DISKON 2D", diskon:27, mode:"hadiah", value:70 }
+      ]
+    },
+    betfull: IDN_US_CATEGORIES.betfull,
+    prize: IDN_HK_SYD_CATEGORIES.prize,
+    tepatbb: IDN_HK_SYD_CATEGORIES.tepatbb,
+    lainnya: {
+      label: "Lainnya",
+      showTotal: true,
+      items: [
+        { name:"COLOK BEBAS", diskon:6, mode:"hadiah", value:1.6 },
+        { name:"COLOK BEBAS ( 2 )", diskon:6, mode:"hadiah", value:3.2 },
+        { name:"COLOK BEBAS ( 3 )", diskon:6, mode:"hadiah", value:4.8 },
+        { name:"COLOK BEBAS ( 4 )", diskon:6, mode:"hadiah", value:6.4 },
+        { name:"COLOK BEBAS 2D ( 2 )", diskon:10, mode:"hadiah", value:7 },
+        { name:"COLOK BEBAS 2D ( 3 )", diskon:10, mode:"hadiah", value:13 },
+        { name:"COLOK BEBAS 2D ( 4 )", diskon:10, mode:"hadiah", value:21 },
+        { name:"COLOK JITU", diskon:6, mode:"hadiah", value:8.3 },
+        { name:"MACAU SHIO", diskon:10, mode:"hadiah", value:110 },
+        { name:"COLOK NAGA ( 3 )", diskon:10, mode:"hadiah", value:27 },
+        { name:"COLOK NAGA ( 4 )", diskon:10, mode:"hadiah", value:41 },
+        { name:"SHIO", diskon:5, mode:"hadiah", value:9.5 },
+        { name:"50 - 50", diskon:2, mode:"kei", value:-5 },
+        { name:"TENGAH TEPI", diskon:2, mode:"kei", value:-2.2 },
+        { name:"SILANG HOMO", diskon:2, mode:"kei", value:-2.2 },
+        { name:"KEMBANG - KEMPIS - KEMBAR", diskon:2, mode:"kei", value:-2.2 },
+        { name:"KOMBINASI", diskon:8, mode:"hadiah", value:2.8 },
+        { name:"DASAR GANJIL - BESAR", diskon:2, mode:"kei", value:-25 },
+        { name:"DASAR GENAP - KECIL", diskon:2, mode:"kei", value:10 }
+      ]
+    }
+  };
+  IDN_MARKETS["TOTOMALI"] = { categories: IDN_TOTOMALI_CATEGORIES };
+
+  // Perhitungan Togel IDN: JAKARTA rates per reference screenshots. No
+  // Prize category for this market. Diskon has only 3 items (4D/3D/2D, no
+  // Depan/Tengah) matching Hongkong/Sydney's first 3 Diskon rates. Bet Full
+  // is x10000/x1000/x100, Tepat & BB matches Hongkong/Sydney, and Lainnya
+  // matches Totomali's Lainnya list exactly.
+  var IDN_JAKARTA_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 4D", diskon:66.5, mode:"hadiah", value:3000 },
+        { name:"DISKON 3D", diskon:59.5, mode:"hadiah", value:400 },
+        { name:"DISKON 2D", diskon:29.5, mode:"hadiah", value:70 }
+      ]
+    },
+    betfull: IDN_US_CATEGORIES.betfull,
+    tepatbb: IDN_HK_SYD_CATEGORIES.tepatbb,
+    lainnya: IDN_TOTOMALI_CATEGORIES.lainnya
+  };
+  IDN_MARKETS["JAKARTA"] = { categories: IDN_JAKARTA_CATEGORIES };
+
+  // Perhitungan Togel IDN: HOKI DRAW rates per reference screenshots. No
+  // Prize category for this market. Diskon is a flat 20% across 4D/3D/2D
+  // with its own hadiah values. Bet Full is x10000/x1000/x100. Tepat & BB
+  // and Lainnya both use their own unique hadiah/kei values for this market.
+  var IDN_HOKIDRAW_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 4D", diskon:20, mode:"hadiah", value:7000 },
+        { name:"DISKON 3D", diskon:20, mode:"hadiah", value:750 },
+        { name:"DISKON 2D", diskon:20, mode:"hadiah", value:75 }
+      ]
+    },
+    betfull: IDN_US_CATEGORIES.betfull,
+    tepatbb: {
+      label: "Tepat & BB",
+      items: [
+        { name:"4D TEPAT", diskon:0, mode:"hadiah", value:5000 },
+        { name:"4D BB", diskon:0, mode:"hadiah", value:180 },
+        { name:"3D TEPAT", diskon:0, mode:"hadiah", value:500 },
+        { name:"3D BB", diskon:0, mode:"hadiah", value:75 },
+        { name:"2D TEPAT", diskon:0, mode:"hadiah", value:80 },
+        { name:"2D BB", diskon:0, mode:"hadiah", value:15 }
+      ]
+    },
+    lainnya: {
+      label: "Lainnya",
+      showTotal: true,
+      items: [
+        { name:"COLOK BEBAS", diskon:6, mode:"hadiah", value:0.9 },
+        { name:"COLOK BEBAS ( 2 )", diskon:6, mode:"hadiah", value:1.8 },
+        { name:"COLOK BEBAS ( 3 )", diskon:6, mode:"hadiah", value:2.7 },
+        { name:"COLOK BEBAS ( 4 )", diskon:6, mode:"hadiah", value:3.6 },
+        { name:"COLOK BEBAS 2D ( 2 )", diskon:10, mode:"hadiah", value:4 },
+        { name:"COLOK BEBAS 2D ( 3 )", diskon:10, mode:"hadiah", value:6 },
+        { name:"COLOK BEBAS 2D ( 4 )", diskon:10, mode:"hadiah", value:20 },
+        { name:"COLOK JITU", diskon:6, mode:"hadiah", value:8 },
+        { name:"MACAU SHIO", diskon:10, mode:"hadiah", value:110 },
+        { name:"COLOK NAGA ( 3 )", diskon:10, mode:"hadiah", value:12 },
+        { name:"COLOK NAGA ( 4 )", diskon:10, mode:"hadiah", value:30 },
+        { name:"SHIO", diskon:5, mode:"hadiah", value:9.5 },
+        { name:"50 - 50", diskon:2, mode:"kei", value:-2.2 },
+        { name:"TENGAH TEPI", diskon:2, mode:"kei", value:-2.2 },
+        { name:"SILANG HOMO", diskon:2, mode:"kei", value:-3 },
+        { name:"KEMBANG - KEMPIS - KEMBAR", diskon:2, mode:"kei", value:-3 },
+        { name:"KOMBINASI", diskon:8, mode:"hadiah", value:2.7 },
+        { name:"DASAR GANJIL - BESAR", diskon:2, mode:"kei", value:-25 },
+        { name:"DASAR GENAP - KECIL", diskon:2, mode:"kei", value:10 }
+      ]
+    }
+  };
+  IDN_MARKETS["HOKI DRAW"] = { categories: IDN_HOKIDRAW_CATEGORIES };
+
+  // Perhitungan Togel IDN: TOTO MACAU 4D rates per reference screenshots.
+  // No Prize category. Diskon has 6 items: the normal Diskon 4D/3D/2D plus
+  // a Super Diskon 4D/3D/2D set. Bet Full and Lainnya match Kingkong's IDN
+  // rates exactly; Tepat & BB matches Hongkong/Sydney's rates.
+  var IDN_TOTOMACAU4D_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 4D", diskon:33, mode:"hadiah", value:6000 },
+        { name:"DISKON 3D", diskon:24, mode:"hadiah", value:700 },
+        { name:"DISKON 2D", diskon:15, mode:"hadiah", value:80 },
+        { name:"SUPER DISKON 4D", diskon:66, mode:"hadiah", value:3000 },
+        { name:"SUPER DISKON 3D", diskon:59, mode:"hadiah", value:400 },
+        { name:"SUPER DISKON 2D", diskon:29, mode:"hadiah", value:70 }
+      ]
+    },
+    betfull: IDN_KINGKONG_CATEGORIES.betfull,
+    tepatbb: IDN_HK_SYD_CATEGORIES.tepatbb,
+    lainnya: IDN_KINGKONG_CATEGORIES.lainnya
+  };
+  IDN_MARKETS["TOTO MACAU 4D"] = { categories: IDN_TOTOMACAU4D_CATEGORIES };
+
+  // Perhitungan Togel IDN: TOTO MACAU 5D rates per reference screenshots.
+  // No Prize category. This market has its own unique 5D-based Diskon/Bet
+  // Full/Tepat & BB rates, and a distinct Lainnya list with 5D/4D Colok
+  // Bebas and Colok Naga variants (no Macau Shio, Silang Homo, or
+  // Kembang-Kempis-Kembar entries here).
+  var IDN_TOTOMACAU5D_CATEGORIES = {
+    diskon: {
+      label: "Diskon",
+      items: [
+        { name:"DISKON 5D", diskon:38, mode:"hadiah", value:50000 },
+        { name:"DISKON 4D", diskon:20, mode:"hadiah", value:7000 },
+        { name:"DISKON 3D", diskon:20, mode:"hadiah", value:750 },
+        { name:"DISKON 2D", diskon:20, mode:"hadiah", value:75 }
+      ]
+    },
+    betfull: {
+      label: "Bet Full",
+      items: [
+        { name:"BET FULL 5D", diskon:0, mode:"hadiah", value:88000 },
+        { name:"BET FULL 4D", diskon:0, mode:"hadiah", value:9000 },
+        { name:"BET FULL 3D", diskon:0, mode:"hadiah", value:950 },
+        { name:"BET FULL 2D", diskon:0, mode:"hadiah", value:95 }
+      ]
+    },
+    tepatbb: {
+      label: "Tepat & BB",
+      items: [
+        { name:"5D TEPAT", diskon:0, mode:"hadiah", value:50000 },
+        { name:"5D BB", diskon:0, mode:"hadiah", value:350 },
+        { name:"4D TEPAT", diskon:0, mode:"hadiah", value:5000 },
+        { name:"4D BB", diskon:0, mode:"hadiah", value:180 },
+        { name:"3D TEPAT", diskon:0, mode:"hadiah", value:500 },
+        { name:"3D BB", diskon:0, mode:"hadiah", value:75 },
+        { name:"2D TEPAT", diskon:0, mode:"hadiah", value:80 },
+        { name:"2D BB", diskon:0, mode:"hadiah", value:15 }
+      ]
+    },
+    lainnya: {
+      label: "Lainnya",
+      showTotal: true,
+      items: [
+        { name:"COLOK BEBAS", diskon:0, mode:"hadiah", value:0.9 },
+        { name:"COLOK BEBAS ( 2 )", diskon:0, mode:"hadiah", value:1.8 },
+        { name:"COLOK BEBAS ( 3 )", diskon:0, mode:"hadiah", value:2.7 },
+        { name:"COLOK BEBAS ( 4 )", diskon:0, mode:"hadiah", value:3.6 },
+        { name:"COLOK BEBAS ( 5 )", diskon:0, mode:"hadiah", value:4.5 },
+        { name:"COLOK BEBAS 2D ( 2 )", diskon:0, mode:"hadiah", value:4 },
+        { name:"COLOK BEBAS 2D ( 3 )", diskon:0, mode:"hadiah", value:6 },
+        { name:"COLOK BEBAS 2D ( 4 )", diskon:0, mode:"hadiah", value:20 },
+        { name:"COLOK BEBAS 2D ( 5 )", diskon:0, mode:"hadiah", value:200 },
+        { name:"COLOK BEBAS 4D ( 4 )", diskon:0, mode:"hadiah", value:50 },
+        { name:"COLOK BEBAS 4D ( 5 )", diskon:0, mode:"hadiah", value:200 },
+        { name:"COLOK JITU", diskon:0, mode:"hadiah", value:8 },
+        { name:"COLOK NAGA ( 3 )", diskon:0, mode:"hadiah", value:12 },
+        { name:"COLOK NAGA ( 4 )", diskon:0, mode:"hadiah", value:30 },
+        { name:"COLOK NAGA ( 5 )", diskon:0, mode:"hadiah", value:125 },
+        { name:"SHIO", diskon:0, mode:"hadiah", value:10 },
+        { name:"50 - 50", diskon:0, mode:"kei", value:-2.2 },
+        { name:"KOMBINASI", diskon:0, mode:"hadiah", value:2.7 },
+        { name:"TENGAH TEPI", diskon:0, mode:"kei", value:-2.2 },
+        { name:"DASAR GANJIL - BESAR", diskon:0, mode:"kei", value:-25 },
+        { name:"DASAR GENAP - KECIL", diskon:0, mode:"kei", value:10 }
+      ]
+    }
+  };
+  IDN_MARKETS["TOTO MACAU 5D"] = { categories: IDN_TOTOMACAU5D_CATEGORIES };
+
+
+  // ---------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------
+  function formatNumber(n){
+    return Math.round(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  }
+
+  function metaText(item, showPlusSign){
+    if(item.mode === "hadiah"){
+      var v = (item.value % 1 === 0) ? item.value : item.value;
+      return "Diskon : " + item.diskon + "% | Hadiah : x" + v;
+    }
+    var sign = (showPlusSign && item.value >= 0) ? "+" : "";
+    return "Diskon : " + item.diskon + "% | Kei : " + sign + item.value + "%";
+  }
+
+  function calc(item, nominal){
+    var bayar, menang;
+    if(item.mode === "hadiah"){
+      bayar = nominal * (1 - item.diskon / 100);
+      menang = nominal * item.value;
+    } else {
+      if(item.value >= 0){
+        bayar = nominal * (1 - item.diskon / 100);
+        menang = nominal * (1 + item.value / 100);
+      } else {
+        bayar = nominal * (1 - item.diskon / 100) * (1 + Math.abs(item.value) / 100);
+        menang = nominal;
+      }
+    }
+    // Round to 3 decimal places first to eliminate floating-point noise
+    // (e.g. 236175.00000000003), then round to the nearest whole number.
+    bayar = Math.round(Math.round(bayar * 1000) / 1000);
+    menang = Math.round(menang);
+    return { bayar: bayar, menang: menang, total: bayar + menang };
+  }
+
+  // ---------------------------------------------------------------------
+  // DOM builders
+  // ---------------------------------------------------------------------
+  function clear(el){ while(el.firstChild){ el.removeChild(el.firstChild); } }
+
+  function createCalculator(opts){
+    var state = {
+      market: opts.defaultMarket,
+      tab: "semua"
+    };
+
+    function buildMarketDropdown(){
+      var toggle = document.getElementById(opts.toggleId);
+      var list = document.getElementById(opts.listId);
+      var label = document.getElementById(opts.labelId);
+      clear(list);
+
+      var search = document.createElement("input");
+      search.type = "text";
+      search.className = "market-search";
+      search.placeholder = "Cari pasaran...";
+      search.autocomplete = "off";
+      list.appendChild(search);
+
+      var itemsWrap = document.createElement("div");
+      itemsWrap.className = "market-items";
+      list.appendChild(itemsWrap);
+
+      var allNames = Object.keys(opts.markets);
+
+      function selectMarket(name){
+        state.market = name;
+        label.textContent = name;
+        list.classList.remove("show");
+        toggle.classList.remove("open");
+        renderContent();
+        buildMarketDropdown();
+      }
+
+      function renderItems(query){
+        clear(itemsWrap);
+        var q = (query || "").trim().toLowerCase();
+        var matches = allNames.filter(function(name){
+          return !q || name.toLowerCase().indexOf(q) !== -1;
+        });
+
+        if(matches.length === 0){
+          var empty = document.createElement("div");
+          empty.className = "market-empty";
+          empty.textContent = "Pasaran tidak ditemukan";
+          itemsWrap.appendChild(empty);
+          return;
+        }
+
+        matches.forEach(function(name){
+          var item = document.createElement("div");
+          item.className = "market-item" + (name === state.market ? " active" : "");
+          item.textContent = name;
+          item.addEventListener("click", function(){ selectMarket(name); });
+          itemsWrap.appendChild(item);
+        });
+      }
+
+      renderItems("");
+
+      search.addEventListener("input", function(){
+        renderItems(search.value);
+      });
+      // Prevent typing/clicking in the search box from closing the dropdown.
+      search.addEventListener("click", function(e){ e.stopPropagation(); });
+
+      toggle.onclick = function(){
+        var willShow = !list.classList.contains("show");
+        list.classList.toggle("show");
+        toggle.classList.toggle("open");
+        if(willShow){
+          search.value = "";
+          renderItems("");
+          setTimeout(function(){ search.focus(); }, 0);
+        }
+      };
+
+      document.addEventListener("click", function(e){
+        if(!toggle.contains(e.target) && !list.contains(e.target)){
+          list.classList.remove("show");
+          toggle.classList.remove("open");
+        }
+      });
+    }
+
+    function availableTabs(){
+      var categories = opts.markets[state.market].categories;
+      return ["semua"].concat(TAB_ORDER.slice(1).filter(function(tab){
+        return !!categories[tab];
+      }));
+    }
+
+    function buildTabs(){
+      var tabsEl = document.getElementById(opts.tabsId);
+      clear(tabsEl);
+      availableTabs().forEach(function(tab){
+        var btn = document.createElement("button");
+        btn.className = "tab-btn" + (tab === state.tab ? " active" : "");
+        btn.textContent = TAB_LABELS[tab];
+        btn.addEventListener("click", function(){
+          state.tab = tab;
+          renderContent();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderContent(){
+      var categories = opts.markets[state.market].categories;
+      if(state.tab !== "semua" && !categories[state.tab]){
+        state.tab = "semua";
+      }
+      buildTabs();
+      var content = document.getElementById(opts.contentId);
+      clear(content);
+
+      var activePill = document.getElementById(opts.activePillId);
+      var activePillText = document.getElementById(opts.activePillTextId);
+
+      if(state.tab === "semua"){
+        activePill.style.display = "none";
+        TAB_ORDER.slice(1).forEach(function(key){
+          var group = categories[key];
+          if(!group) return;
+          var block = document.createElement("div");
+          block.className = "group-block";
+          block.appendChild(buildPill(group.label));
+          block.appendChild(buildGrid(group.items, group.showTotal, opts.formatNumber, opts.titleColon, opts.nameColon));
+          content.appendChild(block);
+        });
+      } else {
+        var group = categories[state.tab];
+        activePill.style.display = "block";
+        activePillText.textContent = group.label;
+        content.appendChild(buildGrid(group.items, group.showTotal, opts.formatNumber, opts.titleColon, opts.nameColon));
+      }
+    }
+
+    return {
+      init: function(){
+        buildMarketDropdown();
+        renderContent();
+      }
+    };
+  }
+
+  function buildCard(item, showTotal, fmt, titleColon, nameColon){
+    fmt = fmt || formatNumber;
+    var card = document.createElement("div");
+    card.className = "card";
+
+    var h3 = document.createElement("h3");
+    h3.textContent = nameColon ? (item.name + " :") : item.name;
+    card.appendChild(h3);
+
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = metaText(item, titleColon);
+    card.appendChild(meta);
+
+    var input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.placeholder = "Input Nominal Taruhan";
+    card.appendChild(input);
+
+    var btnRow = document.createElement("div");
+    btnRow.className = "btn-row";
+
+    var btnHitung = document.createElement("button");
+    btnHitung.className = "btn btn-hitung";
+    btnHitung.textContent = "HITUNG";
+
+    var btnReset = document.createElement("button");
+    btnReset.className = "btn btn-reset";
+    btnReset.textContent = "RESET";
+
+    btnRow.appendChild(btnHitung);
+    btnRow.appendChild(btnReset);
+    card.appendChild(btnRow);
+
+    var resultHolder = document.createElement("div");
+    card.appendChild(resultHolder);
+
+    btnHitung.addEventListener("click", function(){
+      clear(resultHolder);
+      var raw = input.value.replace(/[^0-9.]/g, "");
+      var nominal = parseFloat(raw);
+      if(!raw || isNaN(nominal) || nominal <= 0){
+        var err = document.createElement("div");
+        err.className = "error-text";
+        err.textContent = "Masukkan nominal taruhan yang valid";
+        resultHolder.appendChild(err);
+        return;
+      }
+      var res = calc(item, nominal);
+
+      var box = document.createElement("div");
+      box.className = "result-box";
+
+      var lineBayar = document.createElement("div");
+      lineBayar.className = "result-line bayar";
+      var labelB = document.createElement("span");
+      labelB.className = "label";
+      labelB.textContent = titleColon ? "BAYAR : " : "BAYAR: ";
+      var valB = document.createElement("span");
+      valB.className = "value";
+      valB.textContent = fmt(res.bayar);
+      lineBayar.appendChild(labelB);
+      lineBayar.appendChild(valB);
+
+      var lineMenang = document.createElement("div");
+      lineMenang.className = "result-line menang";
+      var labelM = document.createElement("span");
+      labelM.className = "label";
+      labelM.textContent = titleColon ? "MENANG : " : "MENANG: ";
+      var valM = document.createElement("span");
+      valM.className = "value";
+      valM.textContent = fmt(res.menang);
+      lineMenang.appendChild(labelM);
+      lineMenang.appendChild(valM);
+
+      box.appendChild(lineBayar);
+      box.appendChild(lineMenang);
+
+      if(showTotal){
+        var lineTotal = document.createElement("div");
+        lineTotal.className = "result-line total";
+        var labelT = document.createElement("span");
+        labelT.className = "label";
+        labelT.textContent = titleColon ? "TOTAL : " : "TOTAL: ";
+        var valT = document.createElement("span");
+        valT.className = "value";
+        valT.textContent = fmt(res.total);
+        lineTotal.appendChild(labelT);
+        lineTotal.appendChild(valT);
+        box.appendChild(lineTotal);
+      }
+
+      resultHolder.appendChild(box);
+    });
+
+    btnReset.addEventListener("click", function(){
+      input.value = "";
+      clear(resultHolder);
+    });
+
+    return card;
+  }
+
+  function buildGrid(items, showTotal, fmt, titleColon, nameColon){
+    var grid = document.createElement("div");
+    grid.className = "cards-grid";
+    items.forEach(function(item){
+      grid.appendChild(buildCard(item, !!showTotal, fmt, titleColon, nameColon));
+    });
+    return grid;
+  }
+
+  function buildPill(text){
+    var wrap = document.createElement("div");
+    wrap.className = "section-pill-wrap";
+    var pill = document.createElement("span");
+    pill.className = "section-pill";
+    pill.textContent = text;
+    wrap.appendChild(pill);
+    return wrap;
+  }
+
+  var idnCalculator = createCalculator({
+    toggleId: "marketToggleIdn",
+    listId: "marketListIdn",
+    labelId: "marketLabelIdn",
+    tabsId: "tabsIdn",
+    activePillId: "activePillIdn",
+    activePillTextId: "activePillTextIdn",
+    contentId: "contentIdn",
+    markets: IDN_MARKETS,
+    defaultMarket: "TOTO MACAU 4D",
+    formatNumber: function(n){
+      return Math.round(n).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+    },
+    titleColon: true,
+    nameColon: true
+  });
+  idnCalculator.init();
+
+})();
+</script>
+</body>
+</html>
