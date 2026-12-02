@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Prediksi Togel</title>
+<style>
+  /*
+    Halaman "PREDIKSI" — file TERPISAH yang ditampilkan lewat iframe di dalam
+    index.html (pola sama seperti arsip.html / generate-password.html).
+    Judul berjalan (topbar) tetap berada di index.html. Untuk mengubah daftar
+    pasaran, algoritma prediksi, atau tampilan, cukup edit file ini.
+  */
+  *{ box-sizing:border-box; }
+  html, body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Segoe UI', Arial, sans-serif;
+    background:#0a0d1a;
+    color:#f3ede7;
+  }
+  .prediksi-wrap{
+    width:100%;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+  }
+  .prediksi-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+    flex:1;
+    align-items:stretch;
+    margin:16px;
+  }
+  .prediksi-col{
+    flex:1 1 320px;
+    min-width:280px;
+    display:flex;
+    flex-direction:column;
+  }
+  .prediksi-card{
+    background:#0a0d1a;
+    border:1px solid rgba(237,224,212,0.2);
+    padding:20px;
+    border-radius:15px;
+    margin-bottom:20px;
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    box-shadow:0 0 30px rgba(255,255,255,0.12), 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .prediksi-label{
+    color:#b1c1e3;
+    font-size:25px;
+    font-weight:bold;
+    text-transform:uppercase;
+    margin-bottom:15px;
+    display:block;
+    text-align:center;
+  }
+  .prediksi-select{
+    width:100%;
+    background-color:#282a38;
+    color:#f3ede7;
+    border:1px solid #0f2269;
+    border-radius:6px;
+    font-weight:bold;
+    margin-bottom:15px;
+    height:45px;
+    font-size:15px;
+    padding:0 10px;
+    font-family:Arial, sans-serif;
+  }
+  .prediksi-copybtn{
+    background-color:#3a1b5e;
+    color:#ffffff;
+    border:none;
+    width:100%;
+    padding:12px;
+    border-radius:8px;
+    font-weight:bold;
+    font-size:22px;
+    cursor:pointer;
+    transition:0.3s;
+  }
+  .prediksi-box{
+    background:#282a38;
+    color:#f3ede7;
+    font-size:18px;
+    padding:15px;
+    border-radius:8px;
+    white-space:pre-wrap;
+    margin-top:15px;
+    border:1px solid #0a0d1a;
+    flex:1;
+    min-height:300px;
+    overflow-y:auto;
+    line-height:1.5;
+    font-weight:bold;
+    scrollbar-width:none;
+  }
+  .prediksi-box::-webkit-scrollbar{ display:none; }
+  /* Saat hanya 1 pasaran dipilih (bukan SEMUA), kontainer menyesuaikan
+     tinggi konten alih-alih ikut memanjang menyamai kolom sebelahnya. */
+  .prediksi-col.prediksi-col-compact{ align-self:flex-start; }
+  .prediksi-card.prediksi-card-compact{ flex:0 0 auto; }
+  .prediksi-box.prediksi-box-compact{ flex:0 0 auto; min-height:0; height:auto; }
+  @media (max-width:768px){
+    .prediksi-box{ font-size:13px; min-height:220px; }
+    .prediksi-row{ flex:none; }
+    .prediksi-card{ flex:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="prediksi-wrap">
+  <div class="prediksi-row">
+    <div class="prediksi-col">
+      <div class="prediksi-card">
+        <label class="prediksi-label" for="selHariIni">PASARAN HARI INI</label>
+        <select class="prediksi-select" id="selHariIni">
+          <option value="SEMUA">-- SEMUA PASARAN --</option>
+        </select>
+        <button class="prediksi-copybtn" id="btnSalinHariIni" type="button"> SALIN PREDIKSI</button>
+        <div class="prediksi-box" id="boxHariIni"></div>
+      </div>
+    </div>
+    <div class="prediksi-col">
+      <div class="prediksi-card">
+        <label class="prediksi-label" for="selBesok">PASARAN BESOK</label>
+        <select class="prediksi-select" id="selBesok">
+          <option value="SEMUA">-- SEMUA PASARAN --</option>
+        </select>
+        <button class="prediksi-copybtn" id="btnSalinBesok" type="button"> SALIN PREDIKSI</button>
+        <div class="prediksi-box" id="boxBesok"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  var LIST_PASARAN = [
+    "HOKIDRAW", "TOTOMACAU PAGI", "HUAHIN 0100", "KENTUCKYMID", "FLORIDAMID", "BANGKOK 0130",
+    "NEWYORKMID", "BRUNEI 02", "CAROLINADAY", "OREGON03", "OREGON06", "CALIFORNIA",
+    "BANGKOK 0930", "FLORIDAEVE", "OREGON09", "NEWYORKEVE", "KENTUCKYEVE", "TOTOCAMBODIA",
+    "CHELSEA 11", "CAROLINAEVE", "POIPET12", "BULLSEYE", "OREGON12", "TOTOMACAU SIANG",
+    "SYDNEY", "JAKARTA 1400", "BRUNEI 14", "CHELSEA 15", "TOTOMALI 1530", "TOTOMACAU 5D SORE",
+    "POIPET15", "TOTOMACAU SORE", "HUAHIN 1630", "SINGAPORE", "MAGNUM4D", "TOTOMACAU MALAM I",
+    "CHELSEA 19", "POIPET19", "PCSO", "TOTOMALI 2030", "HUAHIN 2100", "CHELSEA 21",
+    "TOTOMACAU 5D MALAM", "NEVADA", "BRUNEI 21", "TOTOMACAU MALAM II", "POIPET22",
+    "HONGKONG", "TOTOMACAU MALAM III", "TOTOMALI 2330", "JAKARTA 2330", "KING KONG4D"
+  ];
+
+  // Fungsi untuk menghasilkan data prediksi berdasarkan nama pasaran dan tanggal
+  function generateData(nama, offset){
+    var d = new Date();
+    d.setDate(d.getDate() + offset);
+
+    var tgl = d.toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    // Logika Algoritma Seed (Tidak berubah)
+    var seed = 0;
+    for(var i = 0; i < nama.length; i++){
+      seed = ((seed << 5) - seed) + nama.charCodeAt(i);
+      seed |= 0;
+    }
+    seed += d.getDate() + (d.getMonth() * 100) + (d.getFullYear() * 10000);
+
+    function rng(){
+      seed = (1664525 * seed + 1013904223) % 4294967296;
+      return Math.abs(seed / 4294967296);
+    }
+
+    function getUnikDigit(jml){
+      var pools = [0,1,2,3,4,5,6,7,8,9];
+      var hasil = [];
+      for(var k = 0; k < jml; k++){
+        var idx = Math.floor(rng() * pools.length);
+        hasil.push(pools.splice(idx, 1)[0]);
+      }
+      return hasil;
+    }
+
+    function getKombinasi(jml, digit, separator){
+      separator = separator || " ";
+      var resArr = [];
+      while(resArr.length < jml){
+        var num = "";
+        for(var j = 0; j < digit; j++){ num += Math.floor(rng() * 10); }
+        if(resArr.indexOf(num) === -1) resArr.push(num);
+      }
+      return resArr.join(separator);
+    }
+
+    var bbfsArr = getUnikDigit(7);
+    var bbfs = bbfsArr.join('');
+    var amArr = getUnikDigit(5);
+    var am = amArr.join('');
+    var shios = ["KERBAU","NAGA","AYAM","HARIMAU","KUDA","ULAR","TIKUS","BABI","KAMBING","MONYET","ANJING","KELINCI"];
+
+    var res = nama + "\n" + tgl + "\n";
+    res += "BBFS " + bbfs + "\n";
+    res += "ANGKA MAIN " + am + "\n";
+    res += "4D " + getKombinasi(4, 4) + "\n";
+    res += "3D " + getKombinasi(4, 3) + "\n";
+    res += "2D (BB) " + getKombinasi(8, 2) + "\n";
+    res += "Colok Bebas " + amArr[0] + " / " + amArr[1] + "\n";
+
+    var colok2D = [
+      "" + amArr[0] + amArr[2],
+      "" + amArr[1] + amArr[3],
+      "" + amArr[4] + amArr[0],
+      "" + amArr[2] + amArr[4]
+    ];
+    res += "COLOK BEBAS 2D " + colok2D.join(" / ") + "\n";
+
+    var shioPick = [];
+    while(shioPick.length < 3){
+      var s = shios[Math.floor(rng() * shios.length)];
+      if(shioPick.indexOf(s) === -1) shioPick.push(s);
+    }
+    res += "COLOK SHIO " + shioPick.join(' / ') + "\n";
+
+    var tw1 = bbfsArr[0], tw2 = bbfsArr[1], tw3 = bbfsArr[2];
+    res += "TWIN " + tw1 + tw1 + " " + tw2 + tw2 + " " + tw3 + tw3 + "\n";
+    res += "Selalu Utamakan Prediksi Sendiri\n\n";
+
+    return res;
+  }
+
+  function updateTampilan(tipe){
+    var sel = document.getElementById('sel' + tipe);
+    var box = document.getElementById('box' + tipe);
+    if(!sel || !box) return;
+    var val = sel.value;
+    var offset = (tipe === 'HariIni') ? 0 : 1;
+    var card = box.closest('.prediksi-card');
+    var col = box.closest('.prediksi-col');
+
+    if(val === "SEMUA"){
+      box.innerText = LIST_PASARAN.map(function(p){ return generateData(p, offset); }).join('');
+      box.classList.remove('prediksi-box-compact');
+      if(card) card.classList.remove('prediksi-card-compact');
+      if(col) col.classList.remove('prediksi-col-compact');
+    } else {
+      box.innerText = generateData(val, offset);
+      box.classList.add('prediksi-box-compact');
+      if(card) card.classList.add('prediksi-card-compact');
+      if(col) col.classList.add('prediksi-col-compact');
+    }
+  }
+
+
+  function salinPrediksi(boxId, btnId){
+    var boxEl = document.getElementById(boxId);
+    var btn = document.getElementById(btnId);
+    if(!boxEl || !btn) return;
+    var teks = boxEl.innerText;
+
+    function showSuccess(){
+      var originalText = btn.innerText;
+      btn.innerText = "BERHASIL DISALIN";
+      btn.style.backgroundColor = "#28a745";
+      setTimeout(function(){
+        btn.innerText = originalText;
+        btn.style.backgroundColor = "";
+      }, 1500);
+    }
+
+    // Cadangan untuk iframe / koneksi non-HTTPS yang menolak Clipboard API.
+    function fallbackCopy(){
+      var ta = document.createElement('textarea');
+      ta.value = teks;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){}
+      document.body.removeChild(ta);
+      if(ok) showSuccess();
+    }
+
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(teks).then(showSuccess).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function initPrediksi(){
+    var s1 = document.getElementById('selHariIni');
+    var s2 = document.getElementById('selBesok');
+    LIST_PASARAN.forEach(function(p){
+      s1.add(new Option(p, p));
+      s2.add(new Option(p, p));
+    });
+
+    s1.addEventListener('change', function(){ updateTampilan('HariIni'); });
+    s2.addEventListener('change', function(){ updateTampilan('Besok'); });
+    document.getElementById('btnSalinHariIni').addEventListener('click', function(){ salinPrediksi('boxHariIni', 'btnSalinHariIni'); });
+    document.getElementById('btnSalinBesok').addEventListener('click', function(){ salinPrediksi('boxBesok', 'btnSalinBesok'); });
+
+    updateTampilan('HariIni');
+    updateTampilan('Besok');
+
+  }
+
+  initPrediksi();
+})();
+</script>
+</body>
+</html>

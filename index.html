@@ -564,121 +564,6 @@
     .card h3{ font-size:15px; letter-spacing:0.2px; }
   }
 
-  /* ---------------------------------------------------------------
-     Dashboard Prediksi (previously rendered inside an iframe via
-     document.write; now rendered directly in the page so it can never
-     go blank from iframe/reload quirks).
-  --------------------------------------------------------------- */
-  .prediksi-wrap{
-    max-width:100%;
-    width:100%;
-    margin:0;
-    display:flex;
-    flex-direction:column;
-    min-height:100%;
-  }
-  .prediksi-row{
-    display:flex;
-    flex-wrap:wrap;
-    gap:20px;
-    flex:1;
-    align-items:stretch;
-    margin:20px 16px 16px;
-  }
-  .prediksi-col{
-    flex:1 1 320px;
-    min-width:280px;
-    display:flex;
-    flex-direction:column;
-  }
-  .prediksi-card{
-    background:#0a0d1a;
-    border:1px solid rgba(237,224,212,0.2);
-    padding:20px;
-    border-radius:15px;
-    margin-bottom:20px;
-    display:flex;
-    flex-direction:column;
-    flex:1;
-    box-shadow: 0 0 30px rgba(255,255,255,0.12), 0 0 0 1px rgba(255,255,255,0.06);
-  }
-  .prediksi-label{
-    color:#b1c1e3;
-    font-size:25px;
-    font-weight:bold;
-    text-transform:uppercase;
-    margin-bottom:15px;
-    display:block;
-    text-align:center;
-  }
-  .prediksi-select{
-    width:100%;
-    box-sizing:border-box;
-    background-color:#282a38;
-    color:#f3ede7;
-    border:1px solid #0f2269;
-    border-radius:6px;
-    font-weight:bold;
-    margin-bottom:15px;
-    height:45px;
-    font-size:15px;
-    padding:0 10px;
-    font-family:Arial, sans-serif;
-  }
-  .prediksi-copybtn{
-    background-color:#3a1b5e;
-    color:#ffffff;
-    border:none;
-    width:100%;
-    padding:12px;
-    border-radius:8px;
-    font-weight:bold;
-    font-size:22px;
-    cursor:pointer;
-    transition:0.3s;
-  }
-  .prediksi-box{
-    background:#282a38;
-    color:#f3ede7;
-    font-size:18px;
-    padding:15px;
-    border-radius:8px;
-    white-space:pre-wrap;
-    margin-top:15px;
-    border:1px solid #0a0d1a;
-    flex:1;
-    min-height:300px;
-    overflow-y:auto;
-    line-height:1.5;
-    font-weight:bold;
-    scrollbar-width:none;
-  }
-  .prediksi-box::-webkit-scrollbar{ display:none; }
-  /* Saat hanya 1 pasaran dipilih (bukan SEMUA), kontainer menyesuaikan
-     tinggi konten alih-alih ikut memanjang menyamai kolom sebelahnya. */
-  .prediksi-col.prediksi-col-compact{
-    align-self:flex-start;
-  }
-  .prediksi-card.prediksi-card-compact{
-    flex:0 0 auto;
-  }
-  .prediksi-box.prediksi-box-compact{
-    flex:0 0 auto;
-    min-height:0;
-    height:auto;
-  }
-  #pagePrediksi{
-    display:flex;
-    flex-direction:column;
-    min-height:100vh;
-  }
-  @media (max-width:768px){
-    .prediksi-box{ font-size:13px; min-height:220px; }
-    #pagePrediksi{ min-height:auto; }
-    .prediksi-row{ flex:none; }
-    .prediksi-card{ flex:none; }
-  }
-
   /* ---------------- Peringatan Perubahan Zona Waktu (DST) ----------------
      Muncul di atas SEMUA menu (di luar .main-content, posisi fixed) setiap
      tanggal 1 November, sampai ditutup (x) atau sampai Jam Tutup & Result
@@ -1739,7 +1624,35 @@
 
 <div class="main-content">
 
-<div id="pagePrediksi"></div>
+<!--
+  Halaman "PREDIKSI" — kontennya berasal dari file TERPISAH "prediksi.html"
+  yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti menu
+  "ARSIP" / "GENERATE PASSWORD"). Untuk mengubah daftar pasaran, algoritma,
+  atau tampilan prediksi, cukup edit file prediksi.html — TIDAK perlu
+  mengubah index.html ini.
+-->
+<div id="pagePrediksi">
+  <div class="topbar">
+    <h1><span>DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL</span><span>DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL</span></h1>
+  </div>
+
+  <div class="panel" style="padding:16px;">
+    <!--
+      Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
+      resizePrediksiFrame di bawah), sama seperti pola Arsip/Generate Password,
+      supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
+    -->
+    <div id="prediksiWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
+      <iframe
+        id="prediksiFrame"
+        src="prediksi.html"
+        title="Dashboard Prediksi Togel"
+        allow="clipboard-write"
+        style="width:100%; height:100%; border:0; display:block; background:transparent;">
+      </iframe>
+    </div>
+  </div>
+</div>
 
 <div id="pagePng" style="display:none;">
 <div class="topbar">
@@ -5177,6 +5090,35 @@
 <script>
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
+  // "Prediksi" (prediksi.html), mengikuti pola yang sama seperti
+  // resizeArsipFrame / resizeGeneratePasswordFrame, supaya kontainer
+  // iframe selalu memenuhi sisa layar sampai ke bawah.
+  function resizePrediksiFrame(){
+    var wrap = document.getElementById('prediksiWrap');
+    var page = document.getElementById('pagePrediksi');
+    if (!wrap || !page || page.style.display === 'none') return;
+    var top = wrap.getBoundingClientRect().top;
+    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    if (target < 420) target = 420;
+    wrap.style.height = target + 'px';
+  }
+  window.addEventListener('resize', resizePrediksiFrame);
+  window.addEventListener('load', resizePrediksiFrame);
+  // Dipanggil juga tiap kali menu "PREDIKSI" diklik di sidebar
+  var navPrediksiEl = document.getElementById('navPrediksi');
+  if (navPrediksiEl){
+    navPrediksiEl.addEventListener('click', function(){
+      setTimeout(resizePrediksiFrame, 0);
+    });
+  }
+  // Jalankan sekali saat load, untuk kasus halaman Prediksi aktif dari awal
+  setTimeout(resizePrediksiFrame, 0);
+})();
+</script>
+
+<script>
+(function(){
+  // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "Generate Password" (generate-password.html), mengikuti pola yang
   // sama seperti resizeArsipFrame / resizeDataPentingFrame, supaya
   // kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
@@ -6437,203 +6379,6 @@
   }
 
   // ---------------------------------------------------------------------
-  // Prediksi Togel (Menu PREDIKSI)
-  // Rendered directly into the page (no iframe / document.write). The old
-  // iframe approach could go blank after navigating between menus because
-  // some browsers discard a manually-written iframe document once its
-  // container is hidden, and window.onload inside it didn't always refire.
-  // Rendering directly into #pagePrediksi avoids all of that entirely, the
-  // same proven way the PNG/IDN calculator pages already work reliably.
-  // ---------------------------------------------------------------------
-  var LIST_PASARAN = [
-    "HOKIDRAW", "TOTOMACAU PAGI", "HUAHIN 0100", "KENTUCKYMID", "FLORIDAMID", "BANGKOK 0130",
-    "NEWYORKMID", "BRUNEI 02", "CAROLINADAY", "OREGON03", "OREGON06", "CALIFORNIA",
-    "BANGKOK 0930", "FLORIDAEVE", "OREGON09", "NEWYORKEVE", "KENTUCKYEVE", "TOTOCAMBODIA",
-    "CHELSEA 11", "CAROLINAEVE", "POIPET12", "BULLSEYE", "OREGON12", "TOTOMACAU SIANG",
-    "SYDNEY", "JAKARTA 1400", "BRUNEI 14", "CHELSEA 15", "TOTOMALI 1530", "TOTOMACAU 5D SORE",
-    "POIPET15", "TOTOMACAU SORE", "HUAHIN 1630", "SINGAPORE", "MAGNUM4D", "TOTOMACAU MALAM I",
-    "CHELSEA 19", "POIPET19", "PCSO", "TOTOMALI 2030", "HUAHIN 2100", "CHELSEA 21",
-    "TOTOMACAU 5D MALAM", "NEVADA", "BRUNEI 21", "TOTOMACAU MALAM II", "POIPET22",
-    "HONGKONG", "TOTOMACAU MALAM III", "TOTOMALI 2330", "JAKARTA 2330", "KING KONG4D"
-  ];
-
-  var PREDIKSI_BODY =
-    '<div class="prediksi-wrap">' +
-      '<div class="topbar">' +
-        '<h1><span>DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; \u2022 &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; \u2022 &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL</span><span>DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; \u2022 &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL &nbsp;&nbsp; \u2022 &nbsp;&nbsp; DASHBOARD PREDIKSI TOGEL</span></h1>' +
-      '</div>' +
-      '<div class="prediksi-row">' +
-        '<div class="prediksi-col">' +
-          '<div class="prediksi-card">' +
-            '<label class="prediksi-label">PASARAN HARI INI</label>' +
-            '<select class="prediksi-select" id="selHariIni">' +
-              '<option value="SEMUA">-- SEMUA PASARAN --</option>' +
-            '</select>' +
-            '<button class="prediksi-copybtn" id="btnSalinHariIni" type="button"> SALIN PREDIKSI</button>' +
-            '<div class="prediksi-box" id="boxHariIni"></div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="prediksi-col">' +
-          '<div class="prediksi-card">' +
-            '<label class="prediksi-label">PASARAN BESOK</label>' +
-            '<select class="prediksi-select" id="selBesok">' +
-              '<option value="SEMUA">-- SEMUA PASARAN --</option>' +
-            '</select>' +
-            '<button class="prediksi-copybtn" id="btnSalinBesok" type="button"> SALIN PREDIKSI</button>' +
-            '<div class="prediksi-box" id="boxBesok"></div>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-
-  // Fungsi untuk menghasilkan data prediksi berdasarkan nama pasaran dan tanggal
-  function generateData(nama, offset){
-    var d = new Date();
-    d.setDate(d.getDate() + offset);
-
-    var tgl = d.toLocaleDateString('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
-
-    // Logika Algoritma Seed (Tidak berubah)
-    var seed = 0;
-    for(var i = 0; i < nama.length; i++){
-      seed = ((seed << 5) - seed) + nama.charCodeAt(i);
-      seed |= 0;
-    }
-    seed += d.getDate() + (d.getMonth() * 100) + (d.getFullYear() * 10000);
-
-    function rng(){
-      seed = (1664525 * seed + 1013904223) % 4294967296;
-      return Math.abs(seed / 4294967296);
-    }
-
-    function getUnikDigit(jml){
-      var pools = [0,1,2,3,4,5,6,7,8,9];
-      var hasil = [];
-      for(var k = 0; k < jml; k++){
-        var idx = Math.floor(rng() * pools.length);
-        hasil.push(pools.splice(idx, 1)[0]);
-      }
-      return hasil;
-    }
-
-    function getKombinasi(jml, digit, separator){
-      separator = separator || " ";
-      var resArr = [];
-      while(resArr.length < jml){
-        var num = "";
-        for(var j = 0; j < digit; j++){ num += Math.floor(rng() * 10); }
-        if(resArr.indexOf(num) === -1) resArr.push(num);
-      }
-      return resArr.join(separator);
-    }
-
-    var bbfsArr = getUnikDigit(7);
-    var bbfs = bbfsArr.join('');
-    var amArr = getUnikDigit(5);
-    var am = amArr.join('');
-    var shios = ["KERBAU","NAGA","AYAM","HARIMAU","KUDA","ULAR","TIKUS","BABI","KAMBING","MONYET","ANJING","KELINCI"];
-
-    var res = nama + "\n" + tgl + "\n";
-    res += "BBFS " + bbfs + "\n";
-    res += "ANGKA MAIN " + am + "\n";
-    res += "4D " + getKombinasi(4, 4) + "\n";
-    res += "3D " + getKombinasi(4, 3) + "\n";
-    res += "2D (BB) " + getKombinasi(8, 2) + "\n";
-    res += "Colok Bebas " + amArr[0] + " / " + amArr[1] + "\n";
-
-    var colok2D = [
-      "" + amArr[0] + amArr[2],
-      "" + amArr[1] + amArr[3],
-      "" + amArr[4] + amArr[0],
-      "" + amArr[2] + amArr[4]
-    ];
-    res += "COLOK BEBAS 2D " + colok2D.join(" / ") + "\n";
-
-    var shioPick = [];
-    while(shioPick.length < 3){
-      var s = shios[Math.floor(rng() * shios.length)];
-      if(shioPick.indexOf(s) === -1) shioPick.push(s);
-    }
-    res += "COLOK SHIO " + shioPick.join(' / ') + "\n";
-
-    var tw1 = bbfsArr[0], tw2 = bbfsArr[1], tw3 = bbfsArr[2];
-    res += "TWIN " + tw1 + tw1 + " " + tw2 + tw2 + " " + tw3 + tw3 + "\n";
-    res += "Selalu Utamakan Prediksi Sendiri\n\n";
-
-    return res;
-  }
-
-  function updateTampilan(tipe){
-    var sel = document.getElementById('sel' + tipe);
-    var box = document.getElementById('box' + tipe);
-    if(!sel || !box) return;
-    var val = sel.value;
-    var offset = (tipe === 'HariIni') ? 0 : 1;
-    var card = box.closest('.prediksi-card');
-    var col = box.closest('.prediksi-col');
-
-    if(val === "SEMUA"){
-      box.innerText = LIST_PASARAN.map(function(p){ return generateData(p, offset); }).join('');
-      box.classList.remove('prediksi-box-compact');
-      if(card) card.classList.remove('prediksi-card-compact');
-      if(col) col.classList.remove('prediksi-col-compact');
-    } else {
-      box.innerText = generateData(val, offset);
-      box.classList.add('prediksi-box-compact');
-      if(card) card.classList.add('prediksi-card-compact');
-      if(col) col.classList.add('prediksi-col-compact');
-    }
-  }
-
-  function salinPrediksi(boxId, btnId){
-    var boxEl = document.getElementById(boxId);
-    var btn = document.getElementById(btnId);
-    if(!boxEl || !btn) return;
-    var teks = boxEl.innerText;
-
-    function showSuccess(){
-      var originalText = btn.innerText;
-      btn.innerText = "BERHASIL DISALIN";
-      btn.style.backgroundColor = "#28a745";
-      setTimeout(function(){
-        btn.innerText = originalText;
-        btn.style.backgroundColor = "";
-      }, 1500);
-    }
-
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(teks).then(showSuccess).catch(function(){});
-    }
-  }
-
-  function initPrediksi(){
-    var container = document.getElementById("pagePrediksi");
-    if(!container) return;
-    container.innerHTML = PREDIKSI_BODY;
-
-    var s1 = document.getElementById('selHariIni');
-    var s2 = document.getElementById('selBesok');
-    LIST_PASARAN.forEach(function(p){
-      s1.add(new Option(p, p));
-      s2.add(new Option(p, p));
-    });
-
-    s1.addEventListener('change', function(){ updateTampilan('HariIni'); });
-    s2.addEventListener('change', function(){ updateTampilan('Besok'); });
-    document.getElementById('btnSalinHariIni').addEventListener('click', function(){ salinPrediksi('boxHariIni', 'btnSalinHariIni'); });
-    document.getElementById('btnSalinBesok').addEventListener('click', function(){ salinPrediksi('boxBesok', 'btnSalinBesok'); });
-
-    updateTampilan('HariIni');
-    updateTampilan('Besok');
-  }
-
-
-  // ---------------------------------------------------------------------
   // MOBILE SIDEBAR DRAWER — buka/tutup sidebar sebagai drawer di layar
   // <=760px lewat tombol hamburger, overlay, tombol X, atau tombol Escape.
   // Script ini TERPISAH dan tidak mengubah logika showPage/initSidebarNav
@@ -6745,7 +6490,6 @@
   // init
   // ---------------------------------------------------------------------
   initSidebarNav();
-  initPrediksi();
 
   var pngCalculator = createCalculator({
     toggleId: "marketToggle",
