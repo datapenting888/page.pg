@@ -396,26 +396,26 @@
     font-size:12px;
     letter-spacing:2px;
     text-transform:uppercase;
-    color:var(--text-uniform);
-    background:#050506;
-    border:2px dashed var(--line-strong);
+    color:#0b1a08;
+    background:linear-gradient(135deg, #2fae5f 0%, #8fcf4a 50%, #f2dc4a 100%);
+    border:2px dashed #e9e36a;
     border-radius:4px;
     width:92%;
     padding:7px 6px;
     cursor:pointer;
-    transition:box-shadow .15s ease, background .15s ease, border-color .15s ease;
+    transition:box-shadow .15s ease, filter .15s ease, border-color .15s ease;
   }
   .hasil-scope .copy-btn:hover {
-    background:#0f0b04;
-    border-color:var(--gold-bright);
+    filter:brightness(1.12);
+    border-color:#fff7a8;
   }
   .hasil-scope .copy-btn:active {
-    box-shadow:0 0 0 3px rgba(230,190,80,.18);
+    box-shadow:0 0 0 3px rgba(143,207,74,.35);
   }
   .hasil-scope .copy-btn.copied {
-    border-color:var(--gold-bright);
+    border-color:#fff7a8;
     color:#08150d;
-    background:var(--gold-bright);
+    background:linear-gradient(135deg, #f2dc4a 0%, #8fcf4a 50%, #2fae5f 100%);
   }
 
   .hasil-scope .clear-row {
@@ -1052,7 +1052,7 @@
     </tr>
     <tr>
       <td class="copy-row">
-        <button type="button" class="copy-btn" onclick="salinTeks('sg', this)">Salin Data</button>
+        <button type="button" class="copy-btn" onclick="salinTeks('sg', this)">SALIN</button>
       </td>
       <td class="info-cell" id="sg-p2">Prize 2 : 5917</td>
     </tr>
@@ -1080,7 +1080,7 @@
     </tr>
     <tr>
       <td class="copy-row">
-        <button type="button" class="copy-btn" onclick="salinTeks('ca', this)">Salin Data</button>
+        <button type="button" class="copy-btn" onclick="salinTeks('ca', this)">SALIN</button>
       </td>
       <td class="info-cell" id="ca-result">Result : 3319</td>
     </tr>
