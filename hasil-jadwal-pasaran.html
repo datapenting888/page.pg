@@ -2465,7 +2465,7 @@ setInterval(() => {
 <script>
 // ===== ALARM RESULT =====
 // - Jam alarm dibaca langsung dari kolom "Result", dicocokkan dengan jam komputer.
-// - Suara (beep + ucapan) hanya 5 detik; notifikasi/banner tetap tampil sampai diklik TUTUP.
+// - Suara (beep + ucapan), banner, dan sorotan baris otomatis tertutup setelah 5 detik (bisa ditutup manual lewat TUTUP).
 // - Saat jam Result tiba, checkbox pasaran otomatis dicentang & barisnya berwarna hijau.
 // - Lewat pukul 00:00 (pergantian hari) semua centang otomatis dihapus.
 (function(){
@@ -2482,8 +2482,7 @@ setInterval(() => {
   var ctx = null, beepTimer = null, soundTimer = null;
   var fired = new Set();
   var firedDay = new Date().toDateString();
-  var notes = [];            // notifikasi yang masih tampil (sampai ditutup)
-  var ringingRows = [];
+  var notes = [];            // notifikasi yang sedang tampil (hilang otomatis 5 detik / klik TUTUP)
 
   function getCtx(){
     if(!ctx){
@@ -2521,12 +2520,12 @@ setInterval(() => {
     beepTimer = soundTimer = null;
     try { if('speechSynthesis' in window) speechSynthesis.cancel(); } catch(e){}
   }
-  // Suara bunyi 5 detik lalu mati sendiri (banner TIDAK ikut hilang).
+  // Suara bunyi 5 detik, lalu semuanya (suara + banner) tertutup otomatis.
   function startSound(teksUcap){
     stopSound();
     beepOnce();
     beepTimer = setInterval(beepOnce, 1200);
-    soundTimer = setTimeout(stopSound, SUARA_MS);
+    soundTimer = setTimeout(tutup, SUARA_MS);   // suara + banner + sorotan baris ditutup bersamaan
     if(set.speak && teksUcap && 'speechSynthesis' in window){
       try {
         var u = new SpeechSynthesisUtterance(teksUcap);
@@ -2612,45 +2611,54 @@ setInterval(() => {
     syncDone();
   }
 
-  // ---- notifikasi (tetap tampil sampai ditutup) ----
+  // ---- notifikasi (otomatis tertutup 5 detik) ----
   function renderNotes(){
     var box = $('alarmRingText');
     box.textContent = '';
     notes.forEach(function(n){
       var d = document.createElement('div');
-      d.textContent = n;
+      d.textContent = n.text;
       box.appendChild(d);
     });
     $('alarmRinging').classList.toggle('show', notes.length > 0);
   }
 
   function ring(due){
+    var item = { text:'', rows:[], notif:null, timer:null };
     due.forEach(function(d){
       d.tr.classList.add('alarm-ring');
-      ringingRows.push(d.tr);
+      item.rows.push(d.tr);
     });
     var nama = due.map(function(d){ return d.nama; }).join(', ');
     var jam = due[0].jam;
     var judul = set.offset > 0 ? set.offset + ' menit lagi RESULT' : 'WAKTUNYA RESULT';
-    notes.push('⏰ ' + judul + ' (' + jam + ' WIB): ' + nama);
+    item.text = '⏰ ' + judul + ' (' + jam + ' WIB): ' + nama;
+    notes.push(item);
     renderNotes();
+    // banner + sorotan baris + notifikasi browser hilang otomatis setelah 5 detik
+    item.timer = setTimeout(function(){ hapusNote(item); }, SUARA_MS);
     try { due[0].tr.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){}
 
     startSound((set.offset > 0 ? set.offset + ' menit lagi result ' : 'Waktunya result ') + nama);
 
     try {
       if('Notification' in window && Notification.permission === 'granted'){
-        new Notification('Alarm Result', { body: nama + ' — ' + jam + ' WIB', requireInteraction:true });
+        item.notif = new Notification('Alarm Result', { body: nama + ' — ' + jam + ' WIB' });
       }
     } catch(e){}
   }
 
+  function hapusNote(item){
+    clearTimeout(item.timer);
+    item.rows.forEach(function(tr){ tr.classList.remove('alarm-ring'); });
+    try { if(item.notif) item.notif.close(); } catch(e){}
+    notes = notes.filter(function(n){ return n !== item; });
+    renderNotes();
+  }
+
   function tutup(){
     stopSound();
-    ringingRows.forEach(function(tr){ tr.classList.remove('alarm-ring'); });
-    ringingRows = [];
-    notes = [];
-    renderNotes();
+    notes.slice().forEach(hapusNote);
   }
 
   function updateInfo(now){
