@@ -202,7 +202,7 @@
   .hasil-scope .lot-table { margin-top:0; }
   .hasil-scope .lot-table td {
     border:1px solid var(--line);
-    padding:7px 14px;
+    padding:6px 14px;            /* sama dengan Referensi Shio */
     font-weight:500;
     font-size:14.5px;
     letter-spacing:.2px;
@@ -212,11 +212,11 @@
     background:transparent;
     color:var(--text-uniform);
     text-align:center;
-    width:36%;
+    width:38%;                   /* lebar kolom kiri = Referensi Shio */
     font-family:Arial, sans-serif;
     font-style:italic;
     font-weight:600;
-    font-size:19px;
+    font-size:14.5px;            /* ukuran tulisan = nama shio */
     text-transform:uppercase;
     letter-spacing:1px;
     white-space:nowrap;
@@ -236,12 +236,12 @@
     color:var(--text-uniform);
     font-family:var(--font-mono);
     font-weight:500;
-    font-size:13px;
-    letter-spacing:.2px;
+    font-size:13.5px;            /* ukuran tulisan = angka shio */
+    letter-spacing:.3px;
   }
   .hasil-scope .info-cell--full {
     text-align:left;
-    padding-left:calc(36% + 14px) !important;
+    padding-left:calc(38% + 14px) !important;
     letter-spacing:.2px;
   }
   .hasil-scope #sg-title, .hasil-scope #ca-title {
@@ -301,7 +301,7 @@
     display:table-cell;
     background:transparent;
     border-color:transparent !important;
-    width:36%;
+    width:38%;
   }
   .hasil-scope .lbl-cell.editable-text:empty::before {
     content:"PASARAN";
@@ -858,15 +858,16 @@
   .hasil-scope .saldo-wrap table {
     border-collapse: collapse;
     width: 100%;
-    max-width: 450px;
+    max-width: 100%;             /* selebar Referensi Shio (520px) */
     background-color: var(--panel);
   }
   .hasil-scope .saldo-wrap th, .hasil-scope .saldo-wrap td {
     border: 1px dashed var(--line);
-    padding: 8px 12px;
-    font-size: 14px;
+    padding: 6px 14px;           /* sama dengan Referensi Shio */
+    font-size: 14.5px;
     font-weight: bold;
   }
+  .hasil-scope .saldo-wrap tr:not(.header-row) td:first-child { width: 38%; }
   .hasil-scope .saldo-wrap .header-row {
     background-color: var(--panel-2);
     text-align: center;
@@ -892,7 +893,7 @@
     background: transparent;
     border: none;
     outline: none;
-    font-size: 14px;
+    font-size: 14.5px;
     font-family: Arial, sans-serif;
     font-weight: bold;
     color: var(--text-uniform);
