@@ -2674,6 +2674,7 @@ setInterval(() => {
 // Pilih "JADWAL WLA MAJU 1 JAM" (+1 jam) ATAU "JADWAL WLA MUNDUR 1 JAM" (-1 jam).
 // Saat SIMPAN DATA diklik, Jam Tutup & Result 13 pasaran WLA (daftar di NAMA) otomatis
 // diganti sesuai pilihan lalu disimpan (localStorage + Firebase).
+// Posisi awal centang = MAJU 1 JAM (sudah dianggap diterapkan, jam tidak digeser saat dibuka).
 // Centang TETAP tampil setelah disimpan (juga setelah refresh & di perangkat lain),
 // dan jam hanya digeser SEKALI per pilihan: simpan berikutnya dengan centang yang sama
 // tidak menggeser lagi.
@@ -2687,10 +2688,14 @@ setInterval(() => {
   var NOTE_DEFAULT = 'Pilih salah satu. Jam Tutup & Result pasaran terkait akan berganti otomatis setelah klik SIMPAN DATA.';
   var KEY = 'zonaWaktuPilihan';
   var maju = $('zonaMaju'), mundur = $('zonaMundur');
-  var diterapkan = 0;          // pilihan yang SUDAH diterapkan & disimpan (+1 / -1 / 0)
+  var diterapkan = 1;          // pilihan yang SUDAH diterapkan & disimpan (+1 / -1 / 0). Posisi awal: WLA MAJU 1 JAM
   var terakhir = null, noteTimer = null;
 
-  try { var v = parseInt(localStorage.getItem(KEY), 10); if(v === 1 || v === -1) diterapkan = v; } catch(e){}
+  // Jika belum pernah ada pilihan tersimpan, posisi awal = MAJU 1 JAM (jam yang tampil dianggap sudah maju, tidak digeser).
+  try {
+    var raw = localStorage.getItem(KEY);
+    if(raw !== null){ var v = parseInt(raw, 10); if(v === 1 || v === -1 || v === 0) diterapkan = v; }
+  } catch(e){}
   function simpanLokal(){ try { localStorage.setItem(KEY, String(diterapkan)); } catch(e){} }
   function db(){ try { return (typeof hasilDB !== 'undefined' && hasilDB) ? hasilDB : null; } catch(e){ return null; } }
 
