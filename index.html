@@ -358,80 +358,6 @@
   @media (max-width:400px){
     .card h3{ font-size:15px; letter-spacing:0.2px; }
   }
-
-  /* ---------------- Peringatan Perubahan Zona Waktu (DST) ----------------
-     Muncul di atas SEMUA menu (di luar .main-content, posisi fixed) setiap
-     tanggal 1 November, sampai ditutup (x) atau sampai Jam Tutup & Result
-     seluruh pasaran terkait sudah dimutakhirkan pada menu RESULT & JADWAL
-     PASARAN (lihat dstJadwalSudahDiubah() di script). */
-  .dst-warning-banner{
-    position:fixed;
-    top:16px;
-    left:50%;
-    transform:translateX(-50%);
-    z-index:9999;
-    width:calc(100% - 40px);
-    max-width:640px;
-    background:linear-gradient(135deg,#3a3115,#4a3d24);
-    border:1px solid var(--accent-emas);
-    border-radius:14px;
-    padding:16px 42px 16px 18px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.5);
-    font-family:'Work Sans', Arial, sans-serif;
-  }
-  .dst-warning-banner.hidden{ display:none; }
-  .dst-warning-banner .dst-title{
-    margin:0 0 6px;
-    font-weight:700;
-    font-size:15px;
-    color:var(--accent-emas);
-  }
-  .dst-warning-banner .dst-desc{
-    margin:0 0 10px;
-    font-size:13px;
-    line-height:1.55;
-    color:#f2ead9;
-  }
-  .dst-warning-banner .dst-markets{
-    display:flex;
-    flex-wrap:wrap;
-    gap:6px;
-  }
-  .dst-warning-banner .dst-market-tag{
-    font-family:'IBM Plex Mono', monospace;
-    font-size:11px;
-    font-weight:600;
-    letter-spacing:0.3px;
-    color:var(--accent-emas);
-    background:rgba(219,195,110,0.15);
-    border:1px solid rgba(219,195,110,0.4);
-    border-radius:20px;
-    padding:3px 9px;
-  }
-  .dst-warning-banner .dst-close{
-    position:absolute;
-    top:10px;
-    right:10px;
-    width:26px;
-    height:26px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:transparent;
-    border:none;
-    color:#f2ead9;
-    font-size:18px;
-    line-height:1;
-    cursor:pointer;
-    border-radius:6px;
-  }
-  .dst-warning-banner .dst-close:hover{
-    color:var(--accent-emas);
-    background:rgba(255,255,255,0.08);
-  }
-  @media (max-width:760px){
-    .dst-warning-banner{ top:8px; width:calc(100% - 20px); padding:14px 38px 14px 14px; }
-  }
 </style>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -865,39 +791,6 @@
 
 </head>
 <body>
-
-<!--
-  Peringatan Perubahan Zona Waktu (DST) — muncul otomatis setiap tanggal
-  1 November di SEMUA menu (elemen ini sengaja diletakkan di luar
-  .sidebar/.main-content, posisi fixed, supaya tidak ikut disembunyikan
-  saat pindah menu). Logika tampil/sembunyi & isi daftar pasaran ada di
-  script bagian "PERINGATAN PERUBAHAN ZONA WAKTU (DST)".
--->
-<div class="dst-warning-banner hidden" id="dstWarningBanner">
-  <button type="button" class="dst-close" id="dstWarningClose" title="Tutup peringatan" aria-label="Tutup peringatan">&times;</button>
-  <p class="dst-title">Perubahan Zona Waktu &mdash; musim dingin dimulai</p>
-  <p class="dst-desc">
-    Sedang beralih ke UTC -5 / Eastern Standard Time (EST).<br>
-    Waktu akan diatur mundur satu jam dari 02:00 ke 01:00 waktu lokal.
-  </p>
-  <div class="dst-markets" id="dstWarningMarkets"></div>
-</div>
-
-<!--
-  Peringatan Perubahan Zona Waktu (DST) untuk 1 Maret (kembali ke musim
-  panas/EDT) — pasangan dari #dstWarningBanner di atas, dengan logika
-  tampil/sembunyi & isi daftar pasaran yang sama (lihat script bagian
-  "PERINGATAN PERUBAHAN ZONA WAKTU (DST)").
--->
-<div class="dst-warning-banner hidden" id="dstWarningBannerMaret">
-  <button type="button" class="dst-close" id="dstWarningMaretClose" title="Tutup peringatan" aria-label="Tutup peringatan">&times;</button>
-  <p class="dst-title">Perubahan Zona Waktu &mdash; musim dingin dimulai</p>
-  <p class="dst-desc">
-    Telah beralih ke UTC -4 / Eastern Daylight Time (EDT).<br>
-    Waktu diset maju satu jam untuk pasaran:
-  </p>
-  <div class="dst-markets" id="dstWarningMarketsMaret"></div>
-</div>
 
 <!--
   Topbar khusus tampilan mobile (<=760px) — berisi tombol hamburger untuk
