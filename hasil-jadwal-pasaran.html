@@ -19,12 +19,6 @@
   File ini dimuat lewat iframe di dalam index.html (lihat div#pageHasilJadwal).
   Untuk mengubah isi/logika halaman Result & Jadwal Pasaran, cukup edit file
   hasil-jadwal-pasaran.html ini -- TIDAK perlu mengubah index.html.
-
-  Catatan penting: banner peringatan pergantian zona waktu (DST) SENGAJA
-  TETAP berada di index.html (elemen #dstWarningBanner / #dstWarningBannerMaret),
-  supaya tampil global di semua menu seperti sebelumnya. Script di bawah
-  mengakses elemen itu lewat window.parent.document (lihat komentar dekat
-  "dstParentDoc").
 -->
   <div style="margin:14px 16px; border-radius:8px; overflow:hidden; box-shadow: 0 0 30px rgba(255,255,255,0.12), 0 0 0 1px rgba(255,255,255,0.06);">
 <div class="hasil-scope">
@@ -1877,135 +1871,6 @@ if (jadwalDayChanged && jadwalSaved.some((r) => r && r.checked)) {
   });
 }
 
-// ===== PERINGATAN PERUBAHAN ZONA WAKTU (DST) =====
-// Tampil otomatis setiap tanggal 1 November (mulai musim dingin/EST) dan
-// setiap tanggal 1 Maret (kembali musim panas/EDT) di semua menu (lihat
-// #dstWarningBanner & #dstWarningBannerMaret yang diletakkan di luar
-// .main-content pada <body>).
-// - Bisa ditutup lewat tombol (x): tidak muncul lagi untuk sisa hari itu.
-// - Otomatis tidak muncul lagi (permanen) begitu Jam Tutup & Result SEMUA
-//   pasaran di bawah ini sudah dimutakhirkan pada menu RESULT & JADWAL
-//   PASARAN: peringatan November hilang begitu semuanya sudah DIUBAH dari
-//   nilai default (mundur 1 jam ke EST), peringatan Maret hilang begitu
-//   semuanya sudah KEMBALI ke nilai default (maju 1 jam lagi ke EDT).
-const DST_MARKETS = [
-  "KENTUCKYMID","FLORIDAMID","NEWYORKMID","CAROLINADAY","OREGON03","OREGON06",
-  "CALIFORNIA","FLORIDAEVE","OREGON09","NEWYORKEVE","KENTUCKYEVE","CAROLINAEVE","OREGON12"
-];
-const DST_WARNING_CLOSED_DATE_KEY = 'dstWarningClosedDate';
-const DST_WARNING_MARET_CLOSED_DATE_KEY = 'dstWarningMaretClosedDate';
-
-// Cocokkan tiap nama pasaran DST di atas ke baris & nilai default (tutup/result)
-// pada dataJadwal, supaya bisa dideteksi kalau sudah diubah.
-const dstMarketRows = DST_MARKETS.map((nama) => {
-  const idx = dataJadwal.findIndex((row) => row[0] === nama);
-  return idx === -1 ? null : { nama: nama, idx: idx, defaultTutup: dataJadwal[idx][1], defaultResult: dataJadwal[idx][2] };
-}).filter(Boolean);
-
-// Elemen banner ini SENGAJA ada di index.html (parent), bukan di file
-// ini, supaya tetap tampil global di semua menu (lihat komentar di
-// index.html dekat #dstWarningBanner). File ini hanya menumpang
-// mengubah tampilannya lewat window.parent.
-const dstParentDoc = (window.parent && window.parent.document) ? window.parent.document : document;
-const dstBanner = dstParentDoc.getElementById('dstWarningBanner');
-const dstMarketsEl = dstParentDoc.getElementById('dstWarningMarkets');
-if (dstMarketsEl) {
-  dstMarketsEl.innerHTML = DST_MARKETS.map((m) => '<span class="dst-market-tag">' + m + '</span>').join('');
-}
-
-const dstBannerMaret = dstParentDoc.getElementById('dstWarningBannerMaret');
-const dstMarketsMaretEl = dstParentDoc.getElementById('dstWarningMarketsMaret');
-if (dstMarketsMaretEl) {
-  dstMarketsMaretEl.innerHTML = DST_MARKETS.map((m) => '<span class="dst-market-tag">' + m + '</span>').join('');
-}
-
-function isTanggalDstWarning() {
-  const now = new Date();
-  return now.getMonth() === 10 && now.getDate() === 1; // November = index 10
-}
-
-function isTanggalDstWarningMaret() {
-  const now = new Date();
-  return now.getMonth() === 2 && now.getDate() === 1; // Maret = index 2
-}
-
-// Apakah satu baris pasaran DST sudah diubah (Jam Tutup ATAU Result beda
-// dari nilai default)?
-function dstRowSudahDiubah(m, rows) {
-  const tr = rows[m.idx];
-  if (!tr) return false;
-  const editable = tr.querySelectorAll('.jadwal-editable');
-  const tutupNow = editable[0] ? editable[0].textContent.trim() : '';
-  const resultNow = editable[1] ? editable[1].textContent.trim() : '';
-  return tutupNow !== m.defaultTutup || resultNow !== m.defaultResult;
-}
-
-// true jika Jam Tutup & Result SEMUA pasaran DST di atas sudah diubah
-// dari nilai default (artinya jadwal sudah dimutakhirkan ke waktu musim dingin/EST)
-function dstJadwalSudahDiubah() {
-  const rows = jadwalBody.querySelectorAll('tr');
-  return dstMarketRows.every(function (m) { return dstRowSudahDiubah(m, rows); });
-}
-
-// true jika Jam Tutup & Result SEMUA pasaran DST di atas sudah KEMBALI ke
-// nilai default (artinya jadwal sudah dimutakhirkan lagi ke waktu musim panas/EDT)
-function dstJadwalSudahKembaliKeDefault() {
-  const rows = jadwalBody.querySelectorAll('tr');
-  return dstMarketRows.every(function (m) { return !dstRowSudahDiubah(m, rows); });
-}
-
-function updateDstWarningVisibility() {
-  if (!dstBanner) return;
-
-  if (dstJadwalSudahDiubah()) {
-    dstBanner.classList.add('hidden');
-    return;
-  }
-
-  const sudahDitutupHariIni = localStorage.getItem(DST_WARNING_CLOSED_DATE_KEY) === getTodayStr();
-  if (isTanggalDstWarning() && !sudahDitutupHariIni) {
-    dstBanner.classList.remove('hidden');
-  } else {
-    dstBanner.classList.add('hidden');
-  }
-}
-
-function updateDstWarningMaretVisibility() {
-  if (!dstBannerMaret) return;
-
-  if (dstJadwalSudahKembaliKeDefault()) {
-    dstBannerMaret.classList.add('hidden');
-    return;
-  }
-
-  const sudahDitutupHariIni = localStorage.getItem(DST_WARNING_MARET_CLOSED_DATE_KEY) === getTodayStr();
-  if (isTanggalDstWarningMaret() && !sudahDitutupHariIni) {
-    dstBannerMaret.classList.remove('hidden');
-  } else {
-    dstBannerMaret.classList.add('hidden');
-  }
-}
-
-const dstWarningCloseBtn = dstParentDoc.getElementById('dstWarningClose');
-if (dstWarningCloseBtn) {
-  dstWarningCloseBtn.addEventListener('click', () => {
-    localStorage.setItem(DST_WARNING_CLOSED_DATE_KEY, getTodayStr());
-    dstBanner.classList.add('hidden');
-  });
-}
-
-const dstWarningMaretCloseBtn = dstParentDoc.getElementById('dstWarningMaretClose');
-if (dstWarningMaretCloseBtn) {
-  dstWarningMaretCloseBtn.addEventListener('click', () => {
-    localStorage.setItem(DST_WARNING_MARET_CLOSED_DATE_KEY, getTodayStr());
-    dstBannerMaret.classList.add('hidden');
-  });
-}
-
-// Cek kondisi awal saat halaman dimuat
-updateDstWarningVisibility();
-updateDstWarningMaretVisibility();
-
 jadwalBody.addEventListener('change', (e) => {
   if (e.target.type === 'checkbox') {
     const tr = e.target.closest('tr');
@@ -2169,15 +2034,6 @@ jadwalBody.addEventListener('focusout', (e) => {
 // di layar. Belum disimpan ke localStorage/Firebase sama sekali sampai
 // tombol "Simpan Data" diklik -- jadi kalau halaman di-refresh/reload
 // sebelum itu, isinya otomatis kembali seperti semula (baseline terakhir).
-jadwalBody.addEventListener('input', (e) => {
-  if (e.target.classList.contains('jadwal-editable')) {
-    // Cek ulang apakah Jam Tutup & Result pasaran DST sudah dimutakhirkan,
-    // supaya peringatan langsung hilang begitu semuanya sudah diubah
-    // (ini hanya baca tampilan, tidak menyimpan apa pun).
-    updateDstWarningVisibility();
-    updateDstWarningMaretVisibility();
-  }
-});
 
 // Kirim data Jadwal Pasaran & Shio yang sedang tampil ke Firebase Realtime Database.
 // Mengembalikan Promise supaya tombol "Simpan Data" tahu persis apakah kirimnya
@@ -2239,8 +2095,6 @@ if (hasilDB) {
       applyJadwalData(data);
       localStorage.setItem(JADWAL_STORAGE_KEY, JSON.stringify(data));
       localStorage.setItem(JADWAL_DATE_KEY, getTodayStr());
-      updateDstWarningVisibility();
-      updateDstWarningMaretVisibility();
     }
   });
   hasilDB.ref('resultJadwalPasaran/shio').on('value', (snapshot) => {
@@ -2466,11 +2320,13 @@ setInterval(() => {
 // ===== ALARM RESULT =====
 // - Jam alarm dibaca langsung dari kolom "Result", dicocokkan dengan jam komputer.
 // - Suara (beep + ucapan), banner, dan sorotan baris otomatis tertutup setelah 5 detik (bisa ditutup manual lewat TUTUP).
+// - Notifikasi browser (jika izin diberikan) otomatis tertutup setelah 27 detik.
 // - Saat jam Result tiba, checkbox pasaran otomatis dicentang & barisnya berwarna hijau.
 // - Lewat pukul 00:00 (pergantian hari) semua centang otomatis dihapus.
 (function(){
   var KEY = 'jadwalAlarmSettings';
-  var SUARA_MS = 5000;
+  var SUARA_MS = 5000;      // suara + banner di halaman
+  var NOTIF_MS = 27000;     // notifikasi browser
   var $ = function(id){ return document.getElementById(id); };
   var body = $('jadwalBody');
   if(!body || !$('alarmToggle')) return;
@@ -2624,7 +2480,7 @@ setInterval(() => {
   }
 
   function ring(due){
-    var item = { text:'', rows:[], notif:null, timer:null };
+    var item = { text:'', rows:[], timer:null };
     due.forEach(function(d){
       d.tr.classList.add('alarm-ring');
       item.rows.push(d.tr);
@@ -2643,7 +2499,8 @@ setInterval(() => {
 
     try {
       if('Notification' in window && Notification.permission === 'granted'){
-        item.notif = new Notification('Alarm Result', { body: nama + ' — ' + jam + ' WIB' });
+        var nf = new Notification('Alarm Result', { body: nama + ' — ' + jam + ' WIB' });
+        setTimeout(function(){ try { nf.close(); } catch(e){} }, NOTIF_MS);
       }
     } catch(e){}
   }
@@ -2651,7 +2508,6 @@ setInterval(() => {
   function hapusNote(item){
     clearTimeout(item.timer);
     item.rows.forEach(function(tr){ tr.classList.remove('alarm-ring'); });
-    try { if(item.notif) item.notif.close(); } catch(e){}
     notes = notes.filter(function(n){ return n !== item; });
     renderNotes();
   }
