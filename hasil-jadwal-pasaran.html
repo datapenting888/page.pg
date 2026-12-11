@@ -965,6 +965,10 @@
     border:1px solid var(--gold); background:var(--gold); color:#2a1e08;
   }
   .hasil-scope .zona-save:hover{ filter:brightness(1.1); }
+  .hasil-scope .zona-save:disabled{
+    opacity:.4; cursor:not-allowed; filter:grayscale(.6);
+  }
+  .hasil-scope .zona-save:disabled:hover{ filter:grayscale(.6); }
   @media (max-width:620px){
     .hasil-scope .zona-grid{ grid-template-columns:1fr; }
   }
@@ -2685,7 +2689,7 @@ setInterval(() => {
   var NAMA = ['KENTUCKYMID','FLORIDAMID','NEWYORKMID','CAROLINADAY','OREGON03','OREGON06','CALIFORNIA',
               'FLORIDAEVE','OREGON09','NEWYORKEVE','KENTUCKYEVE','CAROLINAEVE','OREGON12'];
   var LABEL = { '1':'WLA MAJU 1 JAM', '-1':'WLA MUNDUR 1 JAM' };
-  var NOTE_DEFAULT = 'Pilih salah satu. Jam Tutup & Result pasaran terkait akan berganti otomatis setelah klik SIMPAN DATA.';
+  var NOTE_DEFAULT = 'Centang salah satu pilihan untuk mengaktifkan tombol SIMPAN DATA. Jam Tutup & Result pasaran terkait akan berganti otomatis setelah klik SIMPAN DATA.';
   var KEY = 'zonaWaktuPilihan';
   var maju = $('zonaMaju'), mundur = $('zonaMundur');
   var diterapkan = 1;          // pilihan yang SUDAH diterapkan & disimpan (+1 / -1 / 0). Posisi awal: WLA MAJU 1 JAM
@@ -2748,11 +2752,13 @@ setInterval(() => {
       tampilNote('JADWAL ' + LABEL[a] + ' dipilih — BELUM TERSIMPAN. Klik SIMPAN DATA agar Jam Tutup & Result berganti otomatis (dari jadwal yang tampil sekarang) dan terupdate di Firebase.', 'pending');
     } else if(a){
       tampilNote('✓ JADWAL ' + LABEL[a] + ' sudah diterapkan & tersimpan. Centang tetap dipertahankan; jam tidak digeser lagi saat simpan berikutnya.', 'ok');
-    } else if(diterapkan){
-      tampilNote('Centang dilepas — klik SIMPAN DATA untuk mengosongkan pilihan. Jam yang sudah berganti tidak dikembalikan otomatis.', 'pending');
     } else {
       tampilNote(NOTE_DEFAULT);
     }
+    // Tidak ada yang dicentang -> tombol SIMPAN DATA di panel ini tidak bisa diklik
+    var tombol = $('zonaSimpan');
+    tombol.disabled = !a;
+    tombol.title = a ? '' : 'Centang salah satu pilihan dulu';
   }
 
   // Dua pilihan saling meniadakan: centang satu -> yang lain otomatis kosong
@@ -2766,6 +2772,7 @@ setInterval(() => {
 
   var simpanBtn = $('simpanDataBtn');
   $('zonaSimpan').addEventListener('click', function(){
+    if(arah() === 0) return;               // tanpa centang tidak boleh simpan
     if(simpanBtn) simpanBtn.click();       // memakai proses simpan yang sama (localStorage + Firebase)
   });
 
