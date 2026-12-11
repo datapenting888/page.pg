@@ -941,22 +941,18 @@
   .hasil-scope .zona-body{ display:none; padding:4px 14px 14px; }
   .hasil-scope .zona-box.open .zona-body{ display:block; }
   .hasil-scope .zona-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .hasil-scope .zona-opt{
-    border:1px dashed var(--line-strong); border-radius:4px; padding:10px 12px;
-    background:rgba(0,0,0,.18);
+  .hasil-scope .zona-pilih{
+    display:flex; align-items:center; gap:10px; cursor:pointer;
+    padding:12px 14px; border:1px dashed var(--line-strong); border-radius:4px;
+    background:rgba(0,0,0,.18); font-family:var(--font-mono);
+    font-size:12px; font-weight:700; letter-spacing:1px; color:var(--text-uniform);
   }
-  .hasil-scope .zona-opt h4{
-    margin:0 0 8px; font-size:12px; letter-spacing:1px; color:var(--gold-bright);
-    font-family:var(--font-mono);
+  .hasil-scope .zona-pilih:hover{ background:rgba(230,190,80,.10); }
+  .hasil-scope .zona-pilih.on{
+    border-style:solid; border-color:var(--gold); color:var(--gold-bright);
+    background:rgba(230,190,80,.16);
   }
-  .hasil-scope .zona-opt label{
-    display:flex; align-items:center; gap:7px; padding:3px 0; font-size:12px; cursor:pointer;
-  }
-  .hasil-scope .zona-opt label.zona-all{
-    padding-bottom:6px; margin-bottom:4px; border-bottom:1px dashed var(--line-strong);
-    font-weight:700; color:var(--gold-bright);
-  }
-  .hasil-scope .zona-opt input[type="checkbox"]{ width:15px; height:15px; cursor:pointer; }
+  .hasil-scope .zona-pilih input[type="checkbox"]{ width:17px; height:17px; cursor:pointer; flex:none; }
   .hasil-scope .zona-note{
     margin:10px 0 8px; font-size:12px; color:var(--ink-dim); line-height:1.5;
   }
@@ -969,10 +965,6 @@
     border:1px solid var(--gold); background:var(--gold); color:#2a1e08;
   }
   .hasil-scope .zona-save:hover{ filter:brightness(1.1); }
-  .hasil-scope .jadwal-table tbody tr.zona-changed td.jadwal-editable[data-label="Jam Tutup"],
-  .hasil-scope .jadwal-table tbody tr.zona-changed td.jadwal-editable[data-label="Result"]{
-    color:#ffd479; font-weight:700;
-  }
   @media (max-width:620px){
     .hasil-scope .zona-grid{ grid-template-columns:1fr; }
   }
@@ -1349,40 +1341,8 @@
     </button>
     <div class="zona-body">
       <div class="zona-grid">
-        <div class="zona-opt">
-          <h4>JADWAL WLA MAJU 1 JAM</h4>
-          <label class="zona-all"><input type="checkbox" data-all="1"> Pilih semua</label>
-          <label><input type="checkbox" data-arah="1" data-nama="KENTUCKYMID"> KENTUCKYMID</label>
-          <label><input type="checkbox" data-arah="1" data-nama="FLORIDAMID"> FLORIDAMID</label>
-          <label><input type="checkbox" data-arah="1" data-nama="NEWYORKMID"> NEWYORKMID</label>
-          <label><input type="checkbox" data-arah="1" data-nama="CAROLINADAY"> CAROLINADAY</label>
-          <label><input type="checkbox" data-arah="1" data-nama="OREGON03"> OREGON03</label>
-          <label><input type="checkbox" data-arah="1" data-nama="OREGON06"> OREGON06</label>
-          <label><input type="checkbox" data-arah="1" data-nama="CALIFORNIA"> CALIFORNIA</label>
-          <label><input type="checkbox" data-arah="1" data-nama="FLORIDAEVE"> FLORIDAEVE</label>
-          <label><input type="checkbox" data-arah="1" data-nama="OREGON09"> OREGON09</label>
-          <label><input type="checkbox" data-arah="1" data-nama="NEWYORKEVE"> NEWYORKEVE</label>
-          <label><input type="checkbox" data-arah="1" data-nama="KENTUCKYEVE"> KENTUCKYEVE</label>
-          <label><input type="checkbox" data-arah="1" data-nama="CAROLINAEVE"> CAROLINAEVE</label>
-          <label><input type="checkbox" data-arah="1" data-nama="OREGON12"> OREGON12</label>
-        </div>
-        <div class="zona-opt">
-          <h4>JADWAL WLA MUNDUR 1 JAM</h4>
-          <label class="zona-all"><input type="checkbox" data-all="-1"> Pilih semua</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="KENTUCKYMID"> KENTUCKYMID</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="FLORIDAMID"> FLORIDAMID</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="NEWYORKMID"> NEWYORKMID</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="CAROLINADAY"> CAROLINADAY</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="OREGON03"> OREGON03</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="OREGON06"> OREGON06</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="CALIFORNIA"> CALIFORNIA</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="FLORIDAEVE"> FLORIDAEVE</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="OREGON09"> OREGON09</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="NEWYORKEVE"> NEWYORKEVE</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="KENTUCKYEVE"> KENTUCKYEVE</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="CAROLINAEVE"> CAROLINAEVE</label>
-          <label><input type="checkbox" data-arah="-1" data-nama="OREGON12"> OREGON12</label>
-        </div>
+        <label class="zona-pilih" id="zonaLabelMaju"><input type="checkbox" id="zonaMaju"> <span>JADWAL WLA MAJU 1 JAM</span></label>
+        <label class="zona-pilih" id="zonaLabelMundur"><input type="checkbox" id="zonaMundur"> <span>JADWAL WLA MUNDUR 1 JAM</span></label>
       </div>
       <div class="zona-note" id="zonaNote"></div>
       <button type="button" class="zona-save" id="zonaSimpan">SIMPAN DATA</button>
@@ -2711,16 +2671,28 @@ setInterval(() => {
 
 <script>
 // ===== PERUBAHAN ZONA WAKTU =====
-// Centang pasaran di "JADWAL WLA MAJU 1 JAM" (+1 jam) atau "MUNDUR 1 JAM" (-1 jam):
-// Jam Tutup & Result pasaran itu langsung berubah di tabel. Batalkan centang = kembali.
-// Perubahan baru resmi (localStorage + Firebase) setelah tombol SIMPAN DATA diklik.
+// Pilih "JADWAL WLA MAJU 1 JAM" (+1 jam) ATAU "JADWAL WLA MUNDUR 1 JAM" (-1 jam).
+// Saat SIMPAN DATA diklik, Jam Tutup & Result 13 pasaran WLA (daftar di NAMA) otomatis
+// diganti sesuai pilihan lalu disimpan (localStorage + Firebase).
+// Centang TETAP tampil setelah disimpan (juga setelah refresh & di perangkat lain),
+// dan jam hanya digeser SEKALI per pilihan: simpan berikutnya dengan centang yang sama
+// tidak menggeser lagi.
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var body = $('jadwalBody'), box = $('zonaBox');
   if(!body || !box) return;
-  var NOTE_DEFAULT = 'Centang pasaran: Jam Tutup & Result langsung berubah 1 jam. Setelah sesuai, WAJIB klik SIMPAN DATA agar jadwal terupdate di Firebase.';
-  var shiftNow = {};          // nama pasaran -> -1 / 0 / 1 (perubahan yang belum disimpan)
-  var noteTimer = null;
+  var NAMA = ['KENTUCKYMID','FLORIDAMID','NEWYORKMID','CAROLINADAY','OREGON03','OREGON06','CALIFORNIA',
+              'FLORIDAEVE','OREGON09','NEWYORKEVE','KENTUCKYEVE','CAROLINAEVE','OREGON12'];
+  var LABEL = { '1':'WLA MAJU 1 JAM', '-1':'WLA MUNDUR 1 JAM' };
+  var NOTE_DEFAULT = 'Pilih salah satu. Jam Tutup & Result pasaran terkait akan berganti otomatis setelah klik SIMPAN DATA.';
+  var KEY = 'zonaWaktuPilihan';
+  var maju = $('zonaMaju'), mundur = $('zonaMundur');
+  var diterapkan = 0;          // pilihan yang SUDAH diterapkan & disimpan (+1 / -1 / 0)
+  var terakhir = null, noteTimer = null;
+
+  try { var v = parseInt(localStorage.getItem(KEY), 10); if(v === 1 || v === -1) diterapkan = v; } catch(e){}
+  function simpanLokal(){ try { localStorage.setItem(KEY, String(diterapkan)); } catch(e){} }
+  function db(){ try { return (typeof hasilDB !== 'undefined' && hasilDB) ? hasilDB : null; } catch(e){ return null; } }
 
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
   function geser(txt, d){
@@ -2737,126 +2709,112 @@ setInterval(() => {
     }
     return null;
   }
-  function terapkan(nama, d){
-    var tr = cariBaris(nama);
-    if(!tr) return false;
-    var ed = tr.querySelectorAll('.jadwal-editable');
-    [0, 1].forEach(function(i){          // 0 = Jam Tutup, 1 = Result
-      if(ed[i]) ed[i].textContent = geser(ed[i].textContent.trim(), d);
+  function terapkanSemua(d){
+    var jumlah = 0;
+    NAMA.forEach(function(nama){
+      var tr = cariBaris(nama);
+      if(!tr) return;
+      var ed = tr.querySelectorAll('.jadwal-editable');
+      [0, 1].forEach(function(i){          // 0 = Jam Tutup, 1 = Result
+        if(ed[i]) ed[i].textContent = geser(ed[i].textContent.trim(), d);
+      });
+      jumlah++;
     });
-    return true;
+    return jumlah;
   }
-  function jumlahUbah(){
-    var n = 0;
-    for(var k in shiftNow) if(shiftNow[k] !== 0) n++;
-    return n;
-  }
+  function arah(){ return maju.checked ? 1 : (mundur.checked ? -1 : 0); }
+  function setCentang(a){ maju.checked = (a === 1); mundur.checked = (a === -1); }
+
   function tampilNote(teks, kelas){
     var el = $('zonaNote');
     el.textContent = teks;
     el.className = 'zona-note' + (kelas ? ' ' + kelas : '');
   }
   function refresh(){
-    var n = jumlahUbah(), b = $('zonaBadge');
-    b.textContent = n + ' diubah';
-    b.classList.toggle('show', n > 0);
+    var a = arah(), b = $('zonaBadge');
+    $('zonaLabelMaju').classList.toggle('on', maju.checked);
+    $('zonaLabelMundur').classList.toggle('on', mundur.checked);
+    var pending = a !== diterapkan;
+    b.textContent = a ? LABEL[a] + (pending ? '' : ' ✓') : '';
+    b.classList.toggle('show', !!a);
+    b.style.background = (a && !pending) ? '#2e7d4f' : '';
     clearTimeout(noteTimer);
-    if(n > 0) tampilNote(n + ' pasaran diubah — BELUM TERSIMPAN. Klik SIMPAN DATA agar Jam Tutup & Result terupdate di Firebase.', 'pending');
-    else tampilNote(NOTE_DEFAULT);
-    ['1', '-1'].forEach(function(a){       // sinkronkan "Pilih semua"
-      var all = box.querySelector('input[data-all="' + a + '"]');
-      var list = box.querySelectorAll('input[data-arah="' + a + '"][data-nama]');
-      var semua = true;
-      list.forEach(function(c){ if(!c.checked) semua = false; });
-      if(all) all.checked = list.length > 0 && semua;
-    });
-  }
-  function targetDari(nama){
-    var plus = box.querySelector('input[data-arah="1"][data-nama="' + nama + '"]');
-    var minus = box.querySelector('input[data-arah="-1"][data-nama="' + nama + '"]');
-    if(plus && plus.checked) return 1;
-    if(minus && minus.checked) return -1;
-    return 0;
-  }
-  function sinkron(nama){
-    var target = targetDari(nama);
-    var d = target - (shiftNow[nama] || 0);
-    if(d !== 0) terapkan(nama, d);
-    shiftNow[nama] = target;
-    var tr = cariBaris(nama);
-    if(tr) tr.classList.toggle('zona-changed', target !== 0);
+    if(a && pending){
+      tampilNote('JADWAL ' + LABEL[a] + ' dipilih — BELUM TERSIMPAN. Klik SIMPAN DATA agar Jam Tutup & Result berganti otomatis (dari jadwal yang tampil sekarang) dan terupdate di Firebase.', 'pending');
+    } else if(a){
+      tampilNote('✓ JADWAL ' + LABEL[a] + ' sudah diterapkan & tersimpan. Centang tetap dipertahankan; jam tidak digeser lagi saat simpan berikutnya.', 'ok');
+    } else if(diterapkan){
+      tampilNote('Centang dilepas — klik SIMPAN DATA untuk mengosongkan pilihan. Jam yang sudah berganti tidak dikembalikan otomatis.', 'pending');
+    } else {
+      tampilNote(NOTE_DEFAULT);
+    }
   }
 
-  box.addEventListener('change', function(e){
-    var cb = e.target;
-    if(!cb || !cb.dataset) return;
-    if(cb.dataset.all){                          // Pilih semua pada satu pilihan
-      var arah = cb.dataset.all;
-      box.querySelectorAll('input[data-arah="' + arah + '"][data-nama]').forEach(function(c){
-        if(c.checked === cb.checked) return;
-        c.checked = cb.checked;
-        if(c.checked){                           // satu pasaran tidak boleh maju sekaligus mundur
-          var lawan = box.querySelector('input[data-arah="' + (-arah) + '"][data-nama="' + c.dataset.nama + '"]');
-          if(lawan) lawan.checked = false;
-        }
-        sinkron(c.dataset.nama);
-      });
-      refresh();
-      return;
-    }
-    if(!cb.dataset.nama) return;
-    if(cb.checked){
-      var opp = box.querySelector('input[data-arah="' + (-cb.dataset.arah) + '"][data-nama="' + cb.dataset.nama + '"]');
-      if(opp) opp.checked = false;
-    }
-    sinkron(cb.dataset.nama);
-    refresh();
-  });
+  // Dua pilihan saling meniadakan: centang satu -> yang lain otomatis kosong
+  maju.addEventListener('change', function(){ if(maju.checked) mundur.checked = false; refresh(); });
+  mundur.addEventListener('change', function(){ if(mundur.checked) maju.checked = false; refresh(); });
 
   $('zonaHead').addEventListener('click', function(){
     var open = box.classList.toggle('open');
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
 
-  // Setelah disimpan, jam baru jadi data resmi -> kosongkan centang pilihan
-  function resetState(){
-    box.querySelectorAll('input[type="checkbox"]').forEach(function(c){ c.checked = false; });
-    shiftNow = {};
-    body.querySelectorAll('tr.zona-changed').forEach(function(tr){ tr.classList.remove('zona-changed'); });
-    refresh();
-  }
-
   var simpanBtn = $('simpanDataBtn');
   $('zonaSimpan').addEventListener('click', function(){
-    if(simpanBtn) simpanBtn.click();         // memakai proses simpan yang sama (localStorage + Firebase)
+    if(simpanBtn) simpanBtn.click();       // memakai proses simpan yang sama (localStorage + Firebase)
   });
+
+  // Fase capture pada pembungkus tombol: jalan SEBELUM handler simpan bawaan,
+  // jadi jam yang sudah diganti inilah yang ikut tersimpan & terkirim ke Firebase.
+  var wrap = document.querySelector('.simpan-btn-wrap') || document;
+  wrap.addEventListener('click', function(e){
+    if(!e.target.closest || !e.target.closest('#simpanDataBtn')) return;
+    var a = arah();
+    terakhir = null;
+    if(a !== 0 && a !== diterapkan){
+      var n = terapkanSemua(a);              // pilihan BARU -> geser sekali
+      terakhir = { label:LABEL[a], n:n };
+    }
+    diterapkan = a;                           // centang tetap tampil
+    simpanLokal();
+    refresh();
+  }, true);
+
   if(simpanBtn){
-    // listener ini terpasang setelah listener simpan bawaan, jadi jalan sesudahnya
-    simpanBtn.addEventListener('click', function(){ resetState(); });
     new MutationObserver(function(){
-      var t = simpanBtn.textContent;
-      var kelas = null, teks = null;
-      if(t.indexOf('Tersimpan ✓') !== -1){ kelas = 'ok'; teks = '✓ Jadwal Jam Tutup & Result tersimpan dan terkirim ke Firebase.'; }
-      else if(t.indexOf('Firebase Gagal') !== -1){ kelas = 'err'; teks = '⚠ Tersimpan di browser ini, tetapi GAGAL terkirim ke Firebase. Coba klik SIMPAN DATA lagi.'; }
+      var t = simpanBtn.textContent, kelas = null, teks = null;
+      var pref = terakhir ? 'JADWAL ' + terakhir.label + ' diterapkan ke ' + terakhir.n + ' pasaran. ' : '';
+      if(t.indexOf('Tersimpan ✓') !== -1){
+        kelas = 'ok'; teks = '✓ ' + pref + 'Jam Tutup & Result tersimpan dan terkirim ke Firebase.';
+        var d = db();                          // simpan status centang agar sama di semua perangkat
+        if(d){ try { d.ref('resultJadwalPasaran/zonaWaktu').set(diterapkan).catch(function(){}); } catch(e){} }
+      } else if(t.indexOf('Firebase Gagal') !== -1){
+        kelas = 'err'; teks = '⚠ ' + pref + 'Tersimpan di browser ini, tetapi GAGAL terkirim ke Firebase. Klik SIMPAN DATA sekali lagi (jam tidak akan tergeser dua kali).';
+      }
       if(!kelas) return;
       tampilNote(teks, kelas);
       clearTimeout(noteTimer);
-      noteTimer = setTimeout(function(){ if(jumlahUbah() === 0) tampilNote(NOTE_DEFAULT); }, 7000);
+      noteTimer = setTimeout(refresh, 8000);
     }).observe(simpanBtn, { childList:true, characterData:true, subtree:true });
   }
 
-  // Data baru dari Firebase (perangkat lain menyimpan) menimpa tampilan -> pilihan di sini tidak berlaku lagi
-  try {
-    if(typeof applyJadwalData === 'function'){
-      var asli = applyJadwalData;
-      applyJadwalData = function(){
-        var r = asli.apply(this, arguments);
-        resetState();
-        return r;
-      };
-    }
-  } catch(e){}
+  // Sinkron status centang dari Firebase (perangkat lain menyimpan pilihan baru)
+  var d0 = db();
+  if(d0){
+    try {
+      d0.ref('resultJadwalPasaran/zonaWaktu').on('value', function(snap){
+        var v = snap.val();
+        if(v !== 1 && v !== -1 && v !== 0) return;
+        var tanpaPending = (arah() === diterapkan);   // jangan timpa pilihan yang sedang dipilih di sini
+        diterapkan = v;
+        simpanLokal();
+        if(tanpaPending) setCentang(v);
+        refresh();
+      });
+    } catch(e){}
+  }
 
+  setCentang(diterapkan);
   refresh();
 })();
 </script>
