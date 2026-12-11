@@ -917,6 +917,44 @@
     color: #ff9a9a;
   }
 
+  /* ===== ALARM RESULT ===== */
+  .hasil-scope .alarm-bar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px;
+    padding:8px 10px; margin-bottom:6px;
+    border:1px dashed var(--line-strong); border-radius:4px;
+    background:rgba(230,190,80,.06);
+    font-family:Arial, sans-serif; font-size:12px; color:var(--text-uniform);
+  }
+  .hasil-scope .alarm-bar button{
+    font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;
+    padding:6px 12px; border-radius:4px; letter-spacing:.5px;
+    border:1px solid var(--gold); background:transparent; color:var(--gold-bright);
+  }
+  .hasil-scope .alarm-bar button:hover{ background:rgba(230,190,80,.15); }
+  .hasil-scope .alarm-bar button.on{ background:var(--gold); color:#2a1e08; }
+  .hasil-scope .alarm-bar select{
+    font-family:inherit; font-size:12px; padding:4px 6px; border-radius:4px;
+    background:var(--panel-2); color:var(--text-uniform); border:1px solid var(--line-strong);
+  }
+  .hasil-scope .alarm-bar label{ display:inline-flex; align-items:center; gap:5px; cursor:pointer; }
+  .hasil-scope .alarm-clock{
+    font-family:var(--font-mono); font-size:15px; font-weight:700;
+    color:var(--gold-bright); letter-spacing:1px; min-width:78px;
+  }
+  .hasil-scope .alarm-info{ color:var(--ink-dim); flex:1 1 180px; }
+  .hasil-scope .alarm-ringing{
+    display:none; width:100%; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 12px; border-radius:4px; font-weight:700; font-size:13px;
+    background:#5a1b1b; border:1px solid #e25555; color:#ffe3e3;
+    animation:alarmPulse .8s ease-in-out infinite alternate;
+  }
+  .hasil-scope .alarm-ringing.show{ display:flex; }
+  .hasil-scope .alarm-ringing button{ border-color:#ffb3b3; color:#fff; background:#a02828; }
+  @keyframes alarmPulse{ from{ background:#5a1b1b; } to{ background:#8c2424; } }
+  .hasil-scope .jadwal-table tbody tr.alarm-ring td{
+    background:rgba(226,85,85,.28) !important;
+    color:#fff;
+  }
 </style>
 
 <div class="bg-photo"></div>
@@ -1199,6 +1237,26 @@
 
 <!-- JADWAL PASARAN -->
 <div class="block jadwal-wrap">
+  <div class="alarm-bar" id="alarmBar">
+    <button type="button" id="alarmToggle">🔔 ALARM: OFF</button>
+    <span class="alarm-clock" id="alarmClock">--:--:--</span>
+    <label>Bunyi:
+      <select id="alarmOffset">
+        <option value="0">Tepat waktu</option>
+        <option value="1">1 menit sebelum</option>
+        <option value="2">2 menit sebelum</option>
+        <option value="5">5 menit sebelum</option>
+        <option value="10">10 menit sebelum</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="alarmSpeak"> Ucapkan nama</label>
+    <button type="button" id="alarmTest">Tes bunyi</button>
+    <span class="alarm-info" id="alarmInfo"></span>
+    <div class="alarm-ringing" id="alarmRinging">
+      <span id="alarmRingText"></span>
+      <button type="button" id="alarmStop">MATIKAN</button>
+    </div>
+  </div>
   <div class="jadwal-scroll">
   <table class="jadwal-table">
     <colgroup>
@@ -2396,6 +2454,219 @@ setInterval(() => {
 </script>
 </div>
   </div>
+
+<script>
+// ===== ALARM RESULT =====
+// Membaca jam dari kolom "Result" tiap baris (langsung dari tabel, jadi ikut
+// berubah kalau Result diedit/disinkron) dan dicocokkan dengan jam komputer.
+(function(){
+  var KEY = 'jadwalAlarmSettings';
+  var $ = function(id){ return document.getElementById(id); };
+  var body = $('jadwalBody');
+  if(!body || !$('alarmToggle')) return;
+
+  var set = { on:false, offset:0, speak:true };
+  try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(set)); } catch(e){} }
+
+  var ctx = null, beepTimer = null, stopTimer = null;
+  var fired = new Set();
+  var firedDay = new Date().toDateString();
+  var ringingRows = [];
+
+  function getCtx(){
+    if(!ctx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) ctx = new AC();
+    }
+    return ctx;
+  }
+  function unlock(){
+    var c = getCtx();
+    if(c && c.state === 'suspended'){ c.resume().then(updateInfo).catch(function(){}); }
+  }
+  // Browser memblokir suara sebelum ada interaksi: buka kuncinya pada klik/tombol pertama.
+  ['click','keydown','touchstart'].forEach(function(ev){
+    document.addEventListener(ev, unlock, { passive:true });
+  });
+
+  function beepOnce(){
+    var c = getCtx();
+    if(!c || c.state !== 'running') return;
+    var t0 = c.currentTime;
+    for(var i=0;i<3;i++){
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'square'; o.frequency.value = i === 2 ? 1175 : 880;
+      var st = t0 + i*0.28;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.exponentialRampToValueAtTime(0.35, st+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st+0.2);
+      o.connect(g); g.connect(c.destination);
+      o.start(st); o.stop(st+0.22);
+    }
+  }
+
+  function pad(n){ return (n<10?'0':'')+n; }
+
+  // "result 01:30 WIB" -> {h:1,m:30}; "result 24X"/"1 JAM SEKALI" -> null
+  function parseJam(txt){
+    var m = /(\d{1,2})[:.](\d{2})/.exec(txt || '');
+    if(!m) return null;
+    var h = +m[1], mi = +m[2];
+    if(h > 23 || mi > 59) return null;
+    return { h:h, m:mi };
+  }
+
+  // Hormati kolom Jadwal: "HARI SELASA & JUM'AT ( LIBUR )", "Minggu tututp",
+  // "HARI RABU, SABTU & MINGGU", "Senin s/d Minggu".
+  var NAMA_HARI = [['MINGGU',0],['SENIN',1],['SELASA',2],['RABU',3],['KAMIS',4],['JUM',5],['SABTU',6]];
+  function aktifHariIni(jadwalTxt, dow){
+    var t = (jadwalTxt || '').toUpperCase();
+    if(/S\s*\/\s*D|SAMPAI/.test(t)) return true;
+    var hari = [];
+    NAMA_HARI.forEach(function(h){ if(t.indexOf(h[0]) !== -1) hari.push(h[1]); });
+    if(!hari.length) return true;
+    var tutup = /LIBUR|TUT\w*P/.test(t);
+    if(tutup) return hari.indexOf(dow) === -1;
+    if(t.indexOf('HARI') !== -1) return hari.indexOf(dow) !== -1;
+    return true;
+  }
+
+  function cell(tr, label){ return tr.querySelector('td[data-label="'+label+'"]'); }
+
+  function daftarAlarm(now){
+    var dow = now.getDay(), out = [];
+    body.querySelectorAll('tr').forEach(function(tr, idx){
+      var cb = tr.querySelector('input[type="checkbox"]');
+      if(cb && cb.checked) return;                       // sudah RESULT -> tidak perlu alarm
+      var rc = cell(tr,'Result'), nc = cell(tr,'Nama Pasaran'), jc = cell(tr,'Jadwal');
+      if(!rc || !nc) return;
+      var jam = parseJam(rc.textContent);
+      if(!jam) return;
+      if(!aktifHariIni(jc ? jc.textContent : '', dow)) return;
+      var target = jam.h*3600 + jam.m*60 - set.offset*60;
+      if(target < 0) target += 86400;
+      out.push({ tr:tr, idx:idx, nama:nc.textContent.trim(), jam:pad(jam.h)+':'+pad(jam.m), target:target });
+    });
+    return out;
+  }
+
+  function ring(due){
+    stopRing(true);
+    due.forEach(function(d){ d.tr.classList.add('alarm-ring'); ringingRows.push(d.tr); });
+    var nama = due.map(function(d){ return d.nama; }).join(', ');
+    var jam = due[0].jam;
+    var teks = set.offset > 0
+      ? '⏰ ' + set.offset + ' menit lagi RESULT (' + jam + ' WIB): ' + nama
+      : '⏰ WAKTUNYA RESULT (' + jam + ' WIB): ' + nama;
+    $('alarmRingText').textContent = teks;
+    $('alarmRinging').classList.add('show');
+    try { due[0].tr.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){}
+
+    beepOnce();
+    beepTimer = setInterval(beepOnce, 1600);
+    stopTimer = setTimeout(function(){ stopRing(); }, 60000);   // berhenti sendiri setelah 1 menit
+
+    if(set.speak && 'speechSynthesis' in window){
+      try {
+        var u = new SpeechSynthesisUtterance(
+          (set.offset > 0 ? set.offset + ' menit lagi result ' : 'Waktunya result ') + nama);
+        u.lang = 'id-ID';
+        speechSynthesis.cancel(); speechSynthesis.speak(u);
+      } catch(e){}
+    }
+    try {
+      if('Notification' in window && Notification.permission === 'granted'){
+        new Notification('Alarm Result', { body: nama + ' — ' + jam + ' WIB' });
+      }
+    } catch(e){}
+  }
+
+  function stopRing(silent){
+    clearInterval(beepTimer); clearTimeout(stopTimer);
+    beepTimer = stopTimer = null;
+    ringingRows.forEach(function(tr){ tr.classList.remove('alarm-ring'); });
+    ringingRows = [];
+    $('alarmRinging').classList.remove('show');
+    try { if('speechSynthesis' in window) speechSynthesis.cancel(); } catch(e){}
+  }
+
+  function updateInfo(now){
+    now = now instanceof Date ? now : new Date();
+    var info = $('alarmInfo');
+    if(!set.on){ info.textContent = 'Alarm mati. Klik tombol untuk mengaktifkan.'; return; }
+    var nowSec = now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds();
+    var next = null;
+    daftarAlarm(now).forEach(function(d){
+      if(d.target > nowSec && (!next || d.target < next.target)) next = d;
+    });
+    var txt = next
+      ? 'Berikutnya: ' + next.nama + ' (result ' + next.jam + (set.offset ? ', bunyi ' + set.offset + ' mnt sebelum' : '') + ')'
+      : 'Tidak ada alarm tersisa hari ini.';
+    if(ctx && ctx.state === 'suspended') txt += ' — klik sekali di halaman untuk mengaktifkan suara.';
+    info.textContent = txt;
+  }
+
+  function tick(){
+    var now = new Date();
+    if(now.toDateString() !== firedDay){ firedDay = now.toDateString(); fired.clear(); }
+    $('alarmClock').textContent = pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+    if(!set.on) return;
+    var nowSec = now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds();
+    var due = [];
+    daftarAlarm(now).forEach(function(d){
+      var diff = nowSec - d.target;
+      var key = firedDay + '|' + d.idx + '|' + d.jam + '|' + set.offset;
+      // jendela 90 dtk: tetap bunyi walau tab sempat tertunda/di background
+      if(diff >= 0 && diff <= 90 && !fired.has(key)){ fired.add(key); due.push(d); }
+    });
+    if(due.length) ring(due);
+    if(now.getSeconds() % 5 === 0) updateInfo(now);
+  }
+
+  function loop(){
+    tick();
+    setTimeout(loop, 1000 - (Date.now() % 1000) + 5);   // selaras dengan detik jam komputer
+  }
+
+  function render(){
+    var b = $('alarmToggle');
+    b.textContent = set.on ? '🔔 ALARM: ON' : '🔔 ALARM: OFF';
+    b.classList.toggle('on', set.on);
+    $('alarmOffset').value = String(set.offset);
+    $('alarmSpeak').checked = !!set.speak;
+    updateInfo();
+  }
+
+  $('alarmToggle').addEventListener('click', function(){
+    set.on = !set.on; save();
+    if(set.on){
+      unlock(); beepOnce();
+      try { if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch(e){}
+    } else { stopRing(); }
+    render();
+  });
+  $('alarmOffset').addEventListener('change', function(){ set.offset = +this.value; save(); updateInfo(); });
+  $('alarmSpeak').addEventListener('change', function(){ set.speak = this.checked; save(); });
+  $('alarmTest').addEventListener('click', function(){
+    unlock();
+    setTimeout(function(){
+      beepOnce();
+      if(set.speak && 'speechSynthesis' in window){
+        try { var u = new SpeechSynthesisUtterance('Tes alarm result'); u.lang='id-ID'; speechSynthesis.speak(u); } catch(e){}
+      }
+    }, 80);
+  });
+  $('alarmStop').addEventListener('click', function(){ stopRing(); });
+  // Centang "RESULT" atau edit jam -> info "berikutnya" ikut diperbarui
+  body.addEventListener('change', function(){ updateInfo(); });
+  body.addEventListener('input', function(){ updateInfo(); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) tick(); });
+
+  render();
+  loop();
+})();
+</script>
 
 </body>
 </html>
