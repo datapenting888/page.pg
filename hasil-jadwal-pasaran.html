@@ -2676,6 +2676,7 @@ setInterval(() => {
 <script>
 // ===== PERUBAHAN ZONA WAKTU =====
 // Pilih "JADWAL WLA MAJU 1 JAM" (+1 jam) ATAU "JADWAL WLA MUNDUR 1 JAM" (-1 jam).
+// Selalu tepat satu yang tercentang (tidak boleh kosong).
 // Saat SIMPAN DATA diklik, Jam Tutup & Result 13 pasaran WLA (daftar di NAMA) otomatis
 // diganti sesuai pilihan lalu disimpan (localStorage + Firebase).
 // Posisi awal centang = MAJU 1 JAM (sudah dianggap diterapkan, jam tidak digeser saat dibuka).
@@ -2698,7 +2699,7 @@ setInterval(() => {
   // Jika belum pernah ada pilihan tersimpan, posisi awal = MAJU 1 JAM (jam yang tampil dianggap sudah maju, tidak digeser).
   try {
     var raw = localStorage.getItem(KEY);
-    if(raw !== null){ var v = parseInt(raw, 10); if(v === 1 || v === -1 || v === 0) diterapkan = v; }
+    if(raw !== null){ var v = parseInt(raw, 10); if(v === 1 || v === -1) diterapkan = v; }   // nilai lain/0 diabaikan: pilihan tidak boleh kosong
   } catch(e){}
   function simpanLokal(){ try { localStorage.setItem(KEY, String(diterapkan)); } catch(e){} }
   function db(){ try { return (typeof hasilDB !== 'undefined' && hasilDB) ? hasilDB : null; } catch(e){ return null; } }
@@ -2762,8 +2763,9 @@ setInterval(() => {
   }
 
   // Dua pilihan saling meniadakan: centang satu -> yang lain otomatis kosong
-  maju.addEventListener('change', function(){ if(maju.checked) mundur.checked = false; refresh(); });
-  mundur.addEventListener('change', function(){ if(mundur.checked) maju.checked = false; refresh(); });
+  // Pilihan TIDAK BOLEH kosong: melepas centang yang aktif otomatis mencentang pilihan lainnya
+  maju.addEventListener('change', function(){ mundur.checked = !maju.checked; refresh(); });
+  mundur.addEventListener('change', function(){ maju.checked = !mundur.checked; refresh(); });
 
   $('zonaHead').addEventListener('click', function(){
     var open = box.classList.toggle('open');
@@ -2816,7 +2818,7 @@ setInterval(() => {
     try {
       d0.ref('resultJadwalPasaran/zonaWaktu').on('value', function(snap){
         var v = snap.val();
-        if(v !== 1 && v !== -1 && v !== 0) return;
+        if(v !== 1 && v !== -1) return;
         var tanpaPending = (arah() === diterapkan);   // jangan timpa pilihan yang sedang dipilih di sini
         diterapkan = v;
         simpanLokal();
