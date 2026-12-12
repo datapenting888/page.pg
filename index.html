@@ -399,7 +399,7 @@
   margin: 0;
   padding: 40px 20px;
   color: var(--ds-text-primary);
-  min-height: 100vh;
+  min-height: calc(100vh - 98px); /* sisakan tinggi topbar + margin supaya tidak overflow */
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -1142,7 +1142,10 @@
   body {
     background-color: #0b130f;
     color: #ffffff;
-    padding: 20px;
+    /* Padding atas/bawah dihapus: dulu 20px atas + 20px bawah membuat tinggi
+       dokumen = 100vh + 40px, sehingga scrollbar selalu muncul di kanan.
+       Padding kiri-kanan tetap 20px supaya tampilan horizontal tidak berubah. */
+    padding: 0 20px;
   }
   .container {
     max-width: 1200px;
@@ -2519,7 +2522,16 @@
     var page = document.getElementById('pageHasilJadwal');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
@@ -2549,7 +2561,16 @@
     var page = document.getElementById('pageCekNawala');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
@@ -2577,7 +2598,16 @@
     var page = document.getElementById('pageArsip');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
@@ -2605,7 +2635,16 @@
     var page = document.getElementById('pageDataPenting');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
@@ -2634,7 +2673,16 @@
     var page = document.getElementById('pagePrediksi');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
@@ -2733,7 +2781,16 @@
     var page = document.getElementById('pageKeep');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
