@@ -1936,7 +1936,10 @@
     return;
   }
 
-  firebase.initializeApp(firebaseConfig);
+  // Aplikasi Firebase BERNAMA 'chat': sesi login chat.html disimpan terpisah dari index.html
+  // (yang memakai aplikasi default). Project/akun Firebase-nya sama, tetapi login dan logout
+  // di salah satu halaman tidak ikut memasukkan atau mengeluarkan halaman yang lain.
+  firebase.initializeApp(firebaseConfig, 'chat');
 
   // ---------------------------------------------------------------
   // Toggle mode terang/gelap
@@ -1996,8 +1999,9 @@
   }
   window.addEventListener('resize', syncViewportHeight);
   syncViewportHeight();
-  const auth = firebase.auth();
-  const db = firebase.database();
+  const chatApp = firebase.app('chat');
+  const auth = chatApp.auth();
+  const db = chatApp.database();
 
   // ---------------------------------------------------------------
   // Indikator status koneksi (dot logo DATA PENTING)
