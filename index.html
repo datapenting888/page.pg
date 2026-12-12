@@ -1525,7 +1525,7 @@ body.auth-locked{overflow:hidden}
     var em = byId('ag-l-email').value.trim();
     if (!emailRe.test(em)){ setErr('ag-l-email', 'Isi email yang valid dulu, lalu klik Lupa kata sandi.'); byId('ag-l-email').focus(); return; }
     run(null, function(){
-      return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan atur ulang sandi sudah dikirim ke email ' + em + '.', true); });
+      return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan reset kata sandi sudah dikirim ke email anda ' + em + '.', true); });
     });
   });
 
