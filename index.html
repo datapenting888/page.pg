@@ -837,6 +837,7 @@ body.auth-locked{overflow:hidden}
 .ag-terms.bad .ag-check input{border-color:#ff8ba3}
 .ag-link{background:none;border:0;padding:0;color:#3cc8ff;font-weight:600;cursor:pointer}
 .ag-link:hover{text-decoration:underline}
+.ag-go-signup .ag-link{color:#2dffb2;text-shadow:0 0 12px rgba(45,255,178,.55)}
 .ag-btn{width:100%;height:48px;border:0;border-radius:12px;background:linear-gradient(90deg,#34c3ff,#2d85ff);color:#031528;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 10px 30px -8px rgba(47,134,255,.75),inset 0 1px 0 rgba(255,255,255,.35);transition:filter .2s,transform .1s}
 .ag-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .ag-btn[disabled]{cursor:progress;filter:brightness(.85);transform:none}
@@ -1525,7 +1526,7 @@ body.auth-locked{overflow:hidden}
     var em = byId('ag-l-email').value.trim();
     if (!emailRe.test(em)){ setErr('ag-l-email', 'Isi email yang valid dulu, lalu klik Lupa kata sandi.'); byId('ag-l-email').focus(); return; }
     run(null, function(){
-      return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan reset kata sandi sudah dikirim ke email anda ' + em + '.', true); });
+      return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan atur ulang sandi sudah dikirim ke ' + em + '.', true); });
     });
   });
 
