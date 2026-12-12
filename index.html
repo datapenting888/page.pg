@@ -2899,31 +2899,12 @@
 
     var ACTIVE_PAGE_KEY = 'dashboardActivePage';
 
-    // Simpan/baca menu aktif dengan beberapa lapis cadangan, supaya F5 tetap
-    // kembali ke menu yang sama walau localStorage diblokir browser (mode privat,
-    // cookie/storage diblokir, dibuka di dalam iframe, dsb.):
-    //   1) hash di URL (#menu-nama)  2) localStorage  3) sessionStorage
-    var HASH_PREFIX = '#menu-';
-    function saveActivePage(page){
-      try { history.replaceState(null, '', HASH_PREFIX + page); }
-      catch(e){ try { location.hash = HASH_PREFIX + page; } catch(e2){} }
-      try { localStorage.setItem(ACTIVE_PAGE_KEY, page); } catch(e){}
-      try { sessionStorage.setItem(ACTIVE_PAGE_KEY, page); } catch(e){}
-    }
-    function loadActivePage(){
-      var h = (location.hash || '');
-      if (h.indexOf(HASH_PREFIX) === 0 && pages[h.slice(HASH_PREFIX.length)]) return h.slice(HASH_PREFIX.length);
-      try { var a = localStorage.getItem(ACTIVE_PAGE_KEY); if (pages[a]) return a; } catch(e){}
-      try { var b = sessionStorage.getItem(ACTIVE_PAGE_KEY); if (pages[b]) return b; } catch(e){}
-      return 'prediksi';
-    }
-
     function showPage(page){
       Object.keys(pages).forEach(function(key){
         pages[key].style.display = (key === page) ? "" : "none";
         navs[key].classList[key === page ? "add" : "remove"]("active");
       });
-      saveActivePage(page);
+      localStorage.setItem(ACTIVE_PAGE_KEY, page);
       // Di layar mobile, drawer sidebar otomatis tertutup setelah memilih
       // menu, supaya langsung terlihat kontennya tanpa perlu tap X manual.
       if (typeof window.closeMobileSidebar === "function") window.closeMobileSidebar();
@@ -2943,7 +2924,8 @@
     navs.generatePassword.addEventListener("click", function(){ showPage("generatePassword"); });
     navs.keep.addEventListener("click", function(){ showPage("keep"); });
 
-    showPage(loadActivePage());
+    var savedPage = localStorage.getItem(ACTIVE_PAGE_KEY);
+    showPage(pages[savedPage] ? savedPage : "prediksi");
   }
 
   // ---------------------------------------------------------------------
