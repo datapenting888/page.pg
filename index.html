@@ -860,9 +860,17 @@ body.auth-locked{overflow:hidden}
 .ag-user{margin-top:auto;padding:12px 6px 0;display:flex;flex-direction:column;gap:8px}
 .ag-user + .sidebar-footer{margin-top:0}
 #agBrandTag{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* refresh (F5) di tab yang sama: langsung tampilkan dashboard, status login diverifikasi di belakang layar */
+html.ag-fast #authGate[data-mode="loading"]{display:none}
+html.ag-fast body.auth-locked{overflow:visible}
 .ag-logout{height:38px;border-radius:10px;border:1px solid rgba(255,95,109,.55);background:rgba(255,95,109,.08);color:#ff9aa5;font-weight:700;font-size:13px;cursor:pointer}
 .ag-logout:hover{background:rgba(255,95,109,.2)}
 </style>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
+<script>try{if(sessionStorage.getItem('agSess')==='1')document.documentElement.classList.add('ag-fast')}catch(e){}</script>
 </head>
 <body class="auth-locked">
 <!--
@@ -1552,9 +1560,12 @@ body.auth-locked{overflow:hidden}
     if (user){
       gate.style.display = 'none';
       document.body.classList.remove('auth-locked');
+      try { sessionStorage.setItem('agSess', '1'); } catch (e) {}
       setBrandName(user);
       saveProfile(user);
     } else {
+      try { sessionStorage.removeItem('agSess'); } catch (e) {}
+      document.documentElement.classList.remove('ag-fast');
       gate.style.display = '';
       document.body.classList.add('auth-locked');
       if (gate.dataset.mode === 'loading') setMode('login');
