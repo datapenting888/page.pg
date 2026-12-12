@@ -56,6 +56,7 @@
   .sidebar-footer{
     margin-top:auto;
     padding-top:18px;
+    padding-bottom:26px; /* naikkan teks copyright dari dasar layar */
     text-align:center;
     font-size:11px;
     letter-spacing:0.3px;
@@ -2697,7 +2698,13 @@
     var page = document.getElementById('pageGeneratePassword');
     if (!wrap || !page || page.style.display === 'none') return;
     var top = wrap.getBoundingClientRect().top;
-    var target = window.innerHeight - top - 20; // sisakan sedikit jarak di bawah
+    // Ruang di bawah iframe = padding-bottom + margin-bottom panel pembungkus.
+    // Wajib dikurangi, kalau tidak total tinggi halaman melebihi layar dan
+    // scrollbar vertikal muncul di sisi kanan.
+    var panel = wrap.parentElement;
+    var cs = panel ? getComputedStyle(panel) : null;
+    var extra = cs ? (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.marginBottom) || 0) : 30;
+    var target = window.innerHeight - top - extra - 2;
     if (target < 420) target = 420;
     wrap.style.height = target + 'px';
   }
