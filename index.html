@@ -838,7 +838,7 @@ body.auth-locked{overflow:hidden}
 .ag-terms.bad .ag-check input{border-color:#ff8ba3}
 .ag-link{background:none;border:0;padding:0;color:#3cc8ff;font-weight:600;cursor:pointer}
 .ag-link:hover{text-decoration:underline}
-#authGate .ag-go-signup .ag-link{color:#2dffb2;font-weight:700;text-shadow:0 0 12px rgba(45,255,178,.55)}
+#authGate .ag-go-signup .ag-link,#authGate .ag-only-reset .ag-link{color:#2dffb2;font-weight:700;text-shadow:0 0 12px rgba(45,255,178,.55)}
 .ag-btn{width:100%;height:48px;border:0;border-radius:12px;background:linear-gradient(90deg,#34c3ff,#2d85ff);color:#031528;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 10px 30px -8px rgba(47,134,255,.75),inset 0 1px 0 rgba(255,255,255,.35);transition:filter .2s,transform .1s}
 .ag-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .ag-btn[disabled]{cursor:progress;filter:brightness(.85);transform:none}
@@ -853,6 +853,10 @@ body.auth-locked{overflow:hidden}
 .ag-foot{margin:18px 0 0;text-align:center;font-size:13px;color:rgba(214,232,255,.62)}
 #authGate[data-mode="login"] .ag-only-signup,#authGate[data-mode="signup"] .ag-only-login{display:none}
 #authGate[data-signup="off"] .ag-go-signup{display:none}
+/* mode "Lupa kata sandi" (sama seperti chat.html): kolom sandi + baris Ingat saya hilang, tombol jadi "Kirim" */
+.ag-only-reset{display:none}
+#authGate[data-mode="login"].ag-reset .ag-only-reset{display:inline}
+#authGate.ag-reset .ag-go-signup,#authGate.ag-reset #agFieldPass,#authGate.ag-reset #agRow{display:none}
 #authGate[data-mode="login"] .ag-only-login,#authGate[data-mode="signup"] .ag-only-signup{animation:agIn .4s ease}
 @keyframes agIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:420px){.ag-card{padding:26px 18px 20px}.ag-two{grid-template-columns:1fr}}
@@ -894,13 +898,13 @@ html.ag-fast body.auth-locked{overflow:visible}
     <p class="ag-alert" id="agAlert" role="alert"></p>
 
     <section class="ag-only-login">
-      <h2>Masuk ke <em>Akun</em></h2>
-      <p class="ag-sub">Masuk untuk membuka dashboard.</p>
+      <h2 id="agLoginTitle">Masuk ke <em>Akun</em></h2>
+      <p class="ag-sub" id="agLoginSub">Masuk untuk membuka dashboard.</p>
       <form id="agFormLogin" novalidate>
         <div class="ag-f"><label for="ag-l-email">Alamat email</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-mail"/></svg><input type="email" id="ag-l-email" autocomplete="email" placeholder="nama@email.com"></div><p class="ag-e"></p></div>
-        <div class="ag-f"><label for="ag-l-pass">Kata sandi</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-lock"/></svg><input type="password" id="ag-l-pass" autocomplete="current-password" placeholder="Masukkan kata sandi"><button type="button" class="ag-eye" data-eye="ag-l-pass" aria-label="Tampilkan kata sandi"><svg class="ag-ic"><use href="#ag-eye"/></svg></button></div><p class="ag-e"></p></div>
-        <div class="ag-row"><label class="ag-check"><input type="checkbox" id="ag-l-remember" checked><span>Ingat saya</span></label><button type="button" class="ag-link" id="agForgot">Lupa kata sandi?</button></div>
-        <button class="ag-btn" type="submit"><span class="ag-spin"></span><span>Masuk</span></button>
+        <div class="ag-f" id="agFieldPass"><label for="ag-l-pass">Kata sandi</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-lock"/></svg><input type="password" id="ag-l-pass" autocomplete="current-password" placeholder="Masukkan kata sandi"><button type="button" class="ag-eye" data-eye="ag-l-pass" aria-label="Tampilkan kata sandi"><svg class="ag-ic"><use href="#ag-eye"/></svg></button></div><p class="ag-e"></p></div>
+        <div class="ag-row" id="agRow"><label class="ag-check"><input type="checkbox" id="ag-l-remember" checked><span>Ingat saya</span></label><button type="button" class="ag-link" id="agForgot">Lupa kata sandi?</button></div>
+        <button class="ag-btn" type="submit"><span class="ag-spin"></span><span id="agLoginLabel">Masuk</span></button>
       </form>
     </section>
 
@@ -926,6 +930,7 @@ html.ag-fast body.auth-locked{overflow:visible}
     <p class="ag-foot">
       <span class="ag-only-signup">Sudah punya akun? <button type="button" class="ag-link" data-go="login">Masuk</button></span>
       <span class="ag-only-login ag-go-signup">Belum punya akun? <button type="button" class="ag-link" data-go="signup">Daftar Akun</button></span>
+      <span class="ag-only-reset">Sudah ingat kata sandi? <button type="button" class="ag-link" id="agBackLogin">Masuk</button></span>
     </p>
   </main>
 </div>
@@ -1420,9 +1425,20 @@ html.ag-fast body.auth-locked{overflow:visible}
     a.textContent = msg; a.classList.toggle('ok', !!ok); a.classList.add('show');
   }
   function hideAlert(){ byId('agAlert').classList.remove('show'); }
+
+  // Mode "Lupa kata sandi" — sama seperti chat.html: kolom kata sandi dan baris "Ingat saya"
+  // disembunyikan, tombol "Masuk" berubah jadi "Kirim" (mengirim tautan atur ulang ke email).
+  function setReset(on){
+    gate.classList.toggle('ag-reset', !!on);
+    byId('agLoginTitle').innerHTML = on ? 'Lupa <em>Kata Sandi</em>' : 'Masuk ke <em>Akun</em>';
+    byId('agLoginSub').textContent = on ? 'Masukkan email akun Anda, kami kirim tautan untuk mengatur ulang kata sandi.' : 'Masuk untuk membuka dashboard.';
+    byId('agLoginLabel').textContent = on ? 'Kirim' : 'Masuk';
+    Array.prototype.forEach.call(gate.querySelectorAll('.ag-f.bad'), function(f){ f.classList.remove('bad'); });
+    hideAlert();
+  }
   function setMode(m){
     if (m === 'signup' && !ALLOW_SIGNUP) m = 'login';
-    gate.dataset.mode = m; hideAlert();
+    gate.dataset.mode = m; setReset(false); hideAlert();
   }
   Array.prototype.forEach.call(gate.querySelectorAll('[data-go]'), function(b){
     b.addEventListener('click', function(){ setMode(b.dataset.go); });
@@ -1506,6 +1522,15 @@ html.ag-fast body.auth-locked{overflow:visible}
   // MASUK
   byId('agFormLogin').addEventListener('submit', function(ev){
     ev.preventDefault();
+    if (gate.classList.contains('ag-reset')){
+      // tombol "Kirim": kirim tautan atur ulang ke email
+      if (!validate(['ag-l-email'])) return;
+      var em = byId('ag-l-email').value.trim();
+      run($('#agFormLogin .ag-btn'), function(){
+        return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan atur ulang sandi sudah dikirim ke ' + em + '.', true); });
+      });
+      return;
+    }
     if (!validate(['ag-l-email', 'ag-l-pass'])) return;
     var P = firebase.auth.Auth.Persistence;
     run($('#agFormLogin .ag-btn'), function(){
@@ -1529,15 +1554,13 @@ html.ag-fast body.auth-locked{overflow:visible}
     });
   });
 
-  // LUPA KATA SANDI
+  // LUPA KATA SANDI — melepas centang "Ingat saya", lalu pindah ke mode kirim tautan
   byId('agForgot').addEventListener('click', function(){
-    byId('ag-l-remember').checked = false; // klik "Lupa kata sandi?" melepas centang "Ingat saya"
-    var em = byId('ag-l-email').value.trim();
-    if (!emailRe.test(em)){ setErr('ag-l-email', 'Isi email yang valid dulu, lalu klik Lupa kata sandi.'); byId('ag-l-email').focus(); return; }
-    run(null, function(){
-      return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan atur ulang sandi sudah dikirim ke ' + em + '.', true); });
-    });
+    byId('ag-l-remember').checked = false;
+    setReset(true);
+    byId('ag-l-email').focus();
   });
+  byId('agBackLogin').addEventListener('click', function(){ setReset(false); });
 
   // GOOGLE
   byId('agGoogle').addEventListener('click', function(){
