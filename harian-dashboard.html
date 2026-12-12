@@ -127,12 +127,16 @@
   }
 
   /* ---------- Tab Navigasi ---------- */
-  .tabs {
+  .tabs-row {
     flex-shrink: 0;
-    display: flex; gap: 8px; margin-bottom: 20px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px; margin-bottom: 20px;
     border-bottom: 1px solid var(--border);
     padding-bottom: 4px;
   }
+  .tabs { display: flex; gap: 8px; min-width: 0; }
+  .tools { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; justify-content: flex-end; padding-bottom: 4px; }
+  .tools .search-wrap { flex: 1 1 260px; max-width: 460px; }
   .tab {
     font-family: var(--sans); font-weight: 700; font-size: 17px;
     padding: 12px 20px; cursor: pointer;
@@ -290,8 +294,10 @@
   }
 
   @media (max-width: 640px) {
-    .clock-wrap { display: none; }
+    .tabs-row { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .tabs { overflow-x: auto; }
+    .tools { flex-basis: 100%; }
+    .tools .search-wrap { max-width: none; }
 
     /* ---------- Perkecil ukuran teks & padding untuk layar mobile ---------- */
     .topbar { padding: 10px 14px; }
@@ -408,7 +414,7 @@
   }
 
   @media (max-width: 700px) {
-    .search-wrap { max-width: none; flex-basis: 100%; order: 3; margin-top: 2px; }
+    .search-wrap { max-width: none; }
     .search-input {
       font-size: 12px;
       padding: 6px 28px 6px 26px;
@@ -474,37 +480,23 @@
 </head>
 <body>
 
-<div class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <div class="brand-mark">H</div>
-      <div class="brand-text">
-        <h1>Harian Dashboard</h1>
-        <span id="last-update-label">memuat…</span>
-      </div>
-    </div>
-    <div class="search-wrap">
+<div class="wrap">
+  <div class="tabs-row">
+    <div class="tabs" id="tabs"></div>
+    <div class="tools">
+      <div class="search-wrap">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <input type="text" id="search-input" class="search-input" placeholder="Cari data di semua tab…" autocomplete="off" spellcheck="false">
       <span class="search-count" id="search-count"></span>
       <span class="search-hint show" id="search-hint">/</span>
       <button class="search-clear" id="search-clear" title="Bersihkan pencarian">✕</button>
     </div>
-    <div class="clock-wrap">
-      <div>
-        <div class="clock-label">Update terakhir</div>
-        <div class="flap-clock" id="flap-clock"></div>
-      </div>
       <button class="refresh-btn" id="refresh-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
         Refresh
       </button>
     </div>
   </div>
-</div>
-
-<div class="wrap">
-  <div class="tabs" id="tabs"></div>
   <div id="panels"></div>
 </div>
 
@@ -512,8 +504,9 @@
 /* ====================== KONFIGURASI ====================== */
 const SPREADSHEET_ID = "1KlWD9pye4vqIsxO6sv5XfyfO-e4CCSS6tcKqiP1DjY0";
 const API_KEY = "AIzaSyBRNBQxfptX2-BF1gJ3eqVNMFi8ne63Qv0";
-const SHEETS = ["APK", "DATA PENTING", "BOLAA", "PK"];
-const DOCUMENT_SHEETS = new Set(["DATA PENTING", "BOLAA", "PK"]);
+const SHEETS = ["APK", "DATA PENTING", "BOLAA"];
+const SHEET_LABELS = { "APK": "PK" }; // nama tampilan tab (nama sheet asli tetap APK)
+const DOCUMENT_SHEETS = new Set(["DATA PENTING", "BOLAA"]);
 const SHEET_RANGES = { "APK": "A1:C" };
 const AUTO_REFRESH_MINUTES = 5;
 /* =========================================================== */
@@ -889,7 +882,7 @@ function buildTabs(){
     tab.className = "tab" + (name === activeSheet ? " active" : "");
     tab.dataset.sheet = name;
     const count = countMatches(name);
-    tab.innerHTML = `<span class="dot"></span>${name}<span class="count">${count}</span>`;
+    tab.innerHTML = `<span class="dot"></span>${SHEET_LABELS[name] || name}<span class="count">${count}</span>`;
     tab.addEventListener("click", () => switchTab(name));
     tabsEl.appendChild(tab);
   });
@@ -994,28 +987,6 @@ function escapeHtml(str){
   return str.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 }
 
-function renderFlapClock(){
-  const now = new Date();
-  const parts = [
-    String(now.getDate()).padStart(2,'0'),
-    String(now.getMonth()+1).padStart(2,'0'),
-    String(now.getHours()).padStart(2,'0'),
-    String(now.getMinutes()).padStart(2,'0'),
-  ];
-  const clock = document.getElementById("flap-clock");
-  clock.innerHTML = "";
-  const chars = (parts[0] + parts[1] + "·" + parts[2] + parts[3]).split("");
-  chars.forEach(ch => {
-    const div = document.createElement("div");
-    div.className = "flap";
-    div.textContent = ch;
-    if(ch === "·"){ div.style.background = "transparent"; div.style.border = "none"; div.style.color = "var(--text-dim)"; }
-    clock.appendChild(div);
-  });
-  document.getElementById("last-update-label").textContent =
-    now.toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
-}
-
 async function loadAll(){
   const btn = document.getElementById("refresh-btn");
   btn.classList.add("spinning");
@@ -1039,7 +1010,6 @@ async function loadAll(){
   }));
 
   applySearch();
-  renderFlapClock();
   btn.classList.remove("spinning");
 }
 
@@ -1053,7 +1023,6 @@ function init(){
 
   loadAll();
   setInterval(loadAll, AUTO_REFRESH_MINUTES * 60 * 1000);
-  setInterval(renderFlapClock, 30 * 1000);
 }
 
 init();
