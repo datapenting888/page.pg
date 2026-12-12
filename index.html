@@ -790,8 +790,136 @@
 .ds-toast-notif b { color: #f6e7a8; }
 </style>
 
+<style id="authGateStyle">
+/* ===== LOGIN GATE (Firebase Auth) — prefix #authGate / .ag-* ===== */
+body.auth-locked{overflow:hidden}
+#authGate{position:fixed;inset:0;z-index:99999;overflow-y:auto;display:grid;place-items:center;padding:28px 16px;font-family:'Work Sans','Segoe UI',Arial,sans-serif;color:#f2f8ff;background:radial-gradient(90% 70% at 75% 15%,#0d3466,transparent 60%),radial-gradient(70% 60% at 8% 92%,#0a2850,transparent 65%),#050b18}
+#authGate::before{content:"";position:fixed;inset:-25%;pointer-events:none;background:conic-gradient(from 200deg at 60% 40%,transparent,rgba(60,200,255,.16),transparent 30%,rgba(47,134,255,.14),transparent 60%);filter:blur(40px);animation:agSpin 28s linear infinite}
+@keyframes agSpin{to{transform:rotate(360deg)}}
+#authGate *,#authGate *::before,#authGate *::after{box-sizing:border-box}
+#authGate button,#authGate input{font:inherit;color:inherit}
+#authGate :focus-visible{outline:2px solid #3cc8ff;outline-offset:3px}
+#authGate[data-mode="loading"] .ag-card{display:none}
+#authGate:not([data-mode="loading"]) .ag-loader{display:none}
+.ag-loader{width:38px;height:38px;border:3px solid rgba(60,200,255,.25);border-top-color:#3cc8ff;border-radius:50%;animation:agRot .8s linear infinite}
+@keyframes agRot{to{transform:rotate(360deg)}}
+.ag-card{position:relative;z-index:1;width:min(440px,100%);padding:32px 30px 24px;border-radius:28px;background:linear-gradient(160deg,rgba(40,80,130,.38),rgba(16,38,68,.42) 45%,rgba(10,26,50,.5));border:1px solid rgba(150,205,255,.18);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14),0 0 60px -10px rgba(60,200,255,.3)}
+.ag-corner{position:absolute;width:56px;height:56px;pointer-events:none;border:2px solid rgba(120,205,255,.5);background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 65%)}
+.ag-corner.tl{top:-9px;left:-9px;border-right:0;border-bottom:0;border-radius:22px 0 0 0}
+.ag-corner.br{bottom:-9px;right:-9px;border-left:0;border-top:0;border-radius:0 0 22px 0;transform:rotate(0);background:linear-gradient(315deg,rgba(255,255,255,.16),transparent 65%)}
+.ag-brand{font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#3cc8ff;margin-bottom:14px}
+.ag-brand small{color:rgba(214,232,255,.55);font-weight:600;letter-spacing:.06em;text-transform:none;margin-left:6px}
+.ag-card h2{margin:0 0 6px;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.ag-card h2 em{font-style:normal;color:#3cc8ff;text-shadow:0 0 18px rgba(60,200,255,.65),0 0 42px rgba(60,200,255,.35)}
+.ag-sub{margin:0 0 18px;color:rgba(214,232,255,.62);font-size:13.5px;line-height:1.5}
+.ag-alert{display:none;margin:0 0 14px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;background:rgba(255,107,142,.12);border:1px solid rgba(255,107,142,.4);color:#ffb3c4}
+.ag-alert.show{display:block}
+.ag-alert.ok{background:rgba(62,214,163,.12);border-color:rgba(62,214,163,.4);color:#9af0d0}
+.ag-f{margin-bottom:13px;min-width:0}
+.ag-f label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:rgba(230,241,255,.82)}
+.ag-c{position:relative}
+.ag-ic{position:absolute;left:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:rgba(214,232,255,.6);pointer-events:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ag-c input{width:100%;height:46px;padding:0 42px 0 40px;border-radius:12px;border:1px solid rgba(150,205,255,.10);background:rgba(6,16,32,.55);font-size:14px;transition:border-color .2s,box-shadow .2s}
+.ag-c input::placeholder{color:rgba(214,232,255,.35)}
+.ag-c input:focus{outline:none;border-color:#3cc8ff;box-shadow:0 0 0 3px rgba(60,200,255,.18),0 0 20px rgba(60,200,255,.4)}
+.ag-f.bad input{border-color:#ff8ba3}
+.ag-e{display:none;margin:5px 2px 0;font-size:12px;color:#ff8ba3}
+.ag-f.bad .ag-e{display:block}
+.ag-eye{position:absolute;right:4px;top:3px;width:38px;height:38px;border:0;border-radius:9px;background:transparent;color:rgba(214,232,255,.6);cursor:pointer;display:grid;place-items:center}
+.ag-eye:hover{color:#fff}
+.ag-eye svg{position:static;transform:none;width:17px;height:17px}
+.ag-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ag-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 16px;font-size:13px;color:rgba(230,241,255,.82)}
+.ag-check{display:flex;align-items:center;gap:9px;cursor:pointer}
+.ag-check input{appearance:none;-webkit-appearance:none;flex:none;width:17px;height:17px;margin:0;border-radius:5px;border:1px solid rgba(150,205,255,.35);background:rgba(6,16,32,.55);display:grid;place-items:center;cursor:pointer}
+.ag-check input:checked{background:#3cc8ff;border-color:#3cc8ff}
+.ag-check input:checked::after{content:"";width:8px;height:4px;border:2px solid #04213d;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.ag-terms.bad .ag-check input{border-color:#ff8ba3}
+.ag-link{background:none;border:0;padding:0;color:#3cc8ff;font-weight:600;cursor:pointer}
+.ag-link:hover{text-decoration:underline}
+.ag-btn{width:100%;height:48px;border:0;border-radius:12px;background:linear-gradient(90deg,#34c3ff,#2d85ff);color:#031528;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 10px 30px -8px rgba(47,134,255,.75),inset 0 1px 0 rgba(255,255,255,.35);transition:filter .2s,transform .1s}
+.ag-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.ag-btn[disabled]{cursor:progress;filter:brightness(.85);transform:none}
+.ag-spin{display:none;width:17px;height:17px;border:2.5px solid rgba(3,21,40,.3);border-top-color:#031528;border-radius:50%;animation:agRot .7s linear infinite}
+.ag-btn.loading .ag-spin{display:block}
+.ag-or{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:rgba(214,232,255,.4);font-size:11px;letter-spacing:.14em}
+.ag-or::before,.ag-or::after{content:"";flex:1;height:1px;background:rgba(150,205,255,.12)}
+.ag-social{display:grid;grid-template-columns:1fr;gap:12px}
+.ag-google{width:100%;height:44px;border-radius:12px;border:1px solid rgba(150,205,255,.18);background:rgba(255,255,255,.05);font-weight:600;font-size:13.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px}
+.ag-google:hover{background:rgba(255,255,255,.1)}
+.ag-google svg{width:17px;height:17px}
+.ag-foot{margin:18px 0 0;text-align:center;font-size:13px;color:rgba(214,232,255,.62)}
+#authGate[data-mode="login"] .ag-only-signup,#authGate[data-mode="signup"] .ag-only-login{display:none}
+#authGate[data-signup="off"] .ag-go-signup{display:none}
+#authGate[data-mode="login"] .ag-only-login,#authGate[data-mode="signup"] .ag-only-signup{animation:agIn .4s ease}
+@keyframes agIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:420px){.ag-card{padding:26px 18px 20px}.ag-two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#authGate::before,.ag-loader,.ag-spin{animation-duration:2s}#authGate *{transition-duration:.01ms!important}}
+/* tombol keluar di sidebar */
+.ag-user{margin-top:auto;padding:12px 6px 0;display:flex;flex-direction:column;gap:8px}
+.ag-user + .sidebar-footer{margin-top:0}
+#agBrandTag{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ag-logout{height:38px;border-radius:10px;border:1px solid rgba(255,95,109,.55);background:rgba(255,95,109,.08);color:#ff9aa5;font-weight:700;font-size:13px;cursor:pointer}
+.ag-logout:hover{background:rgba(255,95,109,.2)}
+</style>
 </head>
-<body>
+<body class="auth-locked">
+<!--
+  LOGIN GATE — menutupi dashboard sampai pengguna login lewat Firebase Authentication
+  (email/password + Google). Logikanya ada di <script> "LOGIN GATE" setelah inisialisasi
+  Firebase. Ubah ALLOW_SIGNUP di script itu untuk menutup/membuka pendaftaran.
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="ag-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="ag-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="ag-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="ag-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="ag-eyeoff" viewBox="0 0 24 24"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19C5.6 19 2 12 2 12a18.6 18.6 0 0 1 5.1-5.9M9.9 5.2A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></symbol>
+</defs></svg>
+<div id="authGate" data-mode="loading" role="dialog" aria-modal="true" aria-label="Masuk ke UY LAB">
+  <div class="ag-loader" aria-label="Memeriksa sesi"></div>
+  <main class="ag-card">
+    <span class="ag-corner tl" aria-hidden="true"></span><span class="ag-corner br" aria-hidden="true"></span>
+    <div class="ag-brand">UY LAB<small>By GOLAN</small></div>
+    <p class="ag-alert" id="agAlert" role="alert"></p>
+
+    <section class="ag-only-login">
+      <h2>Masuk ke <em>Akun</em></h2>
+      <p class="ag-sub">Masuk untuk membuka dashboard.</p>
+      <form id="agFormLogin" novalidate>
+        <div class="ag-f"><label for="ag-l-email">Alamat email</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-mail"/></svg><input type="email" id="ag-l-email" autocomplete="email" placeholder="nama@email.com"></div><p class="ag-e"></p></div>
+        <div class="ag-f"><label for="ag-l-pass">Kata sandi</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-lock"/></svg><input type="password" id="ag-l-pass" autocomplete="current-password" placeholder="Masukkan kata sandi"><button type="button" class="ag-eye" data-eye="ag-l-pass" aria-label="Tampilkan kata sandi"><svg class="ag-ic"><use href="#ag-eye"/></svg></button></div><p class="ag-e"></p></div>
+        <div class="ag-row"><label class="ag-check"><input type="checkbox" id="ag-l-remember" checked><span>Ingat saya</span></label><button type="button" class="ag-link" id="agForgot">Lupa kata sandi?</button></div>
+        <button class="ag-btn" type="submit"><span class="ag-spin"></span><span>Masuk</span></button>
+      </form>
+    </section>
+
+    <section class="ag-only-signup">
+      <h2>Buat <em>Akun</em></h2>
+      <p class="ag-sub">Daftar untuk mengakses dashboard.</p>
+      <form id="agFormSignup" novalidate>
+        <div class="ag-f"><label for="ag-s-name">Nama lengkap</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-user"/></svg><input type="text" id="ag-s-name" autocomplete="name" placeholder="Nama Anda"></div><p class="ag-e"></p></div>
+        <div class="ag-f"><label for="ag-s-email">Alamat email</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-mail"/></svg><input type="email" id="ag-s-email" autocomplete="email" placeholder="nama@email.com"></div><p class="ag-e"></p></div>
+        <div class="ag-two">
+          <div class="ag-f"><label for="ag-s-pass">Kata sandi</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-lock"/></svg><input type="password" id="ag-s-pass" autocomplete="new-password" placeholder="Min. 8 karakter"><button type="button" class="ag-eye" data-eye="ag-s-pass" aria-label="Tampilkan kata sandi"><svg class="ag-ic"><use href="#ag-eye"/></svg></button></div><p class="ag-e"></p></div>
+          <div class="ag-f"><label for="ag-s-pass2">Ulangi sandi</label><div class="ag-c"><svg class="ag-ic"><use href="#ag-lock"/></svg><input type="password" id="ag-s-pass2" autocomplete="new-password" placeholder="Ketik ulang"><button type="button" class="ag-eye" data-eye="ag-s-pass2" aria-label="Tampilkan kata sandi"><svg class="ag-ic"><use href="#ag-eye"/></svg></button></div><p class="ag-e"></p></div>
+        </div>
+        <div class="ag-f ag-terms" id="agTerms"><label class="ag-check"><input type="checkbox" id="ag-s-terms"><span>Saya setuju dengan syarat penggunaan.</span></label><p class="ag-e">Centang persetujuan untuk melanjutkan.</p></div>
+        <button class="ag-btn" type="submit"><span class="ag-spin"></span><span>Buat Akun</span></button>
+      </form>
+    </section>
+
+    <div class="ag-or"><span class="ag-only-signup">ATAU DAFTAR DENGAN</span><span class="ag-only-login">ATAU MASUK DENGAN</span></div>
+    <div class="ag-social">
+    <button type="button" class="ag-google" id="agGoogle"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23 12.27c0-.8-.07-1.56-.2-2.3H12v4.35h6.17a5.28 5.28 0 0 1-2.29 3.46v2.87h3.7C21.74 18.65 23 15.7 23 12.27z"/><path fill="#34A853" d="M12 23c3.1 0 5.7-1.03 7.6-2.8l-3.7-2.87c-1.03.69-2.34 1.1-3.9 1.1-3 0-5.54-2.02-6.45-4.75H1.74v2.97A11.5 11.5 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.55 13.68a6.9 6.9 0 0 1 0-4.36V6.35H1.74a11.5 11.5 0 0 0 0 10.3l3.81-2.97z"/><path fill="#EA4335" d="M12 5.57c1.69 0 3.2.58 4.4 1.72l3.28-3.28A11.04 11.04 0 0 0 12 1 11.5 11.5 0 0 0 1.74 6.35l3.81 2.97C6.46 7.59 9 5.57 12 5.57z"/></svg>Google</button>
+    </div>
+    <p class="ag-foot">
+      <span class="ag-only-signup">Sudah punya akun? <button type="button" class="ag-link" data-go="login">Masuk</button></span>
+      <span class="ag-only-login ag-go-signup">Belum punya akun? <button type="button" class="ag-link" data-go="signup">Daftar</button></span>
+    </p>
+  </main>
+</div>
+
 
 <!--
   Topbar khusus tampilan mobile (<=760px) — berisi tombol hamburger untuk
@@ -812,7 +940,7 @@
 <div class="sidebar" id="mainSidebar">
   <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Tutup menu">&times;</button>
   <div class="sidebar-header">
-    <div class="brand"><span class="uy">UY</span> <span class="lab">LAB</span> <span class="brand-tag">By GOLAN</span></div>
+    <div class="brand"><span class="uy">UY</span> <span class="lab">LAB</span> <span class="brand-tag" id="agBrandTag">By GOLAN</span></div>
     <!--
       Ikon "DATA PENTING" — dipindahkan ke sini (hanya ikonnya, tanpa label)
       di samping logo, tetap menuju chat.html (dibuka di tab baru).
@@ -1001,6 +1129,9 @@
     <span class="label label-sm">KEEP</span>
   </div>
 
+  <div class="ag-user" id="agUser">
+    <button type="button" class="ag-logout" id="agLogout">Keluar</button>
+  </div>
   <div class="sidebar-footer">© 2026 RIKI GOLAN — All Rights Reserved</div>
 </div>
 
@@ -1237,6 +1368,200 @@
     }
   }
 </script>
+
+<!--
+  LOGIN GATE — logika Firebase Authentication (email/password + Google).
+  Data pengguna disimpan di Realtime Database path "dashboardUsers/{uid}"
+  (nama, email, dibuat, terakhirMasuk). Path ini sengaja BEDA dari "users"
+  milik chat.html supaya tidak bentrok.
+-->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script>
+(function(){
+  // true = form Daftar tampil; ubah ke false kalau dashboard ini hanya untuk akun
+  // yang sudah dibuat (lalu matikan juga pendaftaran di Firebase Console).
+  var ALLOW_SIGNUP = true;
+
+  var gate = document.getElementById('authGate');
+  var $ = function(s){ return gate.querySelector(s); };
+  var byId = function(id){ return document.getElementById(id); };
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  gate.dataset.signup = ALLOW_SIGNUP ? 'on' : 'off';
+
+  var ERR = {
+    'auth/invalid-email': 'Format email tidak valid.',
+    'auth/user-not-found': 'Email belum terdaftar.',
+    'auth/wrong-password': 'Kata sandi salah.',
+    'auth/invalid-credential': 'Email atau kata sandi salah.',
+    'auth/email-already-in-use': 'Email sudah terdaftar. Silakan masuk.',
+    'auth/weak-password': 'Kata sandi terlalu lemah.',
+    'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+    'auth/network-request-failed': 'Koneksi internet bermasalah. Coba lagi.',
+    'auth/operation-not-allowed': 'Metode ini belum diaktifkan di Firebase Console (Authentication > Sign-in method).',
+    'auth/user-disabled': 'Akun ini dinonaktifkan.',
+    'auth/popup-blocked': 'Popup diblokir browser. Izinkan popup lalu coba lagi.',
+    'auth/unauthorized-domain': 'Domain ini belum ditambahkan di Authorized domains Firebase.',
+    'auth/account-exists-with-different-credential': 'Email ini sudah terdaftar dengan metode masuk lain (email/sandi atau Google). Masuk dengan metode tersebut.'
+  };
+  var SILENT = { 'auth/popup-closed-by-user': 1, 'auth/cancelled-popup-request': 1 };
+
+  function showAlert(msg, ok){
+    var a = byId('agAlert');
+    a.textContent = msg; a.classList.toggle('ok', !!ok); a.classList.add('show');
+  }
+  function hideAlert(){ byId('agAlert').classList.remove('show'); }
+  function setMode(m){
+    if (m === 'signup' && !ALLOW_SIGNUP) m = 'login';
+    gate.dataset.mode = m; hideAlert();
+  }
+  Array.prototype.forEach.call(gate.querySelectorAll('[data-go]'), function(b){
+    b.addEventListener('click', function(){ setMode(b.dataset.go); });
+  });
+
+  if (typeof firebase === 'undefined' || !firebase.auth){
+    setMode('login');
+    showAlert('Firebase Auth gagal dimuat. Cek koneksi internet / ad-blocker, lalu muat ulang halaman.');
+    return;
+  }
+  var auth = firebase.auth();
+
+  // tampilkan / sembunyikan sandi
+  Array.prototype.forEach.call(gate.querySelectorAll('.ag-eye'), function(b){
+    b.addEventListener('click', function(){
+      var i = byId(b.dataset.eye), show = i.type === 'password';
+      i.type = show ? 'text' : 'password';
+      b.querySelector('use').setAttribute('href', show ? '#ag-eyeoff' : '#ag-eye');
+      b.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+    });
+  });
+
+  // validasi
+  var rules = {
+    'ag-l-email': function(v){ return !v ? 'Masukkan email Anda.' : !emailRe.test(v) ? 'Format email belum benar.' : ''; },
+    'ag-l-pass':  function(v){ return !v ? 'Masukkan kata sandi Anda.' : ''; },
+    'ag-s-name':  function(v){ return v.trim().length < 2 ? 'Masukkan nama lengkap Anda.' : ''; },
+    'ag-s-email': function(v){ return !v ? 'Masukkan email Anda.' : !emailRe.test(v) ? 'Format email belum benar.' : ''; },
+    'ag-s-pass':  function(v){ return v.length < 8 ? 'Minimal 8 karakter.' : ''; },
+    'ag-s-pass2': function(v){ return !v ? 'Ulangi kata sandi Anda.' : v !== byId('ag-s-pass').value ? 'Kata sandi tidak sama.' : ''; }
+  };
+  function setErr(id, msg){
+    var f = byId(id).closest('.ag-f');
+    f.classList.toggle('bad', !!msg);
+    if (msg) f.querySelector('.ag-e').textContent = msg;
+    return !msg;
+  }
+  function validate(ids){
+    var ok = true, first = null;
+    ids.forEach(function(id){
+      var r = setErr(id, rules[id](byId(id).value));
+      if (!r && !first) first = id;
+      ok = ok && r;
+    });
+    if (first) byId(first).focus();
+    return ok;
+  }
+  Object.keys(rules).forEach(function(id){
+    var el = byId(id);
+    el.addEventListener('blur', function(){ if (el.value) setErr(id, rules[id](el.value)); });
+    el.addEventListener('input', function(){ if (el.closest('.ag-f').classList.contains('bad')) setErr(id, rules[id](el.value)); });
+  });
+
+  // jalankan aksi Firebase dengan tombol loading + pesan error berbahasa Indonesia
+  function run(btn, fn){
+    if (btn){ btn.classList.add('loading'); btn.disabled = true; }
+    hideAlert();
+    return fn().catch(function(e){
+      if (e && SILENT[e.code]) return;
+      showAlert(ERR[e && e.code] || ('Terjadi kesalahan (' + ((e && (e.code || e.message)) || 'tidak diketahui') + ').'));
+    }).then(function(){
+      if (btn){ btn.classList.remove('loading'); btn.disabled = false; }
+    });
+  }
+
+  // simpan / perbarui data pengguna di Realtime Database
+  function saveProfile(user, nama, baru){
+    try {
+      var d = {
+        nama: nama || user.displayName || '',
+        email: user.email || '',
+        terakhirMasuk: firebase.database.ServerValue.TIMESTAMP
+      };
+      if (baru) d.dibuat = firebase.database.ServerValue.TIMESTAMP;
+      firebase.database().ref('dashboardUsers/' + user.uid).update(d).catch(function(e){
+        console.warn('[Auth] Data pengguna belum tersimpan ke Realtime Database (cek Rules):', e && e.message);
+      });
+    } catch (e) { console.warn('[Auth] Realtime Database tidak tersedia:', e); }
+  }
+
+  // MASUK
+  byId('agFormLogin').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!validate(['ag-l-email', 'ag-l-pass'])) return;
+    var P = firebase.auth.Auth.Persistence;
+    run($('#agFormLogin .ag-btn'), function(){
+      return auth.setPersistence(byId('ag-l-remember').checked ? P.LOCAL : P.SESSION).then(function(){
+        return auth.signInWithEmailAndPassword(byId('ag-l-email').value.trim(), byId('ag-l-pass').value);
+      });
+    });
+  });
+
+  // DAFTAR
+  byId('agFormSignup').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var okTerms = byId('ag-s-terms').checked;
+    byId('agTerms').classList.toggle('bad', !okTerms);
+    if (!validate(['ag-s-name', 'ag-s-email', 'ag-s-pass', 'ag-s-pass2']) || !okTerms) return;
+    var nama = byId('ag-s-name').value.trim();
+    run($('#agFormSignup .ag-btn'), function(){
+      return auth.createUserWithEmailAndPassword(byId('ag-s-email').value.trim(), byId('ag-s-pass').value).then(function(c){
+        return c.user.updateProfile({ displayName: nama }).then(function(){ saveProfile(c.user, nama, true); setBrandName(c.user); });
+      });
+    });
+  });
+
+  // LUPA KATA SANDI
+  byId('agForgot').addEventListener('click', function(){
+    byId('ag-l-remember').checked = false; // klik "Lupa kata sandi?" melepas centang "Ingat saya"
+    var em = byId('ag-l-email').value.trim();
+    if (!emailRe.test(em)){ setErr('ag-l-email', 'Isi email yang valid dulu, lalu klik Lupa kata sandi.'); byId('ag-l-email').focus(); return; }
+    run(null, function(){
+      return auth.sendPasswordResetEmail(em).then(function(){ showAlert('Tautan atur ulang sandi sudah dikirim ke ' + em + '.', true); });
+    });
+  });
+
+  // GOOGLE
+  byId('agGoogle').addEventListener('click', function(){
+    run(null, function(){ return auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); });
+  });
+
+  // Brand sidebar: "UY LAB By {nama akun}" (nama dari pendaftaran; fallback: bagian email sebelum @)
+  function setBrandName(user){
+    var t = byId('agBrandTag');
+    if (!t || !user) return;
+    var n = (user.displayName || '').trim() || (user.email || '').split('@')[0] || 'GOLAN';
+    t.textContent = 'By ' + n;
+  }
+
+  // KELUAR (tombol di sidebar)
+  var lo = byId('agLogout');
+  if (lo) lo.addEventListener('click', function(){ auth.signOut().then(function(){ location.reload(); }); });
+
+  // pantau status login: buka / tutup gerbang
+  auth.onAuthStateChanged(function(user){
+    if (user){
+      gate.style.display = 'none';
+      document.body.classList.remove('auth-locked');
+      setBrandName(user);
+      saveProfile(user);
+    } else {
+      gate.style.display = '';
+      document.body.classList.add('auth-locked');
+      if (gate.dataset.mode === 'loading') setMode('login');
+    }
+  });
+})();
+</script>
+
 
 <!--
   Halaman "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
