@@ -1352,6 +1352,70 @@
     .field input{ padding:9px 10px 9px 38px; font-size:17px; }
     .field .pw-wrap input{ padding-right:40px; }
   }
+
+  /* ---------- AUTH SCREEN: bentuk disamakan dengan form login index.html (warna tidak diubah) ---------- */
+  .auth-card{ max-width:440px; border-radius:28px; padding:32px 30px 26px; }
+  .auth-card::before{ border-radius:28px; }
+  .auth-corner{
+    position:absolute; width:56px; height:56px; pointer-events:none; z-index:2;
+    border:2px solid rgba(76,175,80,0.6);
+  }
+  .auth-corner.tl{
+    top:-9px; left:-9px; border-right:0; border-bottom:0; border-radius:22px 0 0 0;
+    background:linear-gradient(135deg, rgba(255,255,255,0.12), transparent 65%);
+  }
+  .auth-corner.br{
+    bottom:-9px; right:-9px; border-left:0; border-top:0; border-radius:0 0 22px 0;
+    background:linear-gradient(315deg, rgba(255,255,255,0.12), transparent 65%);
+  }
+  #authScreen .auth-brand{
+    font-weight:800; font-size:13px; letter-spacing:.14em; text-transform:uppercase;
+    color:#4caf50; margin-bottom:14px;
+  }
+  #authScreen .auth-brand small{
+    color:var(--text-dim); font-weight:600; letter-spacing:.06em; text-transform:none; margin-left:6px;
+  }
+  #authScreen .auth-card h1{
+    font-family:inherit; font-weight:700; font-size:28px; line-height:1.15;
+    letter-spacing:-.02em; text-align:left; margin:0 0 6px;
+  }
+  #authScreen .auth-card p.sub{ text-align:left; margin:0 0 18px; line-height:1.5; }
+  #authScreen .field{ margin-bottom:13px; }
+  #authScreen .field label{ font-size:12.5px; margin-bottom:6px; }
+  #authScreen .field input{
+    height:46px; padding:0 42px 0 40px; font-size:14px; font-weight:400; border-radius:12px;
+  }
+  #authScreen .field .input-icon{ left:14px; width:16px; height:16px; }
+  #authScreen .field .pw-toggle{ width:38px; height:38px; right:4px; }
+  #authScreen .field .pw-toggle svg{ width:17px; height:17px; }
+  #authScreen .auth-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin:2px 0 16px; font-size:13px; color:var(--text-dim);
+  }
+  #authScreen .auth-check{ display:flex; align-items:center; gap:9px; cursor:pointer; }
+  #authScreen .auth-check input{
+    -webkit-appearance:none; appearance:none; flex:none; width:17px; height:17px; margin:0;
+    border-radius:5px; border:1px solid rgba(76,175,80,0.5); background:rgba(127,127,127,0.06);
+    display:grid; place-items:center; cursor:pointer; padding:0;
+  }
+  #authScreen .auth-check input:checked{ background:#4caf50; border-color:#4caf50; }
+  #authScreen .auth-check input:checked::after{
+    content:""; width:8px; height:4px; border:2px solid #0a0a0a; border-top:0; border-right:0;
+    transform:rotate(-45deg) translate(1px,-1px);
+  }
+  #authScreen .auth-row .link-btn{
+    background:none; border:none; color:#dbc36e; font-size:13px; font-weight:600; padding:0; cursor:pointer;
+  }
+  #authScreen .auth-row .link-btn:hover{ text-decoration:underline; }
+  #authScreen .auth-actions{ margin-top:4px; }
+  #authScreen .auth-actions .btn{
+    height:48px; padding:0; border-radius:12px; font-size:14.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:9px;
+  }
+  #authScreen .auth-toggle{ margin-top:18px; font-size:13px; }
+  @media (max-width:420px){
+    .auth-card{ padding:26px 18px 20px; }
+  }
 </style>
 </head>
 <body>
@@ -1384,34 +1448,33 @@
 <!-- ============ AUTH SCREEN ============ -->
 <div id="authScreen" style="display:none;">
   <div class="auth-card">
-    <div class="auth-logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    </div>
-    <h1 id="authTitle" style="font-family:Arial, Helvetica, sans-serif;">Silahkan Login</h1>
-    <p class="sub" id="authSub"></p>
+    <span class="auth-corner tl" aria-hidden="true"></span><span class="auth-corner br" aria-hidden="true"></span>
+    <div class="auth-brand">Data Penting<small>Chat</small></div>
+    <h1 id="authTitle">Masuk ke Akun</h1>
+    <p class="sub" id="authSub">Masuk untuk membuka obrolan.</p>
 
     <div class="auth-error" id="authError"></div>
     <div class="auth-success-msg" id="authSuccess"></div>
 
     <div class="field" id="fieldName" style="display:none;">
-      <label>Nama Tampilan</label>
+      <label for="inputName">Nama tampilan</label>
       <div class="input-wrap">
         <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <input type="text" id="inputName" placeholder="Nama yang dilihat teman kamu">
       </div>
     </div>
     <div class="field">
-      <label>Email</label>
+      <label for="inputEmail">Alamat email</label>
       <div class="input-wrap">
         <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6 12 13 2 6"/><path d="M2 6h20v12H2z"/></svg>
         <input type="email" id="inputEmail" placeholder="nama@email.com" autocomplete="username">
       </div>
     </div>
     <div class="field">
-      <label>Password</label>
+      <label for="inputPassword">Kata sandi</label>
       <div class="pw-wrap input-wrap">
         <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <input type="password" id="inputPassword" placeholder="Minimal 6 karakter" autocomplete="current-password">
+        <input type="password" id="inputPassword" placeholder="Masukkan kata sandi" autocomplete="current-password">
         <button type="button" class="pw-toggle" data-target="inputPassword" aria-label="Lihat/sembunyikan password">
           <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.6 18.6 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -1419,14 +1482,16 @@
       </div>
     </div>
 
+    <div class="auth-row" id="forgotPassRow">
+      <label class="auth-check"><input type="checkbox" id="inputRemember" checked><span>Ingat saya</span></label>
+      <button type="button" class="link-btn" id="btnForgotPassword">Lupa kata sandi?</button>
+    </div>
+
     <div class="auth-actions">
       <button class="btn primary" id="btnAuthSubmit">Masuk</button>
     </div>
     <div class="auth-toggle">
-      <span id="authToggleText">Belum punya akun? <span id="authToggleLink">Daftar di sini</span></span>
-    </div>
-    <div class="auth-links-row" id="forgotPassRow">
-      <button class="link-btn" id="btnForgotPassword">Lupa password?</button>
+      <span id="authToggleText">Belum punya akun? <span id="authToggleLink">Daftar Akun</span></span>
     </div>
   </div>
 </div>
@@ -2089,18 +2154,22 @@
     clearAuthError();
     if (on){
       fieldName.style.display = 'block';
-      authTitle.textContent = 'Daftar Akun';
-      authTitle.style.fontFamily = "'Bree Serif', serif";
-      authSub.textContent = '';
-      btnAuthSubmit.textContent = 'Daftar';
-      authToggleText.innerHTML = 'Sudah punya akun? <span id="authToggleLink">Masuk di sini</span>';
+      authTitle.textContent = 'Buat Akun';
+      authSub.textContent = 'Daftar untuk mulai mengobrol.';
+      btnAuthSubmit.textContent = 'Buat Akun';
+      inputPassword.placeholder = 'Minimal 6 karakter';
+      inputPassword.autocomplete = 'new-password';
+      document.getElementById('forgotPassRow').style.display = 'none';
+      authToggleText.innerHTML = 'Sudah punya akun? <span id="authToggleLink">Masuk</span>';
     } else {
       fieldName.style.display = 'none';
-      authTitle.textContent = 'Silahkan Login';
-      authTitle.style.fontFamily = "Arial, Helvetica, sans-serif";
-      authSub.textContent = '';
+      authTitle.textContent = 'Masuk ke Akun';
+      authSub.textContent = 'Masuk untuk membuka obrolan.';
       btnAuthSubmit.textContent = 'Masuk';
-      authToggleText.innerHTML = 'Belum punya akun? <span id="authToggleLink">Daftar di sini</span>';
+      inputPassword.placeholder = 'Masukkan kata sandi';
+      inputPassword.autocomplete = 'current-password';
+      document.getElementById('forgotPassRow').style.display = '';
+      authToggleText.innerHTML = 'Belum punya akun? <span id="authToggleLink">Daftar Akun</span>';
     }
     document.getElementById('authToggleLink').addEventListener('click', function(){
       setRegisterMode(!isRegisterMode);
@@ -2158,7 +2227,9 @@
         })
         .finally(function(){ btnAuthSubmit.disabled = false; });
     } else {
-      auth.signInWithEmailAndPassword(email, password)
+      var P = firebase.auth.Auth.Persistence;
+      auth.setPersistence(document.getElementById('inputRemember').checked ? P.LOCAL : P.SESSION)
+        .then(function(){ return auth.signInWithEmailAndPassword(email, password); })
         .catch(function(err){
           showAuthError(mapAuthError(err));
         })
@@ -2528,6 +2599,7 @@
   const resetPassEmail = document.getElementById('resetPassEmail');
 
   document.getElementById('btnForgotPassword').addEventListener('click', function(){
+    document.getElementById('inputRemember').checked = false; // sama seperti index.html
     resetPassError.style.display = 'none';
     resetPassSuccess.style.display = 'none';
     resetPassEmail.value = inputEmail.value.trim();
