@@ -1499,7 +1499,7 @@
       </div>
       <p class="auth-e"></p>
     </div>
-    <div class="field">
+    <div class="field" id="fieldPassword">
       <label for="inputPassword">Kata sandi</label>
       <div class="pw-wrap input-wrap">
         <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -2156,6 +2156,7 @@
   }
   let messagesListenerRef = null;
   let isRegisterMode = false;
+  let isResetMode = false;   // mode "Lupa kata sandi": hanya kolom email + tombol Kirim
 
   // ===================================================================
   // AUTH UI
@@ -2185,6 +2186,8 @@
   }
   function setRegisterMode(on){
     isRegisterMode = on;
+    isResetMode = false;
+    document.getElementById('fieldPassword').style.display = '';
     clearAuthError();
     document.getElementById('authSuccess').style.display = 'none';
     Array.prototype.forEach.call(document.querySelectorAll('#authScreen .field.bad'), function(f){ f.classList.remove('bad'); });
@@ -2221,6 +2224,42 @@
     el.addEventListener('input', function(){ el.closest('.field').classList.remove('bad'); });
   });
 
+  // Mode "Lupa kata sandi": kolom kata sandi (dan baris Ingat saya) dihilangkan, tombol "Masuk"
+  // berubah jadi "Kirim" untuk mengirim tautan atur ulang ke email.
+  function setResetMode(){
+    isResetMode = true;
+    isRegisterMode = false;
+    clearAuthError();
+    document.getElementById('authSuccess').style.display = 'none';
+    Array.prototype.forEach.call(document.querySelectorAll('#authScreen .field.bad'), function(f){ f.classList.remove('bad'); });
+    fieldName.style.display = 'none';
+    document.getElementById('fieldPassword').style.display = 'none';
+    document.getElementById('forgotPassRow').style.display = 'none';
+    authTitle.textContent = 'Lupa Kata Sandi';
+    authSub.textContent = 'Masukkan email akun Anda, kami kirim tautan untuk mengatur ulang kata sandi.';
+    btnLabel.textContent = 'Kirim';
+    authToggleText.innerHTML = 'Sudah ingat kata sandi? <span id="authToggleLink">Masuk</span>';
+    document.getElementById('authToggleLink').addEventListener('click', function(){ setRegisterMode(false); });
+  }
+
+  function sendResetLink(email){
+    let f = inputEmail.closest('.field');
+    let msg = !email ? 'Masukkan email Anda.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? 'Format email belum benar.' : '';
+    f.classList.toggle('bad', !!msg);
+    if (msg){ f.querySelector('.auth-e').textContent = msg; inputEmail.focus(); return; }
+    let ok = document.getElementById('authSuccess');
+    ok.style.display = 'none';
+    btnAuthSubmit.disabled = true;
+    btnAuthSubmit.classList.add('loading');
+    auth.sendPasswordResetEmail(email)
+      .then(function(){
+        ok.textContent = 'Tautan atur ulang sandi sudah dikirim ke ' + email + '.';
+        ok.style.display = 'block';
+      })
+      .catch(function(err){ showAuthError(mapAuthError(err)); })
+      .finally(function(){ btnAuthSubmit.disabled = false; btnAuthSubmit.classList.remove('loading'); });
+  }
+
   function mapAuthError(err){
     let code = err && err.code || '';
     if (code === 'auth/email-already-in-use') return 'Email ini sudah terdaftar. Coba menu Masuk.';
@@ -2242,6 +2281,8 @@
     let email = inputEmail.value.trim();
     let password = inputPassword.value;
     let name = inputName.value.trim();
+
+    if (isResetMode){ sendResetLink(email); return; }
 
     // validasi per kolom (pesan muncul tepat di bawah kolom yang bermasalah)
     let firstBad = null;
@@ -2670,30 +2711,12 @@
   const resetPassSuccess = document.getElementById('resetPassSuccess');
   const resetPassEmail = document.getElementById('resetPassEmail');
 
-  // "Lupa kata sandi?" — sama seperti index.html: melepas centang "Ingat saya", lalu
-  // langsung mengirim tautan atur ulang ke email yang diketik (tanpa jendela popup).
+  // "Lupa kata sandi?": melepas centang "Ingat saya", menghilangkan kolom kata sandi, dan
+  // mengubah tombol "Masuk" menjadi "Kirim" (lihat setResetMode / sendResetLink di atas).
   document.getElementById('btnForgotPassword').addEventListener('click', function(){
-    let btn = this;
     document.getElementById('inputRemember').checked = false;
-    clearAuthError();
-    let authSuccessEl = document.getElementById('authSuccess');
-    authSuccessEl.style.display = 'none';
-    let em = inputEmail.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){
-      let f = inputEmail.closest('.field');
-      f.classList.add('bad');
-      f.querySelector('.auth-e').textContent = 'Isi email yang valid dulu, lalu klik Lupa kata sandi.';
-      inputEmail.focus();
-      return;
-    }
-    btn.disabled = true;
-    auth.sendPasswordResetEmail(em)
-      .then(function(){
-        authSuccessEl.textContent = 'Tautan atur ulang sandi sudah dikirim ke ' + em + '.';
-        authSuccessEl.style.display = 'block';
-      })
-      .catch(function(err){ showAuthError(mapAuthError(err)); })
-      .finally(function(){ btn.disabled = false; });
+    setResetMode();
+    inputEmail.focus();
   });
 
   // MASUK DENGAN GOOGLE — profil (users/{uid} + userIndex) dibuatkan otomatis di ensureGoogleProfile()
