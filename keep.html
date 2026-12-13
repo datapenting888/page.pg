@@ -455,6 +455,7 @@
   }
 
   /* ---- Supabase additions ---- */
+  .note-images img.broken, .thumb img.broken{ object-fit:contain; background:#1c2340; cursor:pointer; }
   .keep-conn{ display:flex; align-items:center; justify-content:center; gap:6px; font-size:11px; color:var(--text-secondary); margin-top:-6px; }
   .keep-conn .dot{ width:7px; height:7px; border-radius:50%; background:var(--c4); box-shadow:0 0 8px var(--c4); }
   .keep-conn.online .dot{ background:var(--c3); box-shadow:0 0 8px var(--c3); }
@@ -508,7 +509,21 @@
 
   <!-- Supabase -->
   <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    // Muat supabase-js dengan beberapa CDN cadangan
+    async function loadSupabase(){
+      const urls = [
+        "https://esm.sh/@supabase/supabase-js@2",
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
+        "https://cdn.skypack.dev/@supabase/supabase-js@2"
+      ];
+      for (const u of urls) {
+        try { return await import(u); } catch (err) { console.warn('CDN gagal:', u, err); }
+      }
+      document.getElementById('connText').textContent = 'Gagal memuat library Supabase (cek koneksi)';
+      document.getElementById('conn').className = 'keep-conn offline';
+      throw new Error('supabase-js tidak dapat dimuat');
+    }
+    const { createClient } = await loadSupabase();
 
     // ---------- Konfigurasi Supabase ----------
     const SUPABASE_URL = "https://vrwxecwmdnbeeqmczxur.supabase.co";
@@ -634,8 +649,10 @@ create policy "keep images delete" on storage.objects for delete to anon
     }
 
     function openLightbox(url){
-      $('lightboxImg').src = url;
+      const el = $('lightboxImg');
+      el.removeAttribute('src');
       $('lightbox').classList.add('show');
+      showWithFallback(el, [url]);
     }
     $('lightbox').addEventListener('click', () => $('lightbox').classList.remove('show'));
     document.addEventListener('keydown', (e) => {
@@ -643,68 +660,256 @@ create policy "keep images delete" on storage.objects for delete to anon
     });
 
     // ---------- Gambar: kompres WebP + Supabase Storage ----------
+    const MAX_SIDE = 1280;             // sisi terpanjang gambar penuh (px)
+    const TARGET_BYTES = 180 * 1024;   // target ukuran gambar penuh
+    const THUMB_SIDE = 360;            // sisi terpanjang thumbnail (px)
+    const MAX_GIF_BYTES = 2 * 1024 * 1024;
+    const WEBP_OK = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
+
+    function formatBytes(b){
+      return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+    }
+
+    function withTimeout(promise, ms, msg){
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms))
+      ]);
+    }
+
+    function encodeBitmap(bitmap, maxSide, quality, mime){
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (mime === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      return new Promise((res) => canvas.toBlob(res, mime, quality));
+    }
+
+    // Kompres agresif: turunkan kualitas lalu dimensi sampai <= TARGET_BYTES
     async function prepareImage(file){
-      const keepOriginal = () => ({
-        blob: file,
-        type: file.type || 'image/png',
-        ext: (file.type.split('/')[1] || 'png').replace('svg+xml', 'svg').replace('jpeg', 'jpg')
-      });
-      if (/gif|svg/.test(file.type)) return keepOriginal();
-      try {
-        const bitmap = await createImageBitmap(file);
-        const scale = Math.min(1, 1600 / bitmap.width);
-        const w = Math.round(bitmap.width * scale);
-        const h = Math.round(bitmap.height * scale);
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
-        if (bitmap.close) bitmap.close();
-        const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', 0.85));
-        if (blob && blob.type === 'image/webp' && (scale < 1 || blob.size < file.size)) {
-          return { blob, type: 'image/webp', ext: 'webp' };
-        }
-      } catch (err) {
-        console.warn('Kompres WebP dilewati:', err);
+      const kind = file.type || 'image/png';
+      const extOf = (t) => (t.split('/')[1] || 'png').replace('svg+xml', 'svg').replace('jpeg', 'jpg');
+      const original = (thumb) => ({ blob: file, type: kind, ext: extOf(kind), thumb: thumb || null });
+
+      if (kind === 'image/svg+xml') return original();
+      if (kind === 'image/gif' && file.size > MAX_GIF_BYTES) {
+        throw new Error('GIF terlalu besar (maks 2 MB)');
       }
-      return keepOriginal();
+
+      let bitmap;
+      try { bitmap = await createImageBitmap(file); } catch (err) { return original(); }
+
+      try {
+        const mime = WEBP_OK ? 'image/webp' : 'image/jpeg';
+
+        let thumb = null;
+        if (WEBP_OK) {
+          const tb = await encodeBitmap(bitmap, THUMB_SIDE, 0.7, 'image/webp');
+          if (tb && tb.type === 'image/webp') thumb = { blob: tb, type: 'image/webp' };
+        }
+
+        if (kind === 'image/gif') return original(thumb); // pertahankan animasi
+
+        let side = MAX_SIDE, q = 0.8;
+        let blob = await encodeBitmap(bitmap, side, q, mime);
+        while (blob && blob.size > TARGET_BYTES && (q > 0.52 || side > 640)) {
+          if (q > 0.52) q -= 0.08; else side = Math.round(side * 0.8);
+          blob = await encodeBitmap(bitmap, side, q, mime);
+        }
+        if (!blob || blob.type !== mime) return original(thumb);
+        if (blob.size >= file.size) return original(thumb); // asli sudah lebih kecil
+        return { blob, type: mime, ext: mime === 'image/webp' ? 'webp' : 'jpg', thumb };
+      } finally {
+        if (bitmap.close) bitmap.close();
+      }
     }
 
     async function uploadImage(file){
-      const { blob, type, ext } = await prepareImage(file);
+      const prep = await prepareImage(file);
       const d = new Date();
-      const path = `${FOLDER}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${uid()}.${ext}`;
+      const base = `${FOLDER}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${uid()}`;
+      const path = `${base}.${prep.ext}`;
+      const thumbPath = `${base}_t.webp`;
 
-      const uploadPromise = supabase.storage.from(BUCKET).upload(path, blob, {
+      const up = (p, blob, type) => supabase.storage.from(BUCKET).upload(p, blob, {
         contentType: type,
         cacheControl: '31536000',
         upsert: false
       });
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Unggah gambar terlalu lama (cek koneksi / konfigurasi Storage)')), 30000);
-      });
 
-      const { error } = await Promise.race([uploadPromise, timeoutPromise]);
-      if (error) throw error;
+      const mainP = withTimeout(up(path, prep.blob, prep.type), 45000, 'Unggah gambar terlalu lama (cek koneksi / konfigurasi Storage)');
+      const thumbP = prep.thumb
+        ? up(thumbPath, prep.thumb.blob, prep.thumb.type).then((r) => r, () => null)
+        : Promise.resolve(null);
+
+      const [mainRes] = await Promise.all([mainP.catch((e) => ({ error: e })), thumbP]);
+      if (mainRes.error) {
+        if (prep.thumb) supabase.storage.from(BUCKET).remove([thumbPath]);
+        throw mainRes.error;
+      }
+
+      if (prep.blob !== file) showToast(`Dikompres ${formatBytes(file.size)} → ${formatBytes(prep.blob.size)}`);
 
       const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
       return data.publicUrl;
     }
 
-    function storagePathFromUrl(url){
+    // ---------- Path & URL ----------
+    function pathFromUrl(url, onlyFolder){
       const marker = `/storage/v1/object/public/${BUCKET}/`;
       const i = (url || '').indexOf(marker);
       if (i === -1) return null;
       const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
-      return path.startsWith(FOLDER + '/') ? path : null;
+      return (!onlyFolder || path.startsWith(FOLDER + '/')) ? path : null;
+    }
+    function thumbPathOf(path){ return path.replace(/\.[a-z0-9]+$/i, '_t.webp'); }
+    function thumbUrlOf(url){
+      const p = pathFromUrl(url, true);
+      if (!p) return null;
+      return supabase.storage.from(BUCKET).getPublicUrl(thumbPathOf(p)).data.publicUrl;
     }
 
     function removeImages(urls){
-      const paths = (urls || []).map(storagePathFromUrl).filter(Boolean);
+      const paths = (urls || []).map((u) => pathFromUrl(u, true)).filter(Boolean);
       if (!paths.length) return;
-      supabase.storage.from(BUCKET).remove(paths).then(({ error }) => {
+      const all = paths.flatMap((p) => [p, thumbPathOf(p)]);
+      supabase.storage.from(BUCKET).remove(all).then(({ error }) => {
         if (error) console.warn('Gagal menghapus gambar dari Storage:', error.message);
       });
+    }
+
+    // ---------- Tampilan gambar yang tahan VPN / jaringan berubah ----------
+    // Urutan: salinan lokal -> URL publik -> coba ulang -> unduh via Storage API -> placeholder (ketuk untuk ulang)
+    const CACHE_NAME = 'keep-images-v1';
+    const resolvedSrc = new Map();   // kunci -> src yang terbukti berhasil
+    const objUrls = new Map();       // url asli -> object URL
+    const deadUrls = new Set();      // thumbnail yang tidak ada (hindari 404 berulang)
+    const remembered = new Set();
+    const BROKEN_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1c2340"/>' +
+      '<text x="60" y="56" fill="#9a94b8" font-family="sans-serif" font-size="11" text-anchor="middle">Gagal dimuat</text>' +
+      '<text x="60" y="74" fill="#ffb454" font-family="sans-serif" font-size="11" text-anchor="middle">Ketuk: coba lagi</text></svg>'
+    );
+
+    async function cacheGet(url){
+      try {
+        if (!('caches' in window)) return null;
+        const c = await caches.open(CACHE_NAME);
+        const r = await c.match(url);
+        return r ? await r.blob() : null;
+      } catch (e) { return null; }
+    }
+    async function cachePut(url, blob){
+      try {
+        if (!('caches' in window)) return;
+        const c = await caches.open(CACHE_NAME);
+        await c.put(url, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/webp' } }));
+      } catch (e) {}
+    }
+    function rememberImage(url){
+      if (remembered.has(url) || url.startsWith('blob:')) return;
+      remembered.add(url);
+      const run = async () => {
+        try {
+          if (await cacheGet(url)) return;
+          const r = await fetch(url, { cache: 'force-cache' });
+          if (r.ok) await cachePut(url, await r.blob());
+        } catch (e) {}
+      };
+      (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(run);
+    }
+    function objUrlFor(url, blob){
+      if (!objUrls.has(url)) objUrls.set(url, URL.createObjectURL(blob));
+      return objUrls.get(url);
+    }
+
+    function tryLoad(img, src, ms = 12000){
+      return new Promise((res) => {
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          img.onload = img.onerror = null;
+          res(ok);
+        };
+        const timer = setTimeout(() => finish(false), ms);
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
+        img.src = src;
+      });
+    }
+
+    const bust = (u) => u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now();
+
+    function markBroken(img){
+      img.onload = img.onerror = null;
+      img.dataset.broken = '1';
+      img.classList.add('broken');
+      img.src = BROKEN_SVG;
+    }
+
+    async function showWithFallback(img, urls){
+      let list = urls.filter(Boolean);
+      const live = list.filter((u) => !deadUrls.has(u));
+      if (live.length) list = live;
+      const key = list.join('|');
+
+      delete img.dataset.broken;
+      img.classList.remove('broken');
+
+      const ok = (u, src) => { resolvedSrc.set(key, src); if (!src.startsWith('blob:')) rememberImage(u); return true; };
+
+      // 0) src yang sebelumnya terbukti berhasil
+      if (resolvedSrc.has(key) && await tryLoad(img, resolvedSrc.get(key), 8000)) return true;
+
+      // 1) salinan lokal (nol kuota, tetap tampil walau jaringan/VPN berubah)
+      for (const u of list) {
+        const b = await cacheGet(u);
+        if (b && await tryLoad(img, objUrlFor(u, b), 8000)) return ok(u, objUrls.get(u));
+      }
+
+      // 2) URL publik langsung
+      const failed = [];
+      for (const u of list) {
+        if (await tryLoad(img, u)) { failed.forEach((f) => deadUrls.add(f)); return ok(u, u); }
+        failed.push(u);
+      }
+
+      // 3) coba ulang dengan parameter baru (gangguan koneksi sesaat)
+      for (const u of list) {
+        if (await tryLoad(img, bust(u))) { return ok(u, u); }
+      }
+
+      // 4) unduh lewat Storage API Supabase (jalur berbeda dari URL publik)
+      for (const u of list) {
+        const p = pathFromUrl(u, false);
+        if (!p) continue;
+        try {
+          const { data } = await supabase.storage.from(BUCKET).download(p);
+          if (data) {
+            cachePut(u, data);
+            if (await tryLoad(img, objUrlFor(u, data), 8000)) return ok(u, objUrls.get(u));
+          }
+        } catch (e) { /* lanjut */ }
+      }
+
+      markBroken(img);
+      return false;
+    }
+
+    function hydrateOne(img){
+      const full = img.dataset.full;
+      if (!full) return;
+      showWithFallback(img, [thumbUrlOf(full), full]);
+    }
+    function hydrateImages(root){
+      root.querySelectorAll('img[data-full]').forEach(hydrateOne);
     }
 
     // ---------- Thumbnail & unggah ----------
@@ -715,8 +920,13 @@ create policy "keep images delete" on storage.objects for delete to anon
         const el = document.createElement('div');
         el.className = 'thumb' + (img.uploading ? ' uploading' : '');
         if (!img.uploading) {
-          el.innerHTML = `<img src="${escapeHtml(img.url)}" alt=""><div class="thumb-remove">✕</div>`;
-          el.querySelector('img').addEventListener('click', (e) => { e.stopPropagation(); openLightbox(img.url); });
+          el.innerHTML = `<img alt="" loading="lazy" data-full="${escapeHtml(img.url)}"><div class="thumb-remove">✕</div>`;
+          const im = el.querySelector('img');
+          hydrateOne(im);
+          im.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (im.dataset.broken) hydrateOne(im); else openLightbox(img.url);
+          });
           el.querySelector('.thumb-remove').addEventListener('click', (e) => { e.stopPropagation(); onRemove(img.id); });
         }
         container.appendChild(el);
@@ -1114,7 +1324,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         });
       } else {
         const imagesHtml = (note.images && note.images.length)
-          ? `<div class="note-images">${note.images.map((url) => `<img src="${escapeHtml(url)}" alt="" loading="lazy" data-action="view-image" data-url="${escapeHtml(url)}">`).join('')}</div>`
+          ? `<div class="note-images">${note.images.map((url) => `<img alt="" loading="lazy" data-action="view-image" data-full="${escapeHtml(url)}">`).join('')}</div>`
           : '';
         const titleHtml = note.title
           ? `<div class="note-title" data-action="copy-title">${escapeHtml(note.title)}</div>`
@@ -1130,6 +1340,8 @@ create policy "keep images delete" on storage.objects for delete to anon
           </div>
         `;
       }
+
+      hydrateImages(card);
 
       card.addEventListener('click', (e) => {
         const target = e.target.closest('[data-action]');
@@ -1147,7 +1359,7 @@ create policy "keep images delete" on storage.objects for delete to anon
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
         } else if (action === 'view-image') {
-          openLightbox(target.dataset.url);
+          if (target.dataset.broken) hydrateOne(target); else openLightbox(target.dataset.full);
         } else if (action === 'pin') {
           togglePin(note);
         } else if (action === 'edit') {
