@@ -870,12 +870,78 @@ html.ag-fast #authGate[data-mode="loading"]{display:none}
 html.ag-fast body.auth-locked{overflow:visible}
 .ag-logout{height:38px;border-radius:10px;border:1px solid rgba(255,95,109,.55);background:rgba(255,95,109,.08);color:#ff9aa5;font-weight:700;font-size:13px;cursor:pointer}
 .ag-logout:hover{background:rgba(255,95,109,.2)}
+/* ===== IKON GEAR + PENGATURAN STAFF (khusus owner) ===== */
+.sidebar .menu-caption{position:relative}
+.ag-gear{display:none;position:absolute;right:2px;top:-10px;width:34px;height:34px;border-radius:10px;border:1px solid rgba(110,231,150,.5);background:#1c1c28;color:#a3e635;cursor:pointer;place-items:center;box-shadow:0 0 12px rgba(110,231,150,.22);transition:background .15s,color .15s,border-color .15s}
+.ag-gear.show{display:grid}
+.ag-gear:hover{background:#22222f;color:#a78bfa;border-color:rgba(124,92,255,.7)}
+.ag-gear svg{width:18px;height:18px}
+.ags-backdrop{display:none;position:fixed;inset:0;z-index:20000;align-items:center;justify-content:center;padding:20px;background:rgba(5,5,12,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ags-backdrop.show{display:flex}
+.ags-card{width:min(660px,100%);max-height:min(86vh,780px);display:flex;flex-direction:column;background:#13131c;border:1px solid rgba(124,92,255,.45);border-radius:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 30px rgba(124,92,255,.2);color:#f3ede7;font-family:'Segoe UI',Arial,sans-serif;overflow:hidden}
+.ags-head{display:flex;justify-content:space-between;gap:12px;padding:20px 22px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.ags-head h3{margin:0 0 4px;font-size:19px;font-weight:800}
+.ags-head p{margin:0;font-size:12.5px;color:#8b8b9a;line-height:1.45}
+.ags-x{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#8b8b9a;cursor:pointer;font-size:14px}
+.ags-x:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+.ags-body{padding:6px 22px 22px;overflow-y:auto}
+.ags-sec{margin:16px 0 8px;font-size:11.5px;letter-spacing:.14em;font-weight:700;color:#8b8b9a}
+.ags-note{margin:8px 0;font-size:12.5px;color:#8b8b9a;line-height:1.5}
+.ags-err{margin:16px 0;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.5;color:#ffb3bc;background:rgba(255,107,122,.1);border:1px solid rgba(255,107,122,.4)}
+.ags-user{background:#1c1c28;border:1px solid rgba(110,231,150,.35);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.ags-user.gone{border-color:rgba(255,255,255,.12);opacity:.85}
+.ags-user-top{display:flex;align-items:center;gap:12px}
+.ags-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#13131c;background:linear-gradient(135deg,#a3e635,#00e08a)}
+.ags-info{min-width:0;flex:1}
+.ags-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ags-mail{font-size:12.5px;color:#a9a9bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ags-meta{font-size:11.5px;color:#8b8b9a;margin-top:2px}
+.ags-actions{display:flex;gap:8px;flex:none}
+.ags-btn{height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(124,92,255,.55);background:rgba(124,92,255,.14);color:#c9b8ff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
+.ags-btn:hover{background:rgba(124,92,255,.28)}
+.ags-btn.danger{border-color:rgba(255,107,122,.55);background:rgba(255,107,122,.1);color:#ff9aa5}
+.ags-btn.danger:hover{background:rgba(255,107,122,.22)}
+.ags-btn.ghost{border-color:rgba(255,255,255,.15);background:transparent;color:#cfcfdc}
+.ags-btn.ghost:hover{background:rgba(255,255,255,.07)}
+.ags-btn.primary{border:0;background:linear-gradient(90deg,#a3e635,#00e08a);color:#13131c}
+.ags-btn.primary:hover{filter:brightness(1.08);background:linear-gradient(90deg,#a3e635,#00e08a)}
+.ags-btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.ags-saved.warn{color:#ffd166}
+.ags-menus{display:none;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.ags-user.open .ags-menus{display:block}
+.ags-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.ags-chk{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;color:#e6f5cb;cursor:pointer;padding:8px 10px;border-radius:10px;background:#13131c;border:1px solid rgba(255,255,255,.08)}
+.ags-chk.on{border-color:rgba(110,231,150,.55)}
+.ags-chk input{accent-color:#7c5cff;width:16px;height:16px;margin:0;flex:none}
+.ags-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ags-saved{margin-left:auto;font-size:12px;color:#6ee796}
+@media (max-width:560px){.ags-grid{grid-template-columns:1fr}.ags-user-top{flex-wrap:wrap}.ags-actions{width:100%}.ags-actions .ags-btn{flex:1}}
+/* layar "akses belum diberikan" di gerbang login */
+.ag-only-noaccess{display:none}
+#authGate[data-mode="noaccess"] .ag-only-noaccess{display:block;animation:agIn .4s ease}
+#authGate[data-mode="noaccess"] .ag-only-login,#authGate[data-mode="noaccess"] .ag-only-signup,#authGate[data-mode="noaccess"] .ag-or,#authGate[data-mode="noaccess"] .ag-social,#authGate[data-mode="noaccess"] .ag-foot{display:none}
 </style>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js">
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js">
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
-<script>try{if(sessionStorage.getItem('agSess')==='1')document.documentElement.classList.add('ag-fast')}catch(e){}</script>
+<script>
+/* Daftar menu dashboard (kunci, id menu, id halaman, nama tampil) — dipakai untuk pengaturan akses staff */
+window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['caraBetting','navCaraBetting','pageCaraBetting','CARA BETTING TOGEL PNG'],['arsip','navArsip','pageArsip','ARSIP'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
+/* menus = daftar kunci yang BOLEH diakses; null = semua. Menu/halaman lain disembunyikan lewat CSS. */
+window.agPermCss=function(menus){
+  var css='';
+  if(menus){AG_MENUS.forEach(function(m){if(menus.indexOf(m[0])<0)css+='#'+m[1]+',#'+m[2]+'{display:none!important}';});}
+  var st=document.getElementById('agPermStyle');
+  if(!st){st=document.createElement('style');st.id='agPermStyle';document.head.appendChild(st);}
+  st.textContent=css;
+};
+try{
+  if(sessionStorage.getItem('agSess')==='1')document.documentElement.classList.add('ag-fast');
+  var agP=JSON.parse(sessionStorage.getItem('agPerm')||'null');
+  if(agP&&agP.m)agPermCss(agP.m);
+}catch(e){}
+</script>
 </head>
 <body class="auth-locked">
 <!--
@@ -923,6 +989,12 @@ html.ag-fast body.auth-locked{overflow:visible}
       </form>
     </section>
 
+    <section class="ag-only-noaccess">
+      <h2>Akses <em>belum tersedia</em></h2>
+      <p class="ag-sub">Saat ini akun Anda tidak punya akses ke menu dashboard. Hubungi owner. Halaman ini terbuka sendiri setelah akses diberikan.</p>
+      <button type="button" class="ag-btn" id="agNoOut"><span>Keluar</span></button>
+    </section>
+
     <div class="ag-or"><span class="ag-only-signup">ATAU DAFTAR DENGAN</span><span class="ag-only-login">ATAU MASUK DENGAN</span></div>
     <div class="ag-social">
     <button type="button" class="ag-google" id="agGoogle"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23 12.27c0-.8-.07-1.56-.2-2.3H12v4.35h6.17a5.28 5.28 0 0 1-2.29 3.46v2.87h3.7C21.74 18.65 23 15.7 23 12.27z"/><path fill="#34A853" d="M12 23c3.1 0 5.7-1.03 7.6-2.8l-3.7-2.87c-1.03.69-2.34 1.1-3.9 1.1-3 0-5.54-2.02-6.45-4.75H1.74v2.97A11.5 11.5 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.55 13.68a6.9 6.9 0 0 1 0-4.36V6.35H1.74a11.5 11.5 0 0 0 0 10.3l3.81-2.97z"/><path fill="#EA4335" d="M12 5.57c1.69 0 3.2.58 4.4 1.72l3.28-3.28A11.04 11.04 0 0 0 12 1 11.5 11.5 0 0 0 1.74 6.35l3.81 2.97C6.46 7.59 9 5.57 12 5.57z"/></svg>Google</button>
@@ -933,6 +1005,18 @@ html.ag-fast body.auth-locked{overflow:visible}
       <span class="ag-only-reset">Sudah ingat kata sandi? <button type="button" class="ag-link" id="agBackLogin">Masuk</button></span>
     </p>
   </main>
+</div>
+<div id="agStaff" class="ags-backdrop" aria-hidden="true">
+  <div class="ags-card" role="dialog" aria-modal="true" aria-labelledby="agsTitle">
+    <div class="ags-head">
+      <div>
+        <h3 id="agsTitle">Pengaturan Staff</h3>
+        <p>Akun staff yang sudah mendaftar. Atur menu dashboard yang boleh mereka akses.</p>
+      </div>
+      <button type="button" class="ags-x" id="agsClose" aria-label="Tutup">&#10005;</button>
+    </div>
+    <div class="ags-body" id="agsBody"></div>
+  </div>
 </div>
 
 
@@ -969,7 +1053,7 @@ html.ag-fast body.auth-locked{overflow:visible}
     </a>
   </div>
   <hr class="brand-divider">
-  <div class="menu-caption">MENU DASBOARD</div>
+  <div class="menu-caption">MENU DASBOARD<button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   <div class="nav-item active" id="navPrediksi">
     <span class="icon">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -1387,7 +1471,7 @@ html.ag-fast body.auth-locked{overflow:visible}
 <!--
   LOGIN GATE — logika Firebase Authentication (email/password + Google).
   Data pengguna disimpan di Realtime Database path "dashboardUsers/{uid}"
-  (nama, email, dibuat, terakhirMasuk). Path ini sengaja BEDA dari "users"
+  (nama, email, dibuat). Path ini sengaja BEDA dari "users"
   milik chat.html supaya tidak bentrok.
 -->
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
@@ -1509,8 +1593,7 @@ html.ag-fast body.auth-locked{overflow:visible}
     try {
       var d = {
         nama: nama || user.displayName || '',
-        email: user.email || '',
-        terakhirMasuk: firebase.database.ServerValue.TIMESTAMP
+        email: user.email || ''
       };
       if (baru) d.dibuat = firebase.database.ServerValue.TIMESTAMP;
       firebase.database().ref('dashboardUsers/' + user.uid).update(d).catch(function(e){
@@ -1579,20 +1662,269 @@ html.ag-fast body.auth-locked{overflow:visible}
   var lo = byId('agLogout');
   if (lo) lo.addEventListener('click', function(){ auth.signOut().then(function(){ location.reload(); }); });
 
+  // =====================================================================
+  // AKSES MENU + PENGATURAN STAFF (ikon gear, khusus owner)
+  //   dashboardUsers/{uid}: nama, email, dibuat,
+  //                         menus {kunciMenu:true}, status ('dihapus' bila dihapus owner)
+  //   - Owner (OWNER_EMAILS): semua menu + ikon gear.
+  //   - Staff baru: SEMUA menu. Setelah owner mengatur, hanya menu yang dicentang (semua dikosongkan = layar "akses belum tersedia").
+  //   - PENTING: ini pembatas tampilan. Pengamanan sebenarnya ada di Rules Firebase.
+  // =====================================================================
+  var OWNER_EMAILS = ['rikismb888@gmail.com', 'rikiandika1911@gmail.com'];
+  var MENUS = window.AG_MENUS || [];
+  var MENU_KEYS = MENUS.map(function(m){ return m[0]; });
+  var gear = byId('agGear'), staffModal = byId('agStaff'), staffBody = byId('agsBody');
+  var fdb = null; try { fdb = firebase.database(); } catch (e) {}
+  var cur = { owner: false, offOwn: null, offStaff: null };
+  var staffData = null, staffErr = '', openUid = {}, draft = {}, savedMsg = {}, pendingAlert = '';
+
+  function isOwner(user){ return OWNER_EMAILS.indexOf(String(user.email || '').toLowerCase()) !== -1; }
+  function mk(tag, cls, txt){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;   // textContent: nama/email staff tidak pernah dibaca sebagai HTML
+    return e;
+  }
+  function fmtTime(ts){
+    if (!ts) return '-';
+    try { return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return '-'; }
+  }
+
+  function openGate(){
+    gate.style.display = 'none';
+    document.body.classList.remove('auth-locked');
+    try { sessionStorage.setItem('agSess', '1'); } catch (e) {}
+  }
+  function closeGate(mode){
+    try { sessionStorage.removeItem('agSess'); } catch (e) {}
+    document.documentElement.classList.remove('ag-fast');
+    gate.style.display = '';
+    document.body.classList.add('auth-locked');
+    if (mode) setMode(mode);
+  }
+
+  // menus = array kunci yang boleh; null = semua (owner)
+  function setPerm(menus){
+    if (window.agPermCss) window.agPermCss(menus);
+    try { sessionStorage.setItem('agPerm', JSON.stringify(menus ? { m: menus } : { o: 1 })); } catch (e) {}
+    if (!menus) return;
+    var act = document.querySelector('.sidebar .nav-item.active');
+    var ok = act && MENUS.some(function(m){ return m[1] === act.id && menus.indexOf(m[0]) > -1; });
+    if (!ok){
+      var first = MENUS.filter(function(m){ return menus.indexOf(m[0]) > -1; })[0];
+      var el = first && byId(first[1]);
+      if (el) el.click();   // pindah ke menu pertama yang diizinkan
+    }
+  }
+
+  function stopAccess(){
+    if (cur.offOwn){ cur.offOwn(); cur.offOwn = null; }
+    if (cur.offStaff){ cur.offStaff(); cur.offStaff = null; }
+    gear.classList.remove('show');
+    closeStaff();
+    staffData = null; staffErr = '';
+    try { sessionStorage.removeItem('agPerm'); } catch (e) {}
+    if (window.agPermCss) window.agPermCss(null);
+  }
+
+  function blocked(){
+    stopAccess();
+    pendingAlert = 'Akun Anda telah dihapus oleh owner. Hubungi owner jika ini keliru.';
+    auth.signOut();
+  }
+
+  function startAccess(user){
+    stopAccess();
+    cur.owner = isOwner(user);
+    setBrandName(user);
+    saveProfile(user);
+    if (cur.owner){
+      setPerm(null);
+      gear.classList.add('show');
+      openGate();
+      return;
+    }
+    if (!fdb){ closeGate('noaccess'); showAlert('Database tidak tersedia, akses tidak bisa diperiksa.'); return; }
+    var ref = fdb.ref('dashboardUsers/' + user.uid);
+    var cb = ref.on('value', function(snap){
+      var v = snap.val() || {};
+      if (v.status === 'dihapus'){ blocked(); return; }
+      // belum pernah diatur owner (tidak ada v.menus) = SEMUA menu; sesudah diatur = hanya yang dicentang
+      var menus = v.menus ? MENU_KEYS.filter(function(k){ return v.menus[k] === true; }) : MENU_KEYS.slice();
+      if (!menus.length){ setPerm([]); closeGate('noaccess'); return; }
+      setPerm(menus);
+      openGate();
+    }, function(err){
+      setPerm([]); closeGate('noaccess');
+      showAlert('Akses tidak bisa diperiksa (cek Rules Firebase): ' + ((err && err.message) || ''));
+    });
+    cur.offOwn = function(){ ref.off('value', cb); };
+  }
+
+  // ----- panel Pengaturan Staff -----
+  function openStaff(){
+    staffModal.classList.add('show');
+    staffModal.setAttribute('aria-hidden', 'false');
+    if (!cur.offStaff && fdb){
+      var ref = fdb.ref('dashboardUsers');
+      var cb = ref.on('value', function(snap){ staffData = snap.val() || {}; staffErr = ''; renderStaff(); },
+        function(err){ staffErr = (err && err.message) || 'ditolak'; cur.offStaff = null; renderStaff(); });
+      cur.offStaff = function(){ ref.off('value', cb); };
+    }
+    renderStaff();
+  }
+  function closeStaff(){
+    draft = {}; openUid = {};
+    staffModal.classList.remove('show');
+    staffModal.setAttribute('aria-hidden', 'true');
+  }
+  gear.addEventListener('click', openStaff);
+  byId('agsClose').addEventListener('click', closeStaff);
+  staffModal.addEventListener('click', function(e){ if (e.target === staffModal) closeStaff(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && staffModal.classList.contains('show')) closeStaff(); });
+  byId('agNoOut').addEventListener('click', function(){ auth.signOut().then(function(){ location.reload(); }); });
+
+  function flash(uid, msg){
+    savedMsg[uid] = msg; renderStaff();
+    setTimeout(function(){ if (savedMsg[uid] === msg){ savedMsg[uid] = ''; renderStaff(); } }, 1800);
+  }
+  function userUpdate(uid, patch){
+    fdb.ref('dashboardUsers/' + uid).update(patch)
+      .then(function(){ flash(uid, 'Tersimpan'); })
+      .catch(function(e){ flash(uid, 'Gagal menyimpan: ' + ((e && e.message) || '')); });
+  }
+  // Menu yang berlaku untuk seorang staff: belum pernah diatur owner (menus kosong) = SEMUA menu (bawaan)
+  function effective(u){
+    if (!u.menus) return MENU_KEYS.slice();
+    return MENU_KEYS.filter(function(k){ return u.menus[k] === true; });
+  }
+  function toObj(list){
+    var o = {}; MENU_KEYS.forEach(function(k){ o[k] = list.indexOf(k) > -1; }); return o;
+  }
+  function sameSet(a, b){
+    return a.length === b.length && a.every(function(k){ return b.indexOf(k) > -1; });
+  }
+  function checkedOf(d){ return MENU_KEYS.filter(function(k){ return d[k]; }); }
+
+  function userRow(u, gone){
+    var saved = effective(u);
+    var isOpen = !gone && !!openUid[u.uid];
+    if (isOpen && !draft[u.uid]) draft[u.uid] = toObj(saved);   // salinan kerja: baru disimpan saat tombol Simpan ditekan
+    var d = draft[u.uid];
+    var row = mk('div', 'ags-user' + (gone ? ' gone' : (isOpen ? ' open' : '')));
+    var top = mk('div', 'ags-user-top');
+    top.appendChild(mk('div', 'ags-av', String(u.nama || u.email).trim().charAt(0).toUpperCase() || '?'));
+    var info = mk('div', 'ags-info');
+    info.appendChild(mk('div', 'ags-name', u.nama || '(tanpa nama)'));
+    info.appendChild(mk('div', 'ags-mail', u.email));
+    info.appendChild(mk('div', 'ags-meta', gone
+      ? 'Dihapus: ' + fmtTime(u.dihapusPada)
+      : saved.length + ' dari ' + MENU_KEYS.length + ' menu' + (u.menus ? '' : ' (belum diatur)')));
+    top.appendChild(info);
+    var act = mk('div', 'ags-actions');
+    if (gone){
+      var rb = mk('button', 'ags-btn', 'Pulihkan'); rb.type = 'button';
+      rb.onclick = function(){ userUpdate(u.uid, { status: 'aktif', dihapusPada: null }); };
+      act.appendChild(rb);
+    } else {
+      var ab = mk('button', 'ags-btn', isOpen ? 'Tutup' : 'Akses menu'); ab.type = 'button';
+      ab.onclick = function(){
+        if (openUid[u.uid]){ delete openUid[u.uid]; delete draft[u.uid]; } else { openUid[u.uid] = true; }
+        renderStaff();
+      };
+      var xb = mk('button', 'ags-btn danger', 'Hapus'); xb.type = 'button';
+      xb.onclick = function(){
+        if (confirm('Hapus akun ' + u.email + '?\n\nAkun ini tidak bisa masuk ke dashboard lagi (bisa dipulihkan nanti).')){
+          delete openUid[u.uid]; delete draft[u.uid];
+          userUpdate(u.uid, { status: 'dihapus', dihapusPada: firebase.database.ServerValue.TIMESTAMP });
+        }
+      };
+      act.appendChild(ab); act.appendChild(xb);
+    }
+    top.appendChild(act);
+    row.appendChild(top);
+    if (isOpen){
+      var box = mk('div', 'ags-menus');
+      var grid = mk('div', 'ags-grid');
+      var tools = mk('div', 'ags-tools');
+      var saveBtn = mk('button', 'ags-btn primary', 'Simpan'); saveBtn.type = 'button';
+      var cancelBtn = mk('button', 'ags-btn ghost', 'Batal'); cancelBtn.type = 'button';
+      var allBtn = mk('button', 'ags-btn ghost', 'Pilih semua'); allBtn.type = 'button';
+      var noneBtn = mk('button', 'ags-btn ghost', 'Kosongkan'); noneBtn.type = 'button';
+      var note = mk('span', 'ags-saved', '');
+      var boxes = [];
+      function refresh(){
+        var dirty = !sameSet(checkedOf(d), saved);
+        saveBtn.disabled = !dirty; cancelBtn.disabled = !dirty;
+        note.textContent = dirty ? 'Ada perubahan yang belum disimpan' : (savedMsg[u.uid] || '');
+        note.className = 'ags-saved' + (dirty ? ' warn' : '');
+        boxes.forEach(function(b){ b.cb.checked = !!d[b.key]; b.lab.className = 'ags-chk' + (d[b.key] ? ' on' : ''); });
+      }
+      MENUS.forEach(function(m){
+        var lab = mk('label', 'ags-chk');
+        var cb = document.createElement('input'); cb.type = 'checkbox';
+        cb.onchange = function(){ d[m[0]] = cb.checked; refresh(); };
+        lab.appendChild(cb); lab.appendChild(mk('span', null, m[3]));
+        grid.appendChild(lab);
+        boxes.push({ key: m[0], cb: cb, lab: lab });
+      });
+      allBtn.onclick = function(){ MENU_KEYS.forEach(function(k){ d[k] = true; }); refresh(); };
+      noneBtn.onclick = function(){ MENU_KEYS.forEach(function(k){ d[k] = false; }); refresh(); };
+      cancelBtn.onclick = function(){ draft[u.uid] = toObj(saved); renderStaff(); };
+      saveBtn.onclick = function(){
+        saveBtn.disabled = true; cancelBtn.disabled = true;
+        fdb.ref('dashboardUsers/' + u.uid).update({ menus: toObj(checkedOf(d)) })
+          .then(function(){ delete draft[u.uid]; flash(u.uid, 'Tersimpan'); })
+          .catch(function(e){ flash(u.uid, 'Gagal menyimpan: ' + ((e && e.message) || '')); });
+      };
+      box.appendChild(grid);
+      tools.appendChild(saveBtn); tools.appendChild(cancelBtn); tools.appendChild(allBtn); tools.appendChild(noneBtn); tools.appendChild(note);
+      box.appendChild(tools);
+      row.appendChild(box);
+      refresh();
+    }
+    return row;
+  }
+
+  function renderStaff(){
+    if (!staffModal.classList.contains('show')) return;
+    var keep = staffBody.scrollTop;
+    staffBody.textContent = '';
+    if (staffErr){
+      staffBody.appendChild(mk('div', 'ags-err', 'Daftar staff tidak bisa dibaca: ' + staffErr +
+        '. Pastikan Rules Firebase mengizinkan owner membaca "dashboardUsers", dan email owner sudah terverifikasi (atau masuk dengan Google).'));
+      return;
+    }
+    if (!staffData){ staffBody.appendChild(mk('div', 'ags-note', 'Memuat data staff\u2026')); return; }
+    var list = Object.keys(staffData).map(function(uid){ var u = staffData[uid] || {}; u.uid = uid; return u; })
+      .filter(function(u){ return u.email && OWNER_EMAILS.indexOf(String(u.email).toLowerCase()) === -1; })
+      .sort(function(a, b){ return String(a.email).localeCompare(String(b.email)); });
+    var aktif = list.filter(function(u){ return u.status !== 'dihapus'; });
+    var gone = list.filter(function(u){ return u.status === 'dihapus'; });
+    staffBody.appendChild(mk('div', 'ags-sec', 'STAFF TERDAFTAR (' + aktif.length + ')'));
+    if (!aktif.length) staffBody.appendChild(mk('div', 'ags-note', 'Belum ada staff yang mendaftar.'));
+    aktif.forEach(function(u){ staffBody.appendChild(userRow(u, false)); });
+    if (gone.length){
+      staffBody.appendChild(mk('div', 'ags-sec', 'AKUN DIHAPUS (' + gone.length + ')'));
+      gone.forEach(function(u){ staffBody.appendChild(userRow(u, true)); });
+      staffBody.appendChild(mk('div', 'ags-note', 'Akun yang dihapus tidak bisa masuk ke dashboard. Untuk menghapusnya total dari Firebase, hapus juga lewat Firebase Console > Authentication > Users.'));
+    }
+    staffBody.scrollTop = keep;
+  }
+
   // pantau status login: buka / tutup gerbang
   auth.onAuthStateChanged(function(user){
     if (user){
-      gate.style.display = 'none';
-      document.body.classList.remove('auth-locked');
-      try { sessionStorage.setItem('agSess', '1'); } catch (e) {}
-      setBrandName(user);
-      saveProfile(user);
+      startAccess(user);
     } else {
+      stopAccess();
       try { sessionStorage.removeItem('agSess'); } catch (e) {}
       document.documentElement.classList.remove('ag-fast');
       gate.style.display = '';
       document.body.classList.add('auth-locked');
-      if (gate.dataset.mode === 'loading') setMode('login');
+      if (gate.dataset.mode === 'loading' || gate.dataset.mode === 'noaccess') setMode('login');
+      if (pendingAlert){ showAlert(pendingAlert); pendingAlert = ''; }
     }
   });
 })();
