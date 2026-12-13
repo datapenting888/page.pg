@@ -350,6 +350,11 @@
 
   var cbtState = { selected: null };
 
+  // Gambar dimuat LEBIH DULU dari folder ini (satu situs dengan dashboard, jadi tetap terbuka walau
+  // memakai VPN). Bila file-nya belum ada di folder, otomatis memakai tautan imgur aslinya.
+  // Nama file = nama di tautan imgur, contoh: https://i.imgur.com/sAT9he1.png -> gambar/sAT9he1.png
+  var CBT_FOLDER = "gambar/";
+
   // Menyalin HANYA gambar (screenshot panduan) ke clipboard, tanpa teks.
   function cbtCopyImage(imgEl, btn){
     var originalText = btn.textContent;
@@ -401,6 +406,13 @@
         content.textContent = "Konten panduan \"" + cbtState.selected + "\" bisa diisi di sini.";
         return;
       }
+      Array.prototype.forEach.call(content.querySelectorAll("img"), function(im){
+        var orig = im.getAttribute("src") || "";
+        var m = orig.match(/^https?:\/\/i\.imgur\.com\/([A-Za-z0-9]+\.[A-Za-z0-9]+)/);
+        if(!m) return;
+        im.onerror = function(){ im.onerror = null; im.src = orig; };   // file lokal belum ada -> pakai imgur
+        im.src = CBT_FOLDER + m[1];
+      });
       var img = content.querySelector("img");
       if(img){
         var btn = document.createElement("button");

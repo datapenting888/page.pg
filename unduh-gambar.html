@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unduh Gambar Cara Betting</title>
+<!--
+  ALAT SEKALI PAKAI untuk mengambil semua gambar panduan "Cara Betting" dari imgur
+  lalu menyimpannya sebagai gambar.zip. Gambar itu nanti di-upload bersama file dashboard
+  (folder "gambar") supaya bisa dibuka tanpa bergantung pada imgur, termasuk saat memakai VPN.
+  Tidak perlu di-upload ke situs; cukup dibuka di komputer Anda (klik dua kali file ini).
+  Tambah gambar baru: tambahkan tautan imgur-nya ke daftar GAMBAR di bawah.
+-->
+<style>
+  *{ box-sizing:border-box; }
+  body{ margin:0; padding:24px 16px; background:#11113d; color:#f3ede7; font-family:'Segoe UI',Arial,sans-serif; }
+  .card{ max-width:760px; margin:0 auto; background:#0a0d1a; border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:22px; box-shadow:0 0 30px rgba(255,255,255,.08); }
+  h1{ margin:0 0 8px; font-size:20px; color:#dbc36e; }
+  p{ margin:0 0 12px; line-height:1.55; font-size:14px; color:#d6d2cc; }
+  ol{ margin:0 0 16px; padding-left:20px; font-size:14px; line-height:1.7; color:#d6d2cc; }
+  code{ background:rgba(255,255,255,.08); padding:1px 6px; border-radius:5px; }
+  .warn{ padding:10px 12px; border-radius:10px; background:rgba(255,209,102,.1); border:1px solid rgba(255,209,102,.45); color:#ffd166; font-size:13.5px; margin-bottom:16px; }
+  .row-btn{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  button{ height:42px; padding:0 18px; border-radius:10px; border:1px solid rgba(124,92,255,.6); background:rgba(124,92,255,.18); color:#d8ccff; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; }
+  button.primary{ border:0; background:linear-gradient(90deg,#a3e635,#00e08a); color:#10131c; }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  .bar{ height:10px; border-radius:6px; background:rgba(255,255,255,.1); overflow:hidden; margin-bottom:6px; }
+  .bar i{ display:block; height:100%; width:0; background:linear-gradient(90deg,#a3e635,#00e08a); transition:width .2s; }
+  #ringkas{ font-size:13.5px; color:#a9a9bb; margin-bottom:12px; min-height:20px; }
+  ul.dft{ list-style:none; margin:0; padding:0; }
+  ul.dft li{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:9px; background:#14172b; margin-bottom:6px; font-size:13.5px; }
+  li .nm{ flex:1; word-break:break-all; }
+  li .st{ flex:none; font-weight:700; }
+  li.ok .st{ color:#6ee796; } li.gagal .st{ color:#ff8ba3; } li.jalan .st{ color:#ffd166; }
+  li a{ color:#a78bfa; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Unduh Semua Gambar Cara Betting</h1>
+  <p>Gambar panduan sekarang dimuat dari imgur, jadi tidak muncul saat memakai VPN. Alat ini mengambil semua gambarnya sekali saja dan menyimpannya sebagai file ZIP untuk Anda taruh di situs sendiri.</p>
+  <div class="warn"><b>Matikan VPN dulu</b> sebelum menekan tombol, supaya imgur bisa diakses.</div>
+  <ol>
+    <li>Klik <b>Mulai Unduh</b> dan tunggu semua baris berstatus &#10003;.</li>
+    <li>Klik <b>Simpan gambar.zip</b>, lalu ekstrak. Hasilnya folder <code>gambar</code>.</li>
+    <li>Taruh folder <code>gambar</code> di samping <code>cara-betting.html</code> (satu folder dengan <code>index.html</code>), lalu upload ke GitHub bersama file lainnya.</li>
+  </ol>
+  <div class="row-btn">
+    <button class="primary" id="mulai">Mulai Unduh</button>
+    <button id="ulang" disabled>Coba lagi yang gagal</button>
+    <button id="zip" disabled>Simpan gambar.zip</button>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="ringkas"></div>
+  <ul class="dft" id="daftar"></ul>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+  var GAMBAR = [
+    "https://i.imgur.com/sAT9he1.png",
+    "https://i.imgur.com/4uosxH1.png",
+    "https://i.imgur.com/fzw0OQl.png",
+    "https://i.imgur.com/uctIKzf.png",
+    "https://i.imgur.com/Q50jW4e.png",
+    "https://i.imgur.com/XHfBtfL.png",
+    "https://i.imgur.com/uJFQarG.png",
+    "https://i.imgur.com/7gyU5lO.png",
+    "https://i.imgur.com/Wh9LLZH.png",
+    "https://i.imgur.com/3HjkZCu.png",
+    "https://i.imgur.com/a4NHaIk.png",
+    "https://i.imgur.com/qtxc3tv.png",
+    "https://i.imgur.com/JNCWCqu.png",
+    "https://i.imgur.com/n39qLYT.png",
+    "https://i.imgur.com/E54ZOyy.png",
+    "https://i.imgur.com/gBLLJlh.png",
+    "https://i.imgur.com/fT8OwHk.png",
+    "https://i.imgur.com/XUmmNBE.png",
+    "https://i.imgur.com/jW3gHDi.png",
+    "https://i.imgur.com/1ZG3LGW.png",
+    "https://i.imgur.com/p6wPJon.png"
+  ];
+  var hasil = {};          // nama file -> Blob
+  var jalan = false;
+  var daftar = document.getElementById('daftar');
+  var rows = {};
+
+  GAMBAR.forEach(function(u){
+    var nama = u.split('/').pop();
+    var li = document.createElement('li');
+    li.innerHTML = '<span class="nm"></span><span class="st">menunggu</span>';
+    li.querySelector('.nm').textContent = nama;
+    daftar.appendChild(li);
+    rows[nama] = li;
+  });
+
+  function status(nama, teks, kelas){
+    var li = rows[nama]; li.className = kelas || ''; li.querySelector('.st').textContent = teks;
+  }
+  function ringkas(){
+    var ok = Object.keys(hasil).length, total = GAMBAR.length, gagal = total - ok;
+    document.getElementById('bar').style.width = (ok / total * 100) + '%';
+    var selesaiSemua = !jalan && gagal === 0;
+    var pernahJalan = jalan || ok > 0 || Object.keys(rows).some(function(n){ return rows[n].className === 'gagal'; });
+    document.getElementById('ringkas').textContent = !pernahJalan ? '' :
+      ok + ' dari ' + total + ' gambar berhasil diunduh' +
+      (jalan ? '...' : (gagal ? ' (' + gagal + ' gagal: matikan VPN lalu coba lagi)' : '. Selesai, silakan simpan ZIP.'));
+    document.getElementById('zip').disabled = ok === 0 || jalan;
+    document.getElementById('ulang').disabled = jalan || gagal === 0 || !pernahJalan;
+    document.getElementById('mulai').disabled = jalan || selesaiSemua;
+  }
+
+  function ambil(u){
+    var nama = u.split('/').pop();
+    status(nama, 'mengunduh...', 'jalan');
+    return fetch(u, { mode: 'cors', cache: 'no-store' }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function(b){
+      if (!b.size || (b.type && b.type.indexOf('image/') !== 0)) throw new Error('bukan gambar');
+      hasil[nama] = b;
+      status(nama, '\u2713 ' + Math.round(b.size / 1024) + ' KB', 'ok');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nama; a.textContent = 'simpan satuan';
+      rows[nama].appendChild(a);
+    }).catch(function(e){
+      status(nama, '\u2717 gagal', 'gagal');
+      rows[nama].title = String((e && e.message) || e);
+    });
+  }
+
+  function jalankan(){
+    var antri = GAMBAR.filter(function(u){ return !hasil[u.split('/').pop()]; });
+    if (!antri.length) return;
+    jalan = true; ringkas();
+    var i = 0, aktif = 0, MAKS = 4;
+    (function lanjut(){
+      while (aktif < MAKS && i < antri.length){
+        aktif++;
+        ambil(antri[i++]).then(function(){
+          aktif--;
+          if (i >= antri.length && aktif === 0){ jalan = false; }
+          ringkas();
+          lanjut();
+        });
+      }
+    })();
+  }
+  document.getElementById('mulai').addEventListener('click', jalankan);
+  document.getElementById('ulang').addEventListener('click', jalankan);
+
+  document.getElementById('zip').addEventListener('click', function(){
+    if (typeof JSZip === 'undefined'){
+      alert('Pustaka ZIP gagal dimuat (cek koneksi internet). Gunakan tautan "simpan satuan" di tiap baris, lalu taruh file-nya di folder gambar.');
+      return;
+    }
+    var zip = new JSZip(), folder = zip.folder('gambar');
+    Object.keys(hasil).forEach(function(n){ folder.file(n, hasil[n]); });
+    zip.generateAsync({ type: 'blob' }).then(function(blob){
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'gambar.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  });
+  ringkas();
+})();
+</script>
+</body>
+</html>
