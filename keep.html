@@ -284,7 +284,7 @@
   .keep-grid{
     max-width:1120px;
     margin:0 auto 30px;
-    column-width:230px;
+    column-width:290px;
     column-gap:14px;
   }
   .keep-empty{
@@ -329,24 +329,41 @@
 
   .note-images{
     display:grid;
-    grid-template-columns:repeat(auto-fill, minmax(60px, 1fr));
-    gap:6px;
-    margin-bottom:8px;
+    grid-template-columns:1fr;
+    gap:3px;
+    margin:-16px -14px 12px;
   }
-  .note-images img{
+  .note-images.multi{ grid-template-columns:1fr 1fr; }
+  .note-images.multi.odd .note-img:first-child{ grid-column:1 / -1; }
+  .note-img{ position:relative; overflow:hidden; background:#1c2340; }
+  .note-img img{
     width:100%;
-    aspect-ratio:1/1;
-    object-fit:cover;
-    border-radius:10px;
-    cursor:pointer;
+    height:auto;
+    min-height:60px;
     display:block;
-    box-shadow:0 3px 10px rgba(0,0,0,0.25);
-    transition:transform .18s var(--ease), box-shadow .18s var(--ease);
+    cursor:copy;
+    transition:filter .2s var(--ease);
   }
-  .note-images img:hover{
-    transform:scale(1.03);
-    box-shadow:0 8px 18px rgba(0,0,0,0.4);
+  .note-images.multi .note-img img{ aspect-ratio:4/3; object-fit:cover; }
+  .note-images.multi.odd .note-img:first-child img{ aspect-ratio:16/10; }
+  .note-img img.copied-flash{ filter:brightness(1.3); }
+  .img-zoom{
+    position:absolute; right:8px; bottom:8px;
+    width:30px; height:30px;
+    border-radius:50%; border:none;
+    background:rgba(10,13,26,0.72);
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    cursor:zoom-in;
+    opacity:0;
+    transition:opacity .15s var(--ease), transform .15s var(--ease);
+    backdrop-filter:blur(6px);
   }
+  .img-zoom svg{ width:16px; height:16px; }
+  .img-zoom:hover{ transform:scale(1.1); }
+  .note-img:hover .img-zoom{ opacity:1; }
+  @media (hover:none){ .img-zoom{ opacity:.9; } }
+  .note-card::before{ z-index:2; }
 
   .note-text{
     white-space:pre-wrap;
@@ -587,7 +604,8 @@ create policy "keep images delete" on storage.objects for delete to anon
       pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`,
       edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
       trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
-      image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`
+      image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
+      zoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
     };
 
     // ---------- Elemen ----------
@@ -628,9 +646,10 @@ create policy "keep images delete" on storage.objects for delete to anon
       $('connText').textContent = text;
     }
 
-    function copyToClipboard(text){
+    function copyToClipboard(text, msg){
+      const done = () => showToast(msg || 'Disalin ke clipboard');
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => showToast('Disalin ke clipboard'));
+        navigator.clipboard.writeText(text).then(done);
       } else {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -638,7 +657,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); showToast('Disalin ke clipboard'); } catch (e) {}
+        try { document.execCommand('copy'); done(); } catch (e) {}
         document.body.removeChild(ta);
       }
     }
@@ -660,9 +679,9 @@ create policy "keep images delete" on storage.objects for delete to anon
     });
 
     // ---------- Gambar: kompres WebP + Supabase Storage ----------
-    const MAX_SIDE = 1280;             // sisi terpanjang gambar penuh (px)
-    const TARGET_BYTES = 180 * 1024;   // target ukuran gambar penuh
-    const THUMB_SIDE = 360;            // sisi terpanjang thumbnail (px)
+    const MAX_SIDE = 1600;             // sisi terpanjang gambar penuh (px)
+    const TARGET_BYTES = 250 * 1024;   // target ukuran gambar penuh
+    const PREVIEW_SIDE = 960;            // sisi terpanjang thumbnail (px)
     const MAX_GIF_BYTES = 2 * 1024 * 1024;
     const WEBP_OK = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
 
@@ -685,6 +704,8 @@ create policy "keep images delete" on storage.objects for delete to anon
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       if (mime === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
       ctx.drawImage(bitmap, 0, 0, w, h);
       return new Promise((res) => canvas.toBlob(res, mime, quality));
@@ -709,16 +730,16 @@ create policy "keep images delete" on storage.objects for delete to anon
 
         let thumb = null;
         if (WEBP_OK) {
-          const tb = await encodeBitmap(bitmap, THUMB_SIDE, 0.7, 'image/webp');
+          const tb = await encodeBitmap(bitmap, PREVIEW_SIDE, 0.82, 'image/webp');
           if (tb && tb.type === 'image/webp') thumb = { blob: tb, type: 'image/webp' };
         }
 
         if (kind === 'image/gif') return original(thumb); // pertahankan animasi
 
-        let side = MAX_SIDE, q = 0.8;
+        let side = MAX_SIDE, q = 0.85;
         let blob = await encodeBitmap(bitmap, side, q, mime);
-        while (blob && blob.size > TARGET_BYTES && (q > 0.52 || side > 640)) {
-          if (q > 0.52) q -= 0.08; else side = Math.round(side * 0.8);
+        while (blob && blob.size > TARGET_BYTES && (q > 0.6 || side > 1000)) {
+          if (q > 0.6) q -= 0.075; else side = Math.round(side * 0.85);
           blob = await encodeBitmap(bitmap, side, q, mime);
         }
         if (!blob || blob.type !== mime) return original(thumb);
@@ -734,7 +755,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const d = new Date();
       const base = `${FOLDER}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${uid()}`;
       const path = `${base}.${prep.ext}`;
-      const thumbPath = `${base}_t.webp`;
+      const thumbPath = `${base}_m.webp`;
 
       const up = (p, blob, type) => supabase.storage.from(BUCKET).upload(p, blob, {
         contentType: type,
@@ -767,7 +788,8 @@ create policy "keep images delete" on storage.objects for delete to anon
       const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
       return (!onlyFolder || path.startsWith(FOLDER + '/')) ? path : null;
     }
-    function thumbPathOf(path){ return path.replace(/\.[a-z0-9]+$/i, '_t.webp'); }
+    function thumbPathOf(path){ return path.replace(/\.[a-z0-9]+$/i, '_m.webp'); }
+    function legacyThumbPathOf(path){ return path.replace(/\.[a-z0-9]+$/i, '_t.webp'); }
     function thumbUrlOf(url){
       const p = pathFromUrl(url, true);
       if (!p) return null;
@@ -777,7 +799,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     function removeImages(urls){
       const paths = (urls || []).map((u) => pathFromUrl(u, true)).filter(Boolean);
       if (!paths.length) return;
-      const all = paths.flatMap((p) => [p, thumbPathOf(p)]);
+      const all = paths.flatMap((p) => [p, thumbPathOf(p), legacyThumbPathOf(p)]);
       supabase.storage.from(BUCKET).remove(all).then(({ error }) => {
         if (error) console.warn('Gagal menghapus gambar dari Storage:', error.message);
       });
@@ -901,6 +923,53 @@ create policy "keep images delete" on storage.objects for delete to anon
 
       markBroken(img);
       return false;
+    }
+
+    async function getImageBlob(url){
+      const cached = await cacheGet(url);
+      if (cached) return cached;
+      try {
+        const r = await fetch(url, { cache: 'force-cache' });
+        if (r.ok) { const b = await r.blob(); cachePut(url, b); return b; }
+      } catch (e) { /* coba jalur Storage API */ }
+      const p = pathFromUrl(url, false);
+      if (p) {
+        const { data } = await supabase.storage.from(BUCKET).download(p);
+        if (data) return data;
+      }
+      throw new Error('Gagal mengambil gambar');
+    }
+
+    // Clipboard hanya menerima PNG untuk gambar, jadi gambar penuh dikonversi dulu
+    async function imageToPngBlob(url){
+      const blob = await getImageBlob(url);
+      if (blob.type === 'image/png') return blob;
+      const bmp = await createImageBitmap(blob);
+      const c = document.createElement('canvas');
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      if (bmp.close) bmp.close();
+      return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Gagal membuat PNG'))), 'image/png'));
+    }
+
+    // Ada gambar -> salin gambar + teks sekaligus. Tanpa gambar -> teks saja.
+    async function copyNoteContent(note, imageUrl){
+      const text = note.text || '';
+      const canImage = imageUrl && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
+      if (canImage) {
+        try {
+          const items = { 'image/png': imageToPngBlob(imageUrl) };
+          if (text) items['text/plain'] = new Blob([text], { type: 'text/plain' });
+          await navigator.clipboard.write([new ClipboardItem(items)]);
+          showToast(text ? 'Teks + gambar disalin' : 'Gambar disalin');
+          return;
+        } catch (err) {
+          console.warn('Salin gambar gagal:', err);
+        }
+      }
+      if (text) copyToClipboard(text, imageUrl ? 'Gambar gagal disalin, teks disalin' : 'Disalin ke clipboard');
+      else showToast('Gagal menyalin gambar');
     }
 
     function hydrateOne(img){
@@ -1323,8 +1392,9 @@ create policy "keep images delete" on storage.objects for delete to anon
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') saveEdit(note);
         });
       } else {
-        const imagesHtml = (note.images && note.images.length)
-          ? `<div class="note-images">${note.images.map((url) => `<img alt="" loading="lazy" data-action="view-image" data-full="${escapeHtml(url)}">`).join('')}</div>`
+        const imgs = note.images || [];
+        const imagesHtml = imgs.length
+          ? `<div class="note-images${imgs.length > 1 ? ' multi' : ''}${imgs.length > 1 && imgs.length % 2 === 1 ? ' odd' : ''}">${imgs.map((url) => `<div class="note-img"><img alt="" loading="lazy" data-action="copy-image" data-full="${escapeHtml(url)}"><button type="button" class="img-zoom" data-action="zoom-image" data-full="${escapeHtml(url)}" title="Perbesar">${ICONS.zoom}</button></div>`).join('')}</div>`
           : '';
         const titleHtml = note.title
           ? `<div class="note-title" data-action="copy-title">${escapeHtml(note.title)}</div>`
@@ -1332,7 +1402,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         card.innerHTML = `
           ${imagesHtml}
           ${titleHtml}
-          <div class="note-text" data-action="copy">${escapeHtml(note.text || '')}</div>
+          ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div>` : ''}
           <div class="note-toolbar">
             <button class="icon-btn ${note.pinned ? 'pinned' : ''}" data-action="pin" title="Sematkan">${ICONS.pin}</button>
             <button class="icon-btn" data-action="edit" title="Edit">${ICONS.edit}</button>
@@ -1349,17 +1419,21 @@ create policy "keep images delete" on storage.objects for delete to anon
         if (!action) return;
 
         if (action === 'copy') {
-          if (!(note.text || '').length) return;
-          copyToClipboard(note.text || '');
+          copyNoteContent(note, (note.images || [])[0]);
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
+        } else if (action === 'copy-image') {
+          if (target.dataset.broken) { hydrateOne(target); return; }
+          copyNoteContent(note, target.dataset.full);
+          target.classList.add('copied-flash');
+          setTimeout(() => target.classList.remove('copied-flash'), 300);
+        } else if (action === 'zoom-image') {
+          openLightbox(target.dataset.full);
         } else if (action === 'copy-title') {
           if (!(note.title || '').length) return;
           copyToClipboard(note.title || '');
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
-        } else if (action === 'view-image') {
-          if (target.dataset.broken) hydrateOne(target); else openLightbox(target.dataset.full);
         } else if (action === 'pin') {
           togglePin(note);
         } else if (action === 'edit') {
