@@ -939,7 +939,14 @@ window.agPermCss=function(menus){
 try{
   if(sessionStorage.getItem('agSess')==='1')document.documentElement.classList.add('ag-fast');
   var agP=JSON.parse(sessionStorage.getItem('agPerm')||'null');
-  if(agP&&agP.m)agPermCss(agP.m);
+  if(agP&&agP.m){
+    agPermCss(agP.m);
+    var agSp=localStorage.getItem('dashboardActivePage');
+    if(agP.m.length&&agP.m.indexOf(agSp)<0){
+      var agFirst=AG_MENUS.filter(function(m){return agP.m.indexOf(m[0])>-1;})[0];
+      if(agFirst)localStorage.setItem('dashboardActivePage',agFirst[0]);
+    }
+  }
 }catch(e){}
 </script>
 </head>
@@ -1040,6 +1047,7 @@ try{
   <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Tutup menu">&times;</button>
   <div class="sidebar-header">
     <div class="brand"><span class="uy">UY</span> <span class="lab">LAB</span> <span class="brand-tag" id="agBrandTag">By GOLAN</span></div>
+    <script>try{var agN=sessionStorage.getItem('agName');if(agN)document.getElementById('agBrandTag').textContent='By '+agN}catch(e){}</script>
     <!--
       Ikon "DATA PENTING" — dipindahkan ke sini (hanya ikonnya, tanpa label)
       di samping logo, tetap menuju chat.html (dibuka di tab baru).
@@ -1656,6 +1664,7 @@ try{
     if (!t || !user) return;
     var n = (user.displayName || '').trim() || (user.email || '').split('@')[0] || 'GOLAN';
     t.textContent = 'By ' + n;
+    try { sessionStorage.setItem('agName', n); } catch (e) {}   // dipakai saat refresh (F5) supaya nama tidak berkedip
   }
 
   // KELUAR (tombol di sidebar)
@@ -1718,13 +1727,19 @@ try{
     }
   }
 
-  function stopAccess(){
+  // Hentikan pemantau data saja. Cache izin menu (agPerm) SENGAJA dibiarkan: saat F5 menu yang tidak
+  // diizinkan harus tetap tersembunyi sampai izin terbaru dari Firebase tiba (kalau tidak, semua menu berkedip).
+  function stopListeners(){
     if (cur.offOwn){ cur.offOwn(); cur.offOwn = null; }
     if (cur.offStaff){ cur.offStaff(); cur.offStaff = null; }
     gear.classList.remove('show');
     closeStaff();
     staffData = null; staffErr = '';
-    try { sessionStorage.removeItem('agPerm'); } catch (e) {}
+  }
+  // Keluar / akun dihapus: hentikan pemantau + hapus cache izin dan nama.
+  function stopAccess(){
+    stopListeners();
+    try { sessionStorage.removeItem('agPerm'); sessionStorage.removeItem('agName'); } catch (e) {}
     if (window.agPermCss) window.agPermCss(null);
   }
 
@@ -1735,7 +1750,7 @@ try{
   }
 
   function startAccess(user){
-    stopAccess();
+    stopListeners();
     cur.owner = isOwner(user);
     setBrandName(user);
     saveProfile(user);
