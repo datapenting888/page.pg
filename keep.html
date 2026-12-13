@@ -156,27 +156,25 @@
     background:transparent;
     border:none;
     outline:none;
-    color:var(--text-primary);
-    font-size:15px;
-    font-weight:600;
+    color:#fff;
+    font-size:18px;
+    font-weight:800;
     font-family:inherit;
-    margin-bottom:4px;
+    margin-bottom:6px;
   }
-  .composer-title::placeholder, .note-title-input::placeholder{ color:var(--text-secondary); font-weight:600; }
+  .composer-title::placeholder, .note-title-input::placeholder{ color:var(--text-secondary); font-weight:700; }
 
   .note-title{
-    font-size:15px;
-    font-weight:700;
-    line-height:1.4;
-    background:linear-gradient(90deg, var(--c4), var(--c1));
-    -webkit-background-clip:text;
-    background-clip:text;
-    color:transparent;
-    margin-bottom:4px;
+    font-size:18px;
+    font-weight:800;
+    line-height:1.35;
+    letter-spacing:.2px;
+    color:#fff;
+    margin-bottom:6px;
     cursor:pointer;
     word-break:break-word;
   }
-  .note-title.copied-flash{ filter:brightness(1.4); }
+  .note-title.copied-flash{ opacity:.65; }
 
   .thumb-row{
     display:flex;
@@ -472,6 +470,45 @@
   }
 
   /* ---- Supabase additions ---- */
+  .note-card.has-bg::before{ display:none; }
+  .note-card.has-bg:hover{ filter:brightness(1.1); }
+  @media (hover:none){ .note-toolbar{ opacity:1; } }
+  .bg-popover{
+    position:fixed; z-index:1200;
+    background:#1d2036;
+    border:1px solid var(--border-hover);
+    border-radius:14px;
+    padding:14px;
+    box-shadow:var(--shadow-lift);
+    width:min(92vw, 400px);
+  }
+  .bg-popover .row{ display:flex; flex-wrap:wrap; gap:10px; }
+  .bg-popover .row + .row{ margin-top:14px; padding-top:14px; border-top:1px solid var(--border-soft); }
+  .bg-swatch, .bg-pattern{
+    position:relative;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,0.18);
+    cursor:pointer;
+    padding:0;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-secondary);
+    background-color:#14172c;
+    background-size:cover;
+    transition:transform .15s var(--ease), border-color .15s var(--ease);
+  }
+  .bg-swatch{ width:32px; height:32px; }
+  .bg-pattern{ width:48px; height:48px; background-color:#2a2e4a; overflow:visible; }
+  .bg-swatch:hover, .bg-pattern:hover{ transform:scale(1.08); border-color:rgba(255,255,255,0.45); }
+  .bg-swatch.sel, .bg-pattern.sel{ border-color:var(--c2); }
+  .bg-swatch svg, .bg-pattern svg{ width:16px; height:16px; }
+  .bg-swatch .chk, .bg-pattern .chk{
+    position:absolute; top:-6px; right:-6px;
+    width:16px; height:16px; border-radius:50%;
+    background:var(--c2); color:#fff;
+    font-size:10px; line-height:1;
+    display:none; align-items:center; justify-content:center;
+  }
+  .bg-swatch.sel .chk, .bg-pattern.sel .chk{ display:flex; }
   .note-images img.broken, .thumb img.broken{ object-fit:contain; background:#1c2340; cursor:pointer; }
   .keep-conn{ display:flex; align-items:center; justify-content:center; gap:6px; font-size:11px; color:var(--text-secondary); margin-top:-6px; }
   .keep-conn .dot{ width:7px; height:7px; border-radius:50%; background:var(--c4); box-shadow:0 0 8px var(--c4); }
@@ -499,7 +536,8 @@
         <div class="thumb-row" id="composerThumbs"></div>
         <input type="file" id="fileInput" accept="image/*" multiple hidden>
         <div class="composer-actions">
-          <button class="btn-icon-inline" id="composerImgBtn" type="button" title="Tambah gambar"></button>
+          <button class="btn-icon-inline" id="composerImgBtn" type="button" title="Tambah gambar" style="margin-right:0;"></button>
+          <button class="btn-icon-inline" id="composerPalBtn" type="button" title="Opsi latar belakang"></button>
           <button class="btn btn-cancel" id="composerCancel">Batal</button>
           <button class="btn btn-save" id="composerSave" disabled>Simpan</button>
         </div>
@@ -563,6 +601,10 @@ create table if not exists public.keep_notes (
   updated_at timestamptz not null default now()
 );
 
+-- 1b) Kolom latar belakang catatan (aman dijalankan ulang)
+alter table public.keep_notes add column if not exists bg_color text;
+alter table public.keep_notes add column if not exists bg_pattern text;
+
 -- 2) Row Level Security + izin untuk key publishable (role anon)
 alter table public.keep_notes enable row level security;
 
@@ -597,6 +639,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     let editDraft = null;        // { title, text, images:[{id,url,uploading}], originals:[url] }
     let pendingRender = false;
     let setupNeeded = false;
+    let needColumns = false;
     let composerImages = [];     // [{id, url, uploading}]
 
     // ---------- Icons ----------
@@ -605,7 +648,9 @@ create policy "keep images delete" on storage.objects for delete to anon
       edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
       trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
       image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
-      zoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
+      zoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
+      palette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+      noColor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><line x1="6" y1="18" x2="18" y2="6"/></svg>`
     };
 
     // ---------- Elemen ----------
@@ -620,6 +665,9 @@ create policy "keep images delete" on storage.objects for delete to anon
     const fileInput = $('fileInput');
     const setupBox = $('setupBox');
     composerImgBtn.innerHTML = ICONS.image;
+    const composerPalBtn = $('composerPalBtn');
+    composerPalBtn.innerHTML = ICONS.palette;
+    composerPalBtn.addEventListener('click', () => openPalette(composerPalBtn, { type: 'composer' }));
 
     // ---------- Helpers ----------
     const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -1128,15 +1176,19 @@ create policy "keep images delete" on storage.objects for delete to anon
       if (!title && !text && images.length === 0) return;
 
       composerSave.disabled = true;
+      const newRow = { title: title || null, text, images, pinned: false };
+      if (composerBg.color) newRow.bg_color = composerBg.color;
+      if (composerBg.pattern) newRow.bg_pattern = composerBg.pattern;
       const { data, error } = await supabase
         .from(TABLE)
-        .insert({ title: title || null, text, images, pinned: false })
+        .insert(newRow)
         .select()
         .single();
 
       if (error) {
         console.error(error);
-        showToast('Gagal menyimpan: ' + error.message);
+        if (isMissingColumn(error)) { flagMissingColumns(); }
+        else showToast('Gagal menyimpan: ' + error.message);
         refreshComposerSaveState();
         return;
       }
@@ -1155,6 +1207,9 @@ create policy "keep images delete" on storage.objects for delete to anon
       composer.classList.remove('active');
       composerImages = [];
       composerThumbs.innerHTML = '';
+      composerBg = { color: null, pattern: null };
+      applyBg(composer, null, null);
+      closePalette();
       composerSave.disabled = true;
     }
 
@@ -1169,8 +1224,8 @@ create policy "keep images delete" on storage.objects for delete to anon
       setupNeeded = true;
       setupBox.style.display = 'block';
       setupBox.innerHTML = `
-        <h3>Tabel Supabase belum disiapkan</h3>
-        <p>Jalankan SQL berikut sekali saja di Supabase &rarr; SQL Editor, lalu muat ulang halaman ini.</p>
+        <h3>Setup Supabase diperlukan</h3>
+        <p>Jalankan SQL berikut sekali saja di Supabase &rarr; SQL Editor (aman dijalankan ulang), lalu muat ulang halaman ini.</p>
         <pre id="setupSql"></pre>
         <button class="btn btn-save" id="setupCopy" type="button">Salin SQL</button>
       `;
@@ -1179,6 +1234,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     }
 
     function hideSetup(){
+      if (needColumns) return;
       setupNeeded = false;
       setupBox.style.display = 'none';
     }
@@ -1237,6 +1293,206 @@ create policy "keep images delete" on storage.objects for delete to anon
     setInterval(() => {
       if (document.visibilityState === 'visible' && !editingId) loadNotes();
     }, 30000);
+
+    // ---------- Latar belakang catatan (warna + pola) ----------
+    const COLORS = [
+      { id: null, name: 'Default' },
+      { id: '#77172e', name: 'Merah' },
+      { id: '#692b17', name: 'Oranye' },
+      { id: '#7c4a03', name: 'Kuning' },
+      { id: '#264d3b', name: 'Hijau' },
+      { id: '#0c625d', name: 'Tosca' },
+      { id: '#256377', name: 'Biru muda' },
+      { id: '#284255', name: 'Biru' },
+      { id: '#472e5b', name: 'Ungu' },
+      { id: '#6c394f', name: 'Merah muda' },
+      { id: '#4b443a', name: 'Cokelat' },
+      { id: '#232427', name: 'Abu-abu' }
+    ];
+
+    const svgUri = (svg) => `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+
+    const PATTERNS = [
+      { id: null, name: 'Tanpa latar' },
+      { id: 'dots', name: 'Titik',
+        css: 'radial-gradient(rgba(255,255,255,.16) 1.6px, transparent 1.7px)', size: '14px 14px' },
+      { id: 'lines', name: 'Garis',
+        css: 'repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 2px, transparent 2px 12px)' },
+      { id: 'grid', name: 'Kotak',
+        css: 'linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px)', size: '18px 18px' },
+      { id: 'waves', name: 'Gelombang',
+        css: svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='60' height='20'><path d='M0 10 Q15 0 30 10 T60 10' fill='none' stroke='white' stroke-opacity='.17' stroke-width='2'/></svg>`),
+        size: '60px 20px' },
+      { id: 'stars', name: 'Bintang',
+        css: svgUri(`<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g fill='white'><circle cx='12' cy='14' r='1.4' fill-opacity='.5'/><circle cx='60' cy='30' r='1' fill-opacity='.4'/><circle cx='35' cy='70' r='1.8' fill-opacity='.45'/><circle cx='78' cy='78' r='1' fill-opacity='.4'/><path d='M64 56 l1.6 3.8 3.8 1.6 -3.8 1.6 -1.6 3.8 -1.6 -3.8 -3.8 -1.6 3.8 -1.6z' fill-opacity='.4'/><path d='M22 38 l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2z' fill-opacity='.35'/></g></svg>`),
+        size: '90px 90px' },
+      { id: 'mountains', name: 'Pegunungan',
+        css: svgUri(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 120' preserveAspectRatio='none'><path d='M0 120 L0 80 L50 40 L90 75 L140 25 L200 85 L250 50 L300 90 L300 120Z' fill='white' fill-opacity='.10'/><path d='M0 120 L0 100 L60 70 L120 100 L180 60 L240 100 L300 75 L300 120Z' fill='white' fill-opacity='.13'/></svg>`),
+        size: '100% 45%', pos: 'bottom', repeat: 'no-repeat' },
+      { id: 'circles', name: 'Lingkaran',
+        css: 'radial-gradient(circle at 88% 14%, rgba(255,255,255,.15) 0 42px, transparent 43px), radial-gradient(circle at 8% 92%, rgba(255,255,255,.10) 0 60px, transparent 61px)',
+        repeat: 'no-repeat' },
+      { id: 'aurora', name: 'Cahaya',
+        css: 'radial-gradient(120% 80% at 100% 0%, rgba(255,255,255,.20), transparent 60%), radial-gradient(90% 70% at 0% 100%, rgba(255,255,255,.12), transparent 60%)',
+        repeat: 'no-repeat' }
+    ];
+
+    let composerBg = { color: null, pattern: null };
+    let paletteEl = null, paletteTarget = null, paletteAnchor = null;
+
+    function paintPattern(el, pat){
+      el.style.backgroundImage = pat && pat.css ? pat.css : 'none';
+      el.style.backgroundSize = (pat && pat.size) || '';
+      el.style.backgroundPosition = (pat && pat.pos) || '';
+      el.style.backgroundRepeat = (pat && pat.repeat) || '';
+    }
+
+    function applyBg(el, color, pattern){
+      const pat = PATTERNS.find((x) => x.id === (pattern || null));
+      if (!color && !(pat && pat.css)) {
+        el.classList.remove('has-bg');
+        ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat']
+          .forEach((k) => { el.style[k] = ''; });
+        return;
+      }
+      el.classList.add('has-bg');
+      el.style.backgroundColor = color || 'var(--card-bg)';
+      paintPattern(el, pat);
+    }
+
+    function isMissingColumn(err){
+      const msg = (err && err.message) || '';
+      return !!err && (err.code === '42703' || err.code === 'PGRST204' || /bg_color|bg_pattern/.test(msg));
+    }
+    function flagMissingColumns(){
+      needColumns = true;
+      showSetup();
+      render();
+      showToast('Kolom latar belakang belum ada — jalankan SQL setup di kotak yang muncul');
+      setupBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function currentBg(){
+      if (!paletteTarget) return {};
+      if (paletteTarget.type === 'composer') return { color: composerBg.color, pattern: composerBg.pattern };
+      const n = notes.get(paletteTarget.id) || {};
+      return { color: n.bg_color || null, pattern: n.bg_pattern || null };
+    }
+
+    function refreshPalette(){
+      if (!paletteEl) return;
+      const cur = currentBg();
+      paletteEl.querySelectorAll('[data-color]').forEach((el) =>
+        el.classList.toggle('sel', (el.dataset.color || null) === (cur.color || null)));
+      paletteEl.querySelectorAll('[data-pattern]').forEach((el) =>
+        el.classList.toggle('sel', (el.dataset.pattern || null) === (cur.pattern || null)));
+    }
+
+    function closePalette(){
+      if (paletteEl) paletteEl.remove();
+      paletteEl = null; paletteTarget = null; paletteAnchor = null;
+    }
+
+    function openPalette(anchor, target){
+      const same = paletteEl && paletteTarget && paletteTarget.type === target.type && paletteTarget.id === target.id;
+      closePalette();
+      if (same) return; // klik tombol yang sama = tutup
+
+      paletteTarget = target;
+      paletteAnchor = anchor;
+
+      const pop = document.createElement('div');
+      pop.className = 'bg-popover';
+      const mk = (cls, title) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = cls; b.title = title;
+        const chk = document.createElement('span');
+        chk.className = 'chk'; chk.textContent = '✓';
+        b.appendChild(chk);
+        return b;
+      };
+
+      const colorRow = document.createElement('div');
+      colorRow.className = 'row';
+      COLORS.forEach((c) => {
+        const b = mk('bg-swatch', c.name);
+        b.dataset.color = c.id || '';
+        if (c.id) b.style.backgroundColor = c.id; else b.insertAdjacentHTML('afterbegin', ICONS.noColor);
+        colorRow.appendChild(b);
+      });
+
+      const patRow = document.createElement('div');
+      patRow.className = 'row';
+      PATTERNS.forEach((x) => {
+        const b = mk('bg-pattern', x.name);
+        b.dataset.pattern = x.id || '';
+        if (x.css) paintPattern(b, x); else b.insertAdjacentHTML('afterbegin', ICONS.noColor);
+        patRow.appendChild(b);
+      });
+
+      pop.appendChild(colorRow);
+      pop.appendChild(patRow);
+      pop.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-color]');
+        const p = e.target.closest('[data-pattern]');
+        if (c) pickBg('color', c.dataset.color || null);
+        else if (p) pickBg('pattern', p.dataset.pattern || null);
+      });
+
+      pop.style.visibility = 'hidden';
+      document.body.appendChild(pop);
+      paletteEl = pop;
+
+      const r = anchor.getBoundingClientRect();
+      const pw = pop.offsetWidth, ph = pop.offsetHeight;
+      const left = Math.min(Math.max(8, r.left - 8), window.innerWidth - pw - 8);
+      let top = r.bottom + 8;
+      if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+      pop.style.visibility = 'visible';
+      refreshPalette();
+    }
+
+    function pickBg(kind, value){
+      if (!paletteTarget) return;
+      if (paletteTarget.type === 'composer') {
+        composerBg[kind] = value;
+        applyBg(composer, composerBg.color, composerBg.pattern);
+      } else {
+        setNoteBg(paletteTarget.id, kind === 'color' ? { bg_color: value } : { bg_pattern: value });
+      }
+      refreshPalette();
+    }
+
+    async function setNoteBg(id, patch){
+      const note = notes.get(id);
+      if (!note) return;
+      notes.set(id, { ...note, ...patch });
+      const card = document.querySelector(`.note-card[data-id="${id}"]`);
+      const apply = (n) => { if (card) applyBg(card, n.bg_color, n.bg_pattern); };
+      apply(notes.get(id));
+
+      const { error } = await supabase.from(TABLE).update(patch).eq('id', id);
+      if (error) {
+        console.error(error);
+        notes.set(id, note);
+        apply(note);
+        refreshPalette();
+        if (isMissingColumn(error)) flagMissingColumns();
+        else showToast('Gagal mengubah latar: ' + error.message);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!paletteEl) return;
+      if (paletteEl.contains(e.target)) return;
+      if (e.target.closest('[data-action="palette"], #composerPalBtn')) return;
+      closePalette();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePalette(); });
+    window.addEventListener('resize', closePalette);
+    window.addEventListener('scroll', closePalette, true);
 
     // ---------- Aksi catatan ----------
     async function togglePin(note){
@@ -1361,6 +1617,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const card = document.createElement('div');
       card.className = 'note-card';
       card.dataset.id = note.id;
+      applyBg(card, note.bg_color, note.bg_pattern);
 
       if (editingId === note.id && editDraft) {
         card.classList.add('editing');
@@ -1404,6 +1661,7 @@ create policy "keep images delete" on storage.objects for delete to anon
           ${titleHtml}
           ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div>` : ''}
           <div class="note-toolbar">
+            <button class="icon-btn" data-action="palette" title="Opsi latar belakang">${ICONS.palette}</button>
             <button class="icon-btn ${note.pinned ? 'pinned' : ''}" data-action="pin" title="Sematkan">${ICONS.pin}</button>
             <button class="icon-btn" data-action="edit" title="Edit">${ICONS.edit}</button>
             <button class="icon-btn danger" data-action="delete" title="Hapus">${ICONS.trash}</button>
@@ -1434,6 +1692,8 @@ create policy "keep images delete" on storage.objects for delete to anon
           copyToClipboard(note.title || '');
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
+        } else if (action === 'palette') {
+          openPalette(target, { type: 'note', id: note.id });
         } else if (action === 'pin') {
           togglePin(note);
         } else if (action === 'edit') {
