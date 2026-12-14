@@ -169,8 +169,13 @@
     font-weight:800;
     line-height:1.35;
     letter-spacing:.2px;
-    color:#fff;
-    margin-bottom:6px;
+    background:linear-gradient(90deg, #4ade80 0%, #22d3ee 32%, #60a5fa 55%, #fb923c 85%, #fbbf24 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    color:transparent;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+    margin-bottom:10px;
     cursor:pointer;
     word-break:break-word;
   }
@@ -329,8 +334,9 @@
     display:grid;
     grid-template-columns:1fr;
     gap:3px;
-    margin:-16px -14px 12px;
+    margin:0 -14px 12px;
   }
+  .note-card > .note-images:first-child{ margin-top:-16px; }
   .note-images.multi{ grid-template-columns:1fr 1fr; }
   .note-images.multi.odd .note-img:first-child{ grid-column:1 / -1; }
   .note-img{ position:relative; overflow:hidden; background:#1c2340; }
@@ -1657,8 +1663,8 @@ create policy "keep images delete" on storage.objects for delete to anon
           ? `<div class="note-title" data-action="copy-title">${escapeHtml(note.title)}</div>`
           : '';
         card.innerHTML = `
-          ${imagesHtml}
           ${titleHtml}
+          ${imagesHtml}
           ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div>` : ''}
           <div class="note-toolbar">
             <button class="icon-btn" data-action="palette" title="Opsi latar belakang">${ICONS.palette}</button>
