@@ -476,6 +476,66 @@
   }
 
   /* ---- Supabase additions ---- */
+  .note-text{
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:8;
+    line-clamp:8;
+    overflow:hidden;
+  }
+  .note-card.has-images .note-text{ -webkit-line-clamp:4; line-clamp:4; }
+  .note-more{
+    display:none;
+    font-size:12px; font-weight:700;
+    color:var(--c5);
+    cursor:pointer;
+    margin-top:6px;
+  }
+  .note-card.clamped .note-more{ display:block; }
+  .note-more:hover{ text-decoration:underline; }
+
+  .note-modal{
+    position:fixed; inset:0;
+    background:rgba(5,6,12,0.78);
+    backdrop-filter:blur(4px);
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:1100;
+    padding:20px;
+  }
+  .note-modal.show{ display:flex; }
+  .nm-wrap{ position:relative; width:min(720px, 100%); max-height:92vh; display:flex; }
+  .nm-panel{
+    width:100%;
+    max-height:92vh;
+    overflow-y:auto;
+    background:linear-gradient(160deg, var(--card-bg) 0%, #10142a 100%);
+    border:1px solid var(--border-hover);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 24px 70px rgba(0,0,0,0.6);
+  }
+  .nm-panel .note-title{ font-size:22px; padding-right:40px; cursor:default; }
+  .nm-images{ display:flex; flex-direction:column; gap:8px; margin:0 -18px 14px; }
+  .nm-panel > .nm-images:first-child{ margin-top:-18px; }
+  .nm-images img{ width:100%; height:auto; display:block; cursor:copy; min-height:60px; background:#1c2340; }
+  .nm-images img.copied-flash, .nm-text.copied-flash{ filter:brightness(1.25); }
+  .nm-text{
+    white-space:pre-wrap; word-break:break-word;
+    font-size:15px; line-height:1.65;
+    color:var(--text-primary);
+    cursor:copy;
+  }
+  .nm-actions{ display:flex; justify-content:flex-end; margin-top:16px; }
+  .nm-close{
+    position:absolute; top:10px; right:10px; z-index:3;
+    width:32px; height:32px; border-radius:50%; border:none;
+    background:rgba(10,13,26,0.72); color:#fff;
+    font-size:14px; cursor:pointer;
+    backdrop-filter:blur(6px);
+    transition:transform .15s var(--ease), background .15s var(--ease);
+  }
+  .nm-close:hover{ transform:scale(1.1); background:rgba(10,13,26,0.9); }
   .note-card.has-bg::before{ display:none; }
   .note-card.has-bg:hover{ filter:brightness(1.1); }
   @media (hover:none){ .note-toolbar{ opacity:1; } }
@@ -566,6 +626,12 @@
   </div>
 
   <div class="note-toast" id="toast">Disalin ke clipboard</div>
+  <div class="note-modal" id="noteModal">
+    <div class="nm-wrap">
+      <button class="nm-close" id="nmClose" type="button" title="Tutup">✕</button>
+      <div class="nm-panel" id="nmPanel"></div>
+    </div>
+  </div>
   <div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt=""></div>
 
   <!-- Supabase -->
@@ -1500,6 +1566,66 @@ create policy "keep images delete" on storage.objects for delete to anon
     window.addEventListener('resize', closePalette);
     window.addEventListener('scroll', closePalette, true);
 
+    // ---------- Teks terpotong & tampilan perbesar ----------
+    function markClamped(){
+      document.querySelectorAll('.note-card').forEach((card) => {
+        const t = card.querySelector('.note-text');
+        card.classList.toggle('clamped', !!t && t.scrollHeight > t.clientHeight + 2);
+      });
+    }
+    window.addEventListener('resize', () => {
+      clearTimeout(markClamped._t);
+      markClamped._t = setTimeout(markClamped, 150);
+    });
+
+    const noteModal = $('noteModal');
+    const nmPanel = $('nmPanel');
+
+    function closeNote(){
+      noteModal.classList.remove('show');
+      nmPanel.innerHTML = '';
+      document.body.style.overflow = '';
+    }
+
+    function flashEl(el){
+      el.classList.add('copied-flash');
+      setTimeout(() => el.classList.remove('copied-flash'), 300);
+    }
+
+    function openNote(id){
+      const note = notes.get(id);
+      if (!note) return;
+      const imgs = note.images || [];
+
+      nmPanel.innerHTML = `
+        ${note.title ? `<div class="note-title">${escapeHtml(note.title)}</div>` : ''}
+        ${imgs.length ? `<div class="nm-images">${imgs.map((u) => `<img alt="" data-full="${escapeHtml(u)}">`).join('')}</div>` : ''}
+        ${note.text ? `<div class="nm-text">${escapeHtml(note.text)}</div>` : ''}
+        <div class="nm-actions"><button class="btn btn-save" id="nmCopy" type="button">Salin</button></div>
+      `;
+      applyBg(nmPanel, note.bg_color, note.bg_pattern);
+
+      nmPanel.querySelectorAll('.nm-images img').forEach((im) => {
+        showWithFallback(im, [im.dataset.full]); // gambar penuh, tajam
+        im.addEventListener('click', () => {
+          if (im.dataset.broken) { showWithFallback(im, [im.dataset.full]); return; }
+          copyNoteContent(note, im.dataset.full);
+          flashEl(im);
+        });
+      });
+      const nt = nmPanel.querySelector('.nm-text');
+      if (nt) nt.addEventListener('click', () => { copyNoteContent(note, imgs[0]); flashEl(nt); });
+      $('nmCopy').addEventListener('click', () => copyNoteContent(note, imgs[0]));
+
+      nmPanel.scrollTop = 0;
+      noteModal.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+
+    $('nmClose').addEventListener('click', closeNote);
+    noteModal.addEventListener('click', (e) => { if (e.target === noteModal) closeNote(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNote(); });
+
     // ---------- Aksi catatan ----------
     async function togglePin(note){
       const patch = { pinned: !note.pinned, updated_at: nowIso() };
@@ -1609,6 +1735,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       othersSection.style.display = others.length ? 'block' : 'none';
       othersTitle.style.display = pinned.length ? 'block' : 'none';
       others.forEach((n) => othersGrid.appendChild(buildCard(n)));
+      markClamped();
 
       const empty = entries.length === 0 && !setupNeeded;
       emptyState.style.display = empty ? 'block' : 'none';
@@ -1624,6 +1751,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       card.className = 'note-card';
       card.dataset.id = note.id;
       applyBg(card, note.bg_color, note.bg_pattern);
+      if ((note.images || []).length) card.classList.add('has-images');
 
       if (editingId === note.id && editDraft) {
         card.classList.add('editing');
@@ -1665,8 +1793,9 @@ create policy "keep images delete" on storage.objects for delete to anon
         card.innerHTML = `
           ${titleHtml}
           ${imagesHtml}
-          ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div>` : ''}
+          ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div><div class="note-more" data-action="open-note">Selengkapnya…</div>` : ''}
           <div class="note-toolbar">
+            <button class="icon-btn" data-action="open-note" title="Perbesar">${ICONS.zoom}</button>
             <button class="icon-btn" data-action="palette" title="Opsi latar belakang">${ICONS.palette}</button>
             <button class="icon-btn ${note.pinned ? 'pinned' : ''}" data-action="pin" title="Sematkan">${ICONS.pin}</button>
             <button class="icon-btn" data-action="edit" title="Edit">${ICONS.edit}</button>
@@ -1691,8 +1820,8 @@ create policy "keep images delete" on storage.objects for delete to anon
           copyNoteContent(note, target.dataset.full);
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
-        } else if (action === 'zoom-image') {
-          openLightbox(target.dataset.full);
+        } else if (action === 'zoom-image' || action === 'open-note') {
+          openNote(note.id);
         } else if (action === 'copy-title') {
           if (!(note.title || '').length) return;
           copyToClipboard(note.title || '');
