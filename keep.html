@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Keep</title>
+<link rel="preconnect" href="https://vrwxecwmdnbeeqmczxur.supabase.co" crossorigin>
+<link rel="preconnect" href="https://esm.sh" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <style>
   :root{
     --bg: #0a0d1a;
@@ -30,22 +33,25 @@
     padding:0;
     height:100%;
     min-height:100vh;
+    color:var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  html{ background:#0a0d1a; }
+  body{ background:transparent; position:relative; }
+  /* Latar statis pada layer sendiri: tidak digambar ulang saat scroll / ada gambar dimuat */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
     background:
       radial-gradient(900px 520px at 8% -8%, rgba(255,110,196,0.20), transparent 58%),
       radial-gradient(800px 480px at 95% 0%, rgba(124,92,255,0.22), transparent 55%),
       radial-gradient(700px 460px at 50% 100%, rgba(51,214,192,0.14), transparent 60%),
       radial-gradient(600px 400px at 90% 90%, rgba(255,180,84,0.10), transparent 55%),
       linear-gradient(160deg, #100c24 0%, #0a0d1a 45%, #0a0818 100%);
-    background-attachment:fixed;
-    background-size:200% 200%;
-    animation:meshDrift 22s ease-in-out infinite;
-    color:var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  }
-  @keyframes meshDrift{
-    0%{ background-position:0% 0%; }
-    50%{ background-position:60% 40%; }
-    100%{ background-position:0% 0%; }
+    transform:translateZ(0);
   }
   ::selection{ background:var(--c2); color:#fff; }
   ::-webkit-scrollbar{ width:10px; height:10px; }
@@ -82,7 +88,6 @@
     -webkit-background-clip:text;
     background-clip:text;
     color:transparent;
-    animation:brandShine 6s linear infinite;
   }
   @keyframes brandShine{
     0%{ background-position:0% center; }
@@ -636,21 +641,28 @@
 
   <!-- Supabase -->
   <script type="module">
-    // Muat supabase-js dengan beberapa CDN cadangan
+    // Muat supabase-js dari beberapa CDN sekaligus (yang tercepat menang)
     async function loadSupabase(){
-      const urls = [
-        "https://esm.sh/@supabase/supabase-js@2",
-        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
-        "https://cdn.skypack.dev/@supabase/supabase-js@2"
+      let done = false;
+      const attempts = [
+        import("https://esm.sh/@supabase/supabase-js@2"),
+        import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"),
+        new Promise((r) => setTimeout(r, 5000)).then(() => {
+          if (done) throw new Error('lewati');
+          return import("https://cdn.skypack.dev/@supabase/supabase-js@2");
+        })
       ];
-      for (const u of urls) {
-        try { return await import(u); } catch (err) { console.warn('CDN gagal:', u, err); }
+      attempts.forEach((a) => a.catch(() => {}));
+      try {
+        const m = await Promise.any(attempts);
+        done = true;
+        return m;
+      } catch (err) {
+        document.getElementById('connText').textContent = 'Gagal memuat library Supabase (cek koneksi)';
+        document.getElementById('conn').className = 'keep-conn offline';
+        throw new Error('supabase-js tidak dapat dimuat');
       }
-      document.getElementById('connText').textContent = 'Gagal memuat library Supabase (cek koneksi)';
-      document.getElementById('conn').className = 'keep-conn offline';
-      throw new Error('supabase-js tidak dapat dimuat');
     }
-    const { createClient } = await loadSupabase();
 
     // ---------- Konfigurasi Supabase ----------
     const SUPABASE_URL = "https://vrwxecwmdnbeeqmczxur.supabase.co";
@@ -659,7 +671,11 @@
     const BUCKET = "screenshots";    // bucket Storage (public) yang sudah ada
     const FOLDER = "keep";           // gambar catatan disimpan di screenshots/keep/...
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    // Library dimuat di latar belakang; catatan tersimpan langsung tampil tanpa menunggu
+    let supabase = null;
+    const sbReady = loadSupabase().then((m) => (supabase = m.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)));
+    sbReady.catch(() => {});
+    const db = async () => { await sbReady; return supabase; };
 
     // SQL setup sekali jalan (ditampilkan otomatis bila tabel belum ada)
     const SETUP_SQL = `-- 1) Tabel catatan
@@ -872,6 +888,7 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     async function uploadImage(file){
       const prep = await prepareImage(file);
+      await sbReady;
       const d = new Date();
       const base = `${FOLDER}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${uid()}`;
       const path = `${base}.${prep.ext}`;
@@ -913,14 +930,14 @@ create policy "keep images delete" on storage.objects for delete to anon
     function thumbUrlOf(url){
       const p = pathFromUrl(url, true);
       if (!p) return null;
-      return supabase.storage.from(BUCKET).getPublicUrl(thumbPathOf(p)).data.publicUrl;
+      return url.split('?')[0].replace(/\.[a-z0-9]+$/i, '_m.webp');
     }
 
     function removeImages(urls){
       const paths = (urls || []).map((u) => pathFromUrl(u, true)).filter(Boolean);
       if (!paths.length) return;
       const all = paths.flatMap((p) => [p, thumbPathOf(p), legacyThumbPathOf(p)]);
-      supabase.storage.from(BUCKET).remove(all).then(({ error }) => {
+      sbReady.then(() => supabase.storage.from(BUCKET).remove(all)).then(({ error }) => {
         if (error) console.warn('Gagal menghapus gambar dari Storage:', error.message);
       });
     }
@@ -930,7 +947,19 @@ create policy "keep images delete" on storage.objects for delete to anon
     const CACHE_NAME = 'keep-images-v1';
     const resolvedSrc = new Map();   // kunci -> src yang terbukti berhasil
     const objUrls = new Map();       // url asli -> object URL
-    const deadUrls = new Set();      // thumbnail yang tidak ada (hindari 404 berulang)
+    const deadUrls = (function(){
+      const KEY = 'keep_dead_urls_v2', TTL = 24 * 3600 * 1000;
+      let map = {};
+      try { map = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      const now = Date.now();
+      Object.keys(map).forEach((k) => { if (now - map[k] > TTL) delete map[k]; });
+      let t = null;
+      const save = () => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(map)); } catch (e) {} }, 300); };
+      return {
+        has: (u) => Object.prototype.hasOwnProperty.call(map, u),
+        add: (u) => { map[u] = Date.now(); save(); }
+      };
+    })();      // thumbnail yang tidak ada (hindari 404 berulang)
     const remembered = new Set();
     const BROKEN_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1c2340"/>' +
@@ -938,32 +967,45 @@ create policy "keep images delete" on storage.objects for delete to anon
       '<text x="60" y="74" fill="#ffb454" font-family="sans-serif" font-size="11" text-anchor="middle">Ketuk: coba lagi</text></svg>'
     );
 
+    let _cacheP = null;
+    function openCache(){
+      if (!('caches' in window)) return Promise.resolve(null);
+      return _cacheP || (_cacheP = caches.open(CACHE_NAME).catch(() => null));
+    }
     async function cacheGet(url){
       try {
-        if (!('caches' in window)) return null;
-        const c = await caches.open(CACHE_NAME);
+        const c = await openCache();
+        if (!c) return null;
         const r = await c.match(url);
         return r ? await r.blob() : null;
       } catch (e) { return null; }
     }
     async function cachePut(url, blob){
       try {
-        if (!('caches' in window)) return;
-        const c = await caches.open(CACHE_NAME);
+        const c = await openCache();
+        if (!c) return;
         await c.put(url, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/webp' } }));
       } catch (e) {}
     }
+    // Simpan salinan lokal pelan-pelan satu per satu agar tidak membebani saat halaman dibuka
+    const rememberQueue = [];
+    let rememberBusy = false;
     function rememberImage(url){
       if (remembered.has(url) || url.startsWith('blob:')) return;
       remembered.add(url);
-      const run = async () => {
-        try {
-          if (await cacheGet(url)) return;
+      rememberQueue.push(url);
+      if (!rememberBusy) { rememberBusy = true; setTimeout(drainRemember, 3000); }
+    }
+    async function drainRemember(){
+      const url = rememberQueue.shift();
+      if (!url) { rememberBusy = false; return; }
+      try {
+        if (!(await cacheGet(url))) {
           const r = await fetch(url, { cache: 'force-cache' });
           if (r.ok) await cachePut(url, await r.blob());
-        } catch (e) {}
-      };
-      (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(run);
+        }
+      } catch (e) {}
+      setTimeout(drainRemember, 250);
     }
     function objUrlFor(url, blob){
       if (!objUrls.has(url)) objUrls.set(url, URL.createObjectURL(blob));
@@ -1033,7 +1075,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         const p = pathFromUrl(u, false);
         if (!p) continue;
         try {
-          const { data } = await supabase.storage.from(BUCKET).download(p);
+          const { data } = await (await db()).storage.from(BUCKET).download(p);
           if (data) {
             cachePut(u, data);
             if (await tryLoad(img, objUrlFor(u, data), 8000)) return ok(u, objUrls.get(u));
@@ -1054,7 +1096,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       } catch (e) { /* coba jalur Storage API */ }
       const p = pathFromUrl(url, false);
       if (p) {
-        const { data } = await supabase.storage.from(BUCKET).download(p);
+        const { data } = await (await db()).storage.from(BUCKET).download(p);
         if (data) return data;
       }
       throw new Error('Gagal mengambil gambar');
@@ -1097,8 +1139,17 @@ create policy "keep images delete" on storage.objects for delete to anon
       if (!full) return;
       showWithFallback(img, [thumbUrlOf(full), full]);
     }
+    const imgObserver = ('IntersectionObserver' in window)
+      ? new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) { imgObserver.unobserve(en.target); hydrateOne(en.target); }
+          });
+        }, { rootMargin: '600px 0px' })
+      : null;
     function hydrateImages(root){
-      root.querySelectorAll('img[data-full]').forEach(hydrateOne);
+      root.querySelectorAll('img[data-full]').forEach((img) => {
+        if (imgObserver) imgObserver.observe(img); else hydrateOne(img);
+      });
     }
 
     // ---------- Thumbnail & unggah ----------
@@ -1109,7 +1160,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         const el = document.createElement('div');
         el.className = 'thumb' + (img.uploading ? ' uploading' : '');
         if (!img.uploading) {
-          el.innerHTML = `<img alt="" loading="lazy" data-full="${escapeHtml(img.url)}"><div class="thumb-remove">✕</div>`;
+          el.innerHTML = `<img alt="" decoding="async" data-full="${escapeHtml(img.url)}"><div class="thumb-remove">✕</div>`;
           const im = el.querySelector('img');
           hydrateOne(im);
           im.addEventListener('click', (e) => {
@@ -1251,7 +1302,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const newRow = { title: title || null, text, images, pinned: false };
       if (composerBg.color) newRow.bg_color = composerBg.color;
       if (composerBg.pattern) newRow.bg_pattern = composerBg.pattern;
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from(TABLE)
         .insert(newRow)
         .select()
@@ -1326,15 +1377,42 @@ create policy "keep images delete" on storage.objects for delete to anon
       render();
     }
 
+    // Catatan terakhir disimpan di browser: saat refresh langsung tampil, lalu disegarkan dari Supabase
+    let firstPaintDone = false;
+    let cacheTimer = null;
+
+    function sigOf(rows){
+      return JSON.stringify([...rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+    }
+    function saveNotesCache(){
+      try { localStorage.setItem('keep_notes_cache_v1', JSON.stringify([...notes.values()])); } catch (e) {}
+    }
+    function scheduleCacheSave(){
+      clearTimeout(cacheTimer);
+      cacheTimer = setTimeout(saveNotesCache, 400);
+    }
+    function loadCachedNotes(){
+      try {
+        const raw = localStorage.getItem('keep_notes_cache_v1');
+        if (!raw) return false;
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr) || !arr.length) return false;
+        notes = new Map(arr.map((n) => [n.id, n]));
+        return true;
+      } catch (e) { return false; }
+    }
+
     async function loadNotes(){
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from(TABLE)
         .select('*')
         .order('updated_at', { ascending: false });
 
       if (error) { handleDbError(error); return; }
       hideSetup();
-      notes = new Map((data || []).map((n) => [n.id, n]));
+      const rows = data || [];
+      if (firstPaintDone && sigOf(rows) === sigOf([...notes.values()])) return; // tidak berubah: tanpa render ulang
+      notes = new Map(rows.map((n) => [n.id, n]));
       scheduleRender();
     }
 
@@ -1342,21 +1420,23 @@ create policy "keep images delete" on storage.objects for delete to anon
       if (editingId) { pendingRender = true; } else { render(); }
     }
 
-    // Sinkron realtime
-    supabase
-      .channel('keep-notes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, (payload) => {
-        if (payload.eventType === 'DELETE') {
-          notes.delete(payload.old.id);
-        } else if (payload.new && payload.new.id) {
-          notes.set(payload.new.id, payload.new);
-        }
-        scheduleRender();
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') setConn('online', 'Terhubung ke Supabase');
-        else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) setConn('offline', 'Sinkron langsung terputus');
-      });
+    // Sinkron realtime (mulai setelah library siap, tidak menghambat tampilan awal)
+    sbReady.then(() => {
+      supabase
+        .channel('keep-notes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, (payload) => {
+          if (payload.eventType === 'DELETE') {
+            notes.delete(payload.old.id);
+          } else if (payload.new && payload.new.id) {
+            notes.set(payload.new.id, payload.new);
+          }
+          scheduleRender();
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') setConn('online', 'Terhubung ke Supabase');
+          else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) setConn('offline', 'Sinkron langsung terputus');
+        });
+    }).catch(() => {});
 
     // Cadangan: muat ulang saat tab aktif lagi & berkala
     document.addEventListener('visibilitychange', () => {
@@ -1364,7 +1444,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     });
     setInterval(() => {
       if (document.visibilityState === 'visible' && !editingId) loadNotes();
-    }, 30000);
+    }, 60000);
 
     // ---------- Latar belakang catatan (warna + pola) ----------
     const COLORS = [
@@ -1545,7 +1625,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const apply = (n) => { if (card) applyBg(card, n.bg_color, n.bg_pattern); };
       apply(notes.get(id));
 
-      const { error } = await supabase.from(TABLE).update(patch).eq('id', id);
+      const { error } = await (await db()).from(TABLE).update(patch).eq('id', id);
       if (error) {
         console.error(error);
         notes.set(id, note);
@@ -1568,10 +1648,12 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     // ---------- Teks terpotong & tampilan perbesar ----------
     function markClamped(){
-      document.querySelectorAll('.note-card').forEach((card) => {
+      const cards = [...document.querySelectorAll('.note-card')];
+      const flags = cards.map((card) => {
         const t = card.querySelector('.note-text');
-        card.classList.toggle('clamped', !!t && t.scrollHeight > t.clientHeight + 2);
+        return !!t && t.scrollHeight > t.clientHeight + 2;
       });
+      cards.forEach((card, i) => card.classList.toggle('clamped', flags[i]));
     }
     window.addEventListener('resize', () => {
       clearTimeout(markClamped._t);
@@ -1631,7 +1713,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const patch = { pinned: !note.pinned, updated_at: nowIso() };
       notes.set(note.id, { ...note, ...patch });
       render();
-      const { error } = await supabase.from(TABLE).update(patch).eq('id', note.id);
+      const { error } = await (await db()).from(TABLE).update(patch).eq('id', note.id);
       if (error) {
         notes.set(note.id, note);
         render();
@@ -1675,7 +1757,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       if (!title && !text && images.length === 0) { showToast('Catatan kosong tidak disimpan'); return; }
 
       const patch = { title: title || null, text, images, updated_at: nowIso() };
-      const { data, error } = await supabase.from(TABLE).update(patch).eq('id', note.id).select().single();
+      const { data, error } = await (await db()).from(TABLE).update(patch).eq('id', note.id).select().single();
       if (error) {
         console.error(error);
         showToast('Gagal menyimpan: ' + error.message);
@@ -1688,7 +1770,7 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     async function deleteNote(note){
       if (!confirm('Hapus catatan ini?')) return;
-      const { error } = await supabase.from(TABLE).delete().eq('id', note.id);
+      const { error } = await (await db()).from(TABLE).delete().eq('id', note.id);
       if (error) {
         console.error(error);
         showToast('Gagal menghapus: ' + error.message);
@@ -1710,6 +1792,9 @@ create policy "keep images delete" on storage.objects for delete to anon
       const emptyState = $('emptyState');
 
       pendingRender = false;
+      firstPaintDone = true;
+      scheduleCacheSave();
+      if (imgObserver) imgObserver.disconnect();
       if (editingId && !notes.has(editingId)) { editingId = null; editDraft = null; }
 
       pinnedGrid.innerHTML = '';
@@ -1785,7 +1870,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       } else {
         const imgs = note.images || [];
         const imagesHtml = imgs.length
-          ? `<div class="note-images${imgs.length > 1 ? ' multi' : ''}${imgs.length > 1 && imgs.length % 2 === 1 ? ' odd' : ''}">${imgs.map((url) => `<div class="note-img"><img alt="" loading="lazy" data-action="copy-image" data-full="${escapeHtml(url)}"><button type="button" class="img-zoom" data-action="zoom-image" data-full="${escapeHtml(url)}" title="Perbesar">${ICONS.zoom}</button></div>`).join('')}</div>`
+          ? `<div class="note-images${imgs.length > 1 ? ' multi' : ''}${imgs.length > 1 && imgs.length % 2 === 1 ? ' odd' : ''}">${imgs.map((url) => `<div class="note-img"><img alt="" decoding="async" data-action="copy-image" data-full="${escapeHtml(url)}"><button type="button" class="img-zoom" data-action="zoom-image" data-full="${escapeHtml(url)}" title="Perbesar">${ICONS.zoom}</button></div>`).join('')}</div>`
           : '';
         const titleHtml = note.title
           ? `<div class="note-title" data-action="copy-title">${escapeHtml(note.title)}</div>`
@@ -1849,6 +1934,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     }
 
     // ---------- Mulai ----------
+    if (loadCachedNotes()) render(); // tampil instan dari cache
     setConn('connecting', 'Menghubungkan ke Supabase...');
     loadNotes().then(() => {
       if (!setupNeeded && $('conn').classList.contains('connecting')) setConn('online', 'Terhubung ke Supabase');
