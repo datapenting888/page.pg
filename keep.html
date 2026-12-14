@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Keep</title>
 <link rel="preconnect" href="https://vrwxecwmdnbeeqmczxur.supabase.co" crossorigin>
-<link rel="preconnect" href="https://esm.sh" crossorigin>
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" as="script">
 <style>
   :root{
     --bg: #0a0d1a;
@@ -481,6 +481,7 @@
   }
 
   /* ---- Supabase additions ---- */
+
   .note-text{
     display:-webkit-box;
     -webkit-box-orient:vertical;
@@ -595,8 +596,6 @@
 <body>
   <div class="keep-wrap">
     <div class="keep-topbar">
-      <div class="keep-brand">✨ Keep</div>
-      <div class="keep-conn connecting" id="conn"><span class="dot"></span><span id="connText">Menghubungkan...</span></div>
       <div class="keep-search-row">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" class="keep-search" id="searchInput" placeholder="Telusuri catatan...">
@@ -641,16 +640,30 @@
 
   <!-- Supabase -->
   <script type="module">
-    // Muat supabase-js dari beberapa CDN sekaligus (yang tercepat menang)
+    // Muat supabase-js: build UMD (satu file, tanpa rantai impor) lebih dulu; yang lain hanya cadangan bertahap
+    function loadUmd(url){
+      return new Promise((resolve, reject) => {
+        if (window.supabase && window.supabase.createClient) return resolve(window.supabase);
+        const sc = document.createElement('script');
+        sc.src = url;
+        sc.async = true;
+        sc.onload = () => (window.supabase && window.supabase.createClient)
+          ? resolve(window.supabase) : reject(new Error('global supabase tidak ada'));
+        sc.onerror = () => reject(new Error('gagal memuat ' + url));
+        document.head.appendChild(sc);
+      });
+    }
     async function loadSupabase(){
       let done = false;
+      const later = (ms, fn) => new Promise((r) => setTimeout(r, ms)).then(() => {
+        if (done) throw new Error('lewati');
+        return fn();
+      });
       const attempts = [
-        import("https://esm.sh/@supabase/supabase-js@2"),
-        import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"),
-        new Promise((r) => setTimeout(r, 5000)).then(() => {
-          if (done) throw new Error('lewati');
-          return import("https://cdn.skypack.dev/@supabase/supabase-js@2");
-        })
+        loadUmd("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"),
+        later(2500, () => loadUmd("https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js")),
+        later(4500, () => import("https://esm.sh/@supabase/supabase-js@2")),
+        later(7000, () => import("https://cdn.skypack.dev/@supabase/supabase-js@2"))
       ];
       attempts.forEach((a) => a.catch(() => {}));
       try {
@@ -658,8 +671,8 @@
         done = true;
         return m;
       } catch (err) {
-        document.getElementById('connText').textContent = 'Gagal memuat library Supabase (cek koneksi)';
-        document.getElementById('conn').className = 'keep-conn offline';
+        console.error(err);
+        showToast('Gagal memuat library Supabase (cek koneksi)');
         throw new Error('supabase-js tidak dapat dimuat');
       }
     }
@@ -778,8 +791,10 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     function setConn(state, text){
       const el = $('conn');
+      if (!el) return;
       el.className = 'keep-conn ' + state;
-      $('connText').textContent = text;
+      const t = $('connText');
+      if (t) t.textContent = text;
     }
 
     function copyToClipboard(text, msg){
@@ -1134,10 +1149,28 @@ create policy "keep images delete" on storage.objects for delete to anon
       else showToast('Gagal menyalin gambar');
     }
 
+    const imgDims = (function(){
+      const KEY = 'keep_img_dims_v1';
+      let m = {};
+      try { m = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      let t = null;
+      return {
+        get: (u) => m[u],
+        set: (u, v) => {
+          if (m[u] === v) return;
+          m[u] = v;
+          clearTimeout(t);
+          t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }, 500);
+        }
+      };
+    })();
+
     function hydrateOne(img){
       const full = img.dataset.full;
       if (!full) return;
-      showWithFallback(img, [thumbUrlOf(full), full]);
+      showWithFallback(img, [thumbUrlOf(full), full]).then((ok) => {
+        if (ok && img.naturalWidth && img.naturalHeight) imgDims.set(full, img.naturalWidth + '/' + img.naturalHeight);
+      });
     }
     const imgObserver = ('IntersectionObserver' in window)
       ? new IntersectionObserver((entries) => {
@@ -1148,6 +1181,8 @@ create policy "keep images delete" on storage.objects for delete to anon
       : null;
     function hydrateImages(root){
       root.querySelectorAll('img[data-full]').forEach((img) => {
+        const d = imgDims.get(img.dataset.full);
+        if (d && !img.closest('.multi')) img.style.aspectRatio = d; // tempat sudah dipesan: tidak ada loncatan layout
         if (imgObserver) imgObserver.observe(img); else hydrateOne(img);
       });
     }
@@ -1937,7 +1972,6 @@ create policy "keep images delete" on storage.objects for delete to anon
     if (loadCachedNotes()) render(); // tampil instan dari cache
     setConn('connecting', 'Menghubungkan ke Supabase...');
     loadNotes().then(() => {
-      if (!setupNeeded && $('conn').classList.contains('connecting')) setConn('online', 'Terhubung ke Supabase');
     });
   </script>
 </body>
