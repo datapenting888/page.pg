@@ -4,16 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cara Betting Togel PNG</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" as="script">
 <!--
-  Halaman "CARA BETTING TOGEL PNG" — file TERPISAH yang ditampilkan lewat iframe di dalam
-  dashboard (index.html, menu "CARA BETTING TOGEL PNG"; pola sama seperti Cek Nawala /
-  Generate Password / Keep). Untuk mengubah daftar panduan, gambar, atau tampilan,
-  cukup edit file ini — TIDAK perlu mengubah index.html.
-
-  Letak yang sering diedit:
-    - CBT_ITEMS    : daftar judul panduan di dropdown (urutan tampil)
-    - CBT_CONTENT  : isi tiap panduan (gambar + keterangan), kuncinya = judul di CBT_ITEMS
-    - bagian CSS   : kelas ".cbt-..." untuk warna / ukuran
+  Halaman "CARA BETTING TOGEL PNG" - file TERPISAH yang ditampilkan lewat iframe di dalam
+  dashboard (index.html). SELURUH DATA (daftar panduan, keterangan, gambar) disimpan di Supabase:
+    - tabel   : cara_betting
+    - gambar  : bucket "screenshots", folder keep/cara-betting/
+  Tidak memakai imgur / Firebase. Klik tombol "Mode Edit" di bagian bawah halaman untuk menambah,
+  mengubah, atau menghapus panduan, serta mengunggah / menempel (Ctrl+V) gambar langsung ke Supabase.
 -->
 <style>
   /* variabel warna yang sama dengan dashboard */
@@ -213,6 +212,83 @@
     margin:10px 0 16px;
   }
   .cbt-copybtn:hover{ background-color:#4d2680; }
+
+  /* ---- Supabase: area edit, placeholder, toast ---- */
+  .cbt-noimg{
+    border:1px dashed rgba(255,255,255,0.25);
+    border-radius:10px;
+    padding:26px 14px;
+    text-align:center;
+    color:rgba(255,255,255,0.6);
+    margin-bottom:18px;
+    font-size:14px;
+  }
+  .cbt-noimg button{ margin-left:6px; }
+  .cbt-tools{ display:flex; gap:8px; justify-content:flex-end; margin:10px 16px 0; }
+  .cbt-tbtn{
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--border-soft);
+    color:#cfcfe0;
+    border-radius:8px;
+    padding:6px 12px;
+    font-size:12px;
+    cursor:pointer;
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .cbt-tbtn:hover{ background:rgba(255,255,255,0.12); }
+  .cbt-edit{
+    margin-top:14px; padding:14px;
+    border:1px dashed rgba(122,140,255,0.45);
+    border-radius:10px;
+    background:rgba(122,140,255,0.06);
+  }
+  .cbt-in{
+    width:100%;
+    background:rgba(255,255,255,0.05);
+    border:1px solid rgba(122,140,255,0.35);
+    border-radius:6px;
+    padding:9px 10px;
+    color:#fff; font-size:14px;
+    font-family:Arial, Helvetica, sans-serif;
+    outline:none; margin-bottom:10px;
+    resize:vertical;
+  }
+  .cbt-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .cbt-btn{
+    background:#3a1b5e; color:#fff; border:none; border-radius:8px;
+    padding:9px 14px; font-size:13px; cursor:pointer;
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .cbt-btn:hover{ filter:brightness(1.15); }
+  .cbt-btn.ghost{ background:rgba(255,255,255,0.1); }
+  .cbt-btn.ok{ background:#1f7a52; }
+  .cbt-btn.danger{ background:#8a2a2a; }
+  .cbt-btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .cbt-hint{ font-size:12px; color:rgba(255,255,255,0.5); margin:-2px 0 10px; }
+  .cbt-setup{
+    display:none;
+    margin:16px 16px 0;
+    background:#0a0d1a;
+    border:1px solid #fbbf24;
+    border-radius:12px;
+    padding:14px;
+    color:#dcdce3;
+    font-size:13px;
+    line-height:1.6;
+  }
+  .cbt-setup-t{ color:#fbbf24; font-size:14px; margin-bottom:6px; }
+  .cbt-setup pre{
+    background:#050712; border:1px solid var(--border-soft); border-radius:8px;
+    padding:10px; overflow:auto; max-height:260px; font-size:11.5px; margin:10px 0; color:#d8d3ee;
+  }
+  .cbt-toast{
+    position:fixed; left:50%; bottom:20px; transform:translateX(-50%);
+    background:#1d2240; color:#fff; padding:9px 16px; border-radius:10px;
+    font-size:13px; opacity:0; pointer-events:none; transition:opacity .25s ease; z-index:50;
+    max-width:90vw; text-align:center;
+  }
+  .cbt-toast.show{ opacity:1; }
+
 </style>
 </head>
 <body>
@@ -234,267 +310,578 @@
 
     <div class="cbt-content" id="cbtContent"></div>
   </div>
+  <div class="cbt-setup" id="cbtSetup"></div>
+  <div class="cbt-tools">
+    <button type="button" class="cbt-tbtn" id="cbtAdd" style="display:none;">&#65291; Panduan baru</button>
+    <button type="button" class="cbt-tbtn" id="cbtEditToggle">&#9998;&#65039; Mode Edit</button>
+  </div>
+  <input type="file" id="cbtFile" accept="image/*" hidden>
 </div>
+<div class="cbt-toast" id="cbtToast"></div>
 
 <script>
 (function(){
-  var CBT_ITEMS = [
-    "Cara Bet 4D 3D 2D",
-    "Cara Bet Bb",
-    "Cara Bet Bbfs (Bb Campuran)",
-    "Cara Bet Angka Tarung",
-    "Cara Bet Fast 4D",
-    "Cara Bet 4D, 3D, 2D Easy",
-    "Cara Bet 3D",
-    "Cara Bet 2D Belakang",
-    "Cara Bet 2D Depan",
-    "Cara Bet 2D Tengah",
-    "Cara Bet Colok Bebas",
-    "Cara Bet Colok Bebas 2D",
-    "Cara Bet Colok Naga",
-    "Cara Bermain Colok Jitu",
-    "Cara Bermain Tengah Tepi",
-    "Cara Bermain Togel Menu Bet [Dasar]",
-    "Cara Bermain Dan Bet Togel 50-50",
-    "Cara Betting Shio",
-    "Cara Bermain Silang Homo",
-    "Cara Bermain Kembang Kempis",
-    "Cara Bermain Kombinasi"
-  ];
+  var SUPABASE_URL = "https://vrwxecwmdnbeeqmczxur.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_osgrRi2jf0yBaHK6T1fuDw_0cmc64o8";
+  var TABLE = "cara_betting";
+  var BUCKET = "screenshots";
+  var FOLDER = "keep/cara-betting";
+  var PUBLIC_MARK = "/storage/v1/object/public/" + BUCKET + "/";
+  var SEED = [["Cara Bet 4D 3D 2D", "Panduan lengkap melakukan betting untuk jenis permainan 4D, 3D, dan 2D standar."], ["Cara Bet Bb", "Sistem Betting dimana angka yang dibet tepat maupun Bolak Balik (BB) akan mendapatkan kemenangan."], ["Cara Bet Bbfs (Bb Campuran)", "Cara melakukan betting BBFS (Bolak Balik Full Set) atau BB Campuran untuk memperbesar peluang."], ["Cara Bet Angka Tarung", "Panduan cara memasang taruhan dengan metode angka tarung (artar)."], ["Cara Bet Fast 4D", "Cara cepat dan praktis melakukan betting khusus mode Fast 4D."], ["Cara Bet 4D, 3D, 2D Easy", "Metode termudah dan efisien dalam memasang taruhan 4D, 3D, serta 2D."], ["Cara Bet 3D", "Panduan khusus untuk melakukan pemasangan angka pada pasaran 3D."], ["Cara Bet 2D Belakang", "Panduan memasang taruhan 2D pada posisi bagian belakang angka result."], ["Cara Bet 2D Depan", "Panduan memasang taruhan 2D pada posisi bagian depan angka result."], ["Cara Bet 2D Tengah", "Panduan memasang taruhan 2D pada posisi bagian tengah angka result."], ["Cara Bet Colok Bebas", "Cara bermain colok bebas dengan menebak satu angka jitu pada posisi mana saja."], ["Cara Bet Colok Bebas 2D", "Cara bermain colok bebas dengan menebak dua angka jitu pada result keluaran."], ["Cara Bet Colok Naga", "Cara bermain colok naga dengan menebak tiga angka jitu pada posisi keluaran."], ["Cara Bermain Colok Jitu", "Panduan menebak satu angka tepat pada posisi tertentu (As, Kop, Kepala, Ekor)."], ["Cara Bermain Tengah Tepi", "Panduan taruhan menebak posisi angka tengah atau tepi dari 2D belakang."], ["Cara Bermain Togel Menu Bet [Dasar]", "Pengenalan dasar menu betting togel untuk pemula agar lebih mudah dipahami."], ["Cara Bermain Dan Bet Togel 50-50", "Cara pasang taruhan 50-50 menebak Ganjil/Genap atau Besar/Kecil."], ["Cara Betting Shio", "Panduan melakukan taruhan berdasarkan 12 lambang Shio dalam penanggalan Tionghoa."], ["Cara Bermain Silang Homo", "Panduan taruhan menebak posisi silang (kombinasi besar/kecil) atau homo."], ["Cara Bermain Kembang Kempis", "Panduan menebak pola angka yang semakin membesar (kembang) atau mengecil (kempis)."], ["Cara Bermain Kombinasi", "Panduan taruhan kombinasi dua jenis pasaran dalam satu formasi."]];
+  var CACHE_KEY = "cbt_cache_v1";
+  var EDIT_KEY = "cbt_edit_v1";
+  var IMG_CACHE = "cbt-images-v1";
 
-  var CBT_CONTENT = {
-    "Cara Bet 4D 3D 2D":
-      '<img src="https://i.imgur.com/sAT9he1.png" alt="Cara Bet 4D 3D 2D">' +
-      '<p class="cbt-subheading">Panduan lengkap melakukan betting untuk jenis permainan 4D, 3D, dan 2D standar.</p>',
+  var client = null, clientP = null;
+  var items = [], selectedId = null, editMode = false, token = 0, tableMissing = false, painted = false;
+  var els = {};
 
-    "Cara Bet Bb":
-      '<img src="https://i.imgur.com/4uosxH1.png" alt="Cara Bet Bb">' +
-      '<p class="cbt-subheading">Sistem Betting dimana angka yang dibet tepat maupun Bolak Balik (BB) akan mendapatkan kemenangan.</p>',
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(m){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]; }); }
+  function fmt(b){ return b >= 1048576 ? (b/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b/1024)) + " KB"; }
+  function uid(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  var toastT = null;
+  function toast(m){
+    var t = $("cbtToast");
+    t.textContent = m; t.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
 
-    "Cara Bet Bbfs (Bb Campuran)":
-      '<img src="https://i.imgur.com/fzw0OQl.png" alt="Cara Bet Bbfs (Bb Campuran)">' +
-      '<p class="cbt-subheading">Cara melakukan betting BBFS (Bolak Balik Full Set) atau BB Campuran untuk memperbesar peluang.</p>',
+  // ---------- Library Supabase (UMD satu file, cadangan unpkg) ----------
+  function loadLib(){
+    return new Promise(function(resolve, reject){
+      if (window.supabase && window.supabase.createClient) return resolve();
+      var urls = [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+        "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+      ];
+      var i = 0;
+      (function next(){
+        if (i >= urls.length) return reject(new Error("Library Supabase gagal dimuat"));
+        var sc = document.createElement("script");
+        sc.src = urls[i++];
+        sc.onload = function(){ (window.supabase && window.supabase.createClient) ? resolve() : next(); };
+        sc.onerror = next;
+        document.head.appendChild(sc);
+      })();
+    });
+  }
+  function getClient(){
+    if (client) return Promise.resolve(client);
+    if (!clientP) {
+      clientP = loadLib().then(function(){
+        client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        return client;
+      });
+      clientP.catch(function(){ clientP = null; });
+    }
+    return clientP;
+  }
 
-    "Cara Bet Angka Tarung":
-      '<img src="https://i.imgur.com/uctIKzf.png" alt="Cara Bet Angka Tarung">' +
-      '<p class="cbt-subheading">Panduan cara memasang taruhan dengan metode angka tarung (artar).</p>',
+  // ---------- Cache gambar lokal (tetap tampil walau jaringan / VPN berubah) ----------
+  var cacheP = null;
+  function openCache(){
+    if (!("caches" in window)) return Promise.resolve(null);
+    return cacheP || (cacheP = caches.open(IMG_CACHE).catch(function(){ return null; }));
+  }
+  function cacheGet(url){
+    return openCache().then(function(c){
+      return c ? c.match(url).then(function(r){ return r ? r.blob() : null; }) : null;
+    }).catch(function(){ return null; });
+  }
+  function cachePut(url, blob){
+    return openCache().then(function(c){
+      if (c) return c.put(url, new Response(blob, { headers: { "Content-Type": blob.type || "image/webp" } }));
+    }).catch(function(){});
+  }
+  function pathOf(url){
+    var i = (url || "").indexOf(PUBLIC_MARK);
+    if (i < 0) return null;
+    return decodeURIComponent(url.slice(i + PUBLIC_MARK.length).split("?")[0]);
+  }
 
-    "Cara Bet Fast 4D":
-      '<img src="https://i.imgur.com/Q50jW4e.png" alt="Cara Bet Fast 4D">' +
-      '<p class="cbt-subheading">Cara cepat dan praktis melakukan betting khusus mode Fast 4D.</p>',
+  function tryLoad(im, src, ms){
+    return new Promise(function(resolve){
+      var done = false;
+      var t = setTimeout(function(){ fin(false); }, ms || 12000);
+      function fin(ok){ if (done) return; done = true; clearTimeout(t); im.onload = im.onerror = null; resolve(ok); }
+      im.onload = function(){ fin(true); };
+      im.onerror = function(){ fin(false); };
+      im.src = src;
+    });
+  }
 
-    "Cara Bet 4D, 3D, 2D Easy":
-      '<img src="https://i.imgur.com/XHfBtfL.png" alt="Cara Bet 4D, 3D, 2D Easy">' +
-      '<p class="cbt-subheading">Metode termudah dan efisien dalam memasang taruhan 4D, 3D, serta 2D.</p>',
+  // Urutan: salinan lokal -> URL publik -> coba ulang -> unduh lewat Storage API
+  async function showImage(im, url, myToken){
+    var alive = function(){ return token === myToken; };
+    var b = await cacheGet(url);
+    if (!alive()) return false;
+    if (b && await tryLoad(im, URL.createObjectURL(b), 8000)) return true;
+    if (!alive()) return false;
+    if (await tryLoad(im, url, 12000)) {
+      setTimeout(function(){
+        fetch(url, { cache: "force-cache" }).then(function(r){ return r.ok ? r.blob() : null; })
+          .then(function(bl){ if (bl) cachePut(url, bl); }).catch(function(){});
+      }, 1000);
+      return true;
+    }
+    if (!alive()) return false;
+    if (await tryLoad(im, url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), 12000)) return true;
+    if (!alive()) return false;
+    try {
+      var c = await getClient();
+      var p = pathOf(url);
+      if (p) {
+        var r = await c.storage.from(BUCKET).download(p);
+        if (r.data) {
+          cachePut(url, r.data);
+          if (await tryLoad(im, URL.createObjectURL(r.data), 8000)) return true;
+        }
+      }
+    } catch (e) { console.warn(e); }
+    return false;
+  }
 
-    "Cara Bet 3D":
-      '<img src="https://i.imgur.com/uJFQarG.png" alt="Cara Bet 3D">' +
-      '<p class="cbt-subheading">Panduan khusus untuk melakukan pemasangan angka pada pasaran 3D.</p>',
+  async function getBlob(url){
+    var b = await cacheGet(url);
+    if (b) return b;
+    try {
+      var r = await fetch(url, { cache: "force-cache" });
+      if (r.ok) return await r.blob();
+    } catch (e) {}
+    var c = await getClient();
+    var d = await c.storage.from(BUCKET).download(pathOf(url));
+    if (d.data) return d.data;
+    throw new Error("Gagal mengambil gambar");
+  }
 
-    "Cara Bet 2D Belakang":
-      '<img src="https://i.imgur.com/7gyU5lO.png" alt="Cara Bet 2D Belakang">' +
-      '<p class="cbt-subheading">Panduan memasang taruhan 2D pada posisi bagian belakang angka result.</p>',
-
-    "Cara Bet 2D Depan":
-      '<img src="https://i.imgur.com/Wh9LLZH.png" alt="Cara Bet 2D Depan">' +
-      '<p class="cbt-subheading">Panduan memasang taruhan 2D pada posisi bagian depan angka result.</p>',
-
-    "Cara Bet 2D Tengah":
-      '<img src="https://i.imgur.com/3HjkZCu.png" alt="Cara Bet 2D Tengah">' +
-      '<p class="cbt-subheading">Panduan memasang taruhan 2D pada posisi bagian tengah angka result.</p>',
-
-    "Cara Bet Colok Bebas":
-      '<img src="https://i.imgur.com/a4NHaIk.png" alt="Cara Bet Colok Bebas">' +
-      '<p class="cbt-subheading">Cara bermain colok bebas dengan menebak satu angka jitu pada posisi mana saja.</p>',
-
-    "Cara Bet Colok Bebas 2D":
-      '<img src="https://i.imgur.com/qtxc3tv.png" alt="Cara Bet Colok Bebas 2D">' +
-      '<p class="cbt-subheading">Cara bermain colok bebas dengan menebak dua angka jitu pada result keluaran.</p>',
-
-    "Cara Bet Colok Naga":
-      '<img src="https://i.imgur.com/JNCWCqu.png" alt="Cara Bet Colok Naga">' +
-      '<p class="cbt-subheading">Cara bermain colok naga dengan menebak tiga angka jitu pada posisi keluaran.</p>',
-
-    "Cara Bermain Colok Jitu":
-      '<img src="https://i.imgur.com/n39qLYT.png" alt="Cara Bermain Colok Jitu">' +
-      '<p class="cbt-subheading">Panduan menebak satu angka tepat pada posisi tertentu (As, Kop, Kepala, Ekor).</p>',
-
-    "Cara Bermain Tengah Tepi":
-      '<img src="https://i.imgur.com/E54ZOyy.png" alt="Cara Bermain Tengah Tepi">' +
-      '<p class="cbt-subheading">Panduan taruhan menebak posisi angka tengah atau tepi dari 2D belakang.</p>',
-
-    "Cara Bermain Togel Menu Bet [Dasar]":
-      '<img src="https://i.imgur.com/gBLLJlh.png" alt="Cara Bermain Togel Menu Bet [Dasar]">' +
-      '<p class="cbt-subheading">Pengenalan dasar menu betting togel untuk pemula agar lebih mudah dipahami.</p>',
-
-    "Cara Bermain Dan Bet Togel 50-50":
-      '<img src="https://i.imgur.com/fT8OwHk.png" alt="Cara Bermain Dan Bet Togel 50-50">' +
-      '<p class="cbt-subheading">Cara pasang taruhan 50-50 menebak Ganjil/Genap atau Besar/Kecil.</p>',
-
-    "Cara Betting Shio":
-      '<img src="https://i.imgur.com/XUmmNBE.png" alt="Cara Betting Shio">' +
-      '<p class="cbt-subheading">Panduan melakukan taruhan berdasarkan 12 lambang Shio dalam penanggalan Tionghoa.</p>',
-
-    "Cara Bermain Silang Homo":
-      '<img src="https://i.imgur.com/jW3gHDi.png" alt="Cara Bermain Silang Homo">' +
-      '<p class="cbt-subheading">Panduan taruhan menebak posisi silang (kombinasi besar/kecil) atau homo.</p>',
-
-    "Cara Bermain Kembang Kempis":
-      '<img src="https://i.imgur.com/1ZG3LGW.png" alt="Cara Bermain Kembang Kempis">' +
-      '<p class="cbt-subheading">Panduan menebak pola angka yang semakin membesar (kembang) atau mengecil (kempis).</p>',
-
-    "Cara Bermain Kombinasi":
-      '<img src="https://i.imgur.com/p6wPJon.png" alt="Cara Bermain Kombinasi">' +
-      '<p class="cbt-subheading">Panduan taruhan kombinasi dua jenis pasaran dalam satu formasi.</p>'
-  };
-
-  var cbtState = { selected: null };
-
-  // Urutan pemuatan gambar (supaya tetap muncul dengan maupun tanpa VPN):
-  //   1) Supabase Storage (dipindahkan lewat migrasi-gambar-supabase.html)
-  //   2) coba ulang Supabase sekali
-  //   3) folder "gambar/" di situs ini
-  //   4) tautan imgur asli (cadangan terakhir)
-  // Nama file = nama di tautan imgur, contoh: https://i.imgur.com/sAT9he1.png -> sAT9he1.png
-  var CBT_SUPABASE = "https://vrwxecwmdnbeeqmczxur.supabase.co/storage/v1/object/public/screenshots/keep/cara-betting/";
-  var CBT_FOLDER = "gambar/";
+  async function toPng(blob){
+    if (blob.type === "image/png") return blob;
+    var bmp = await createImageBitmap(blob);
+    var cv = document.createElement("canvas");
+    cv.width = bmp.width; cv.height = bmp.height;
+    cv.getContext("2d").drawImage(bmp, 0, 0);
+    if (bmp.close) bmp.close();
+    return await new Promise(function(res, rej){
+      cv.toBlob(function(x){ x ? res(x) : rej(new Error("Gagal membuat PNG")); }, "image/png");
+    });
+  }
 
   // Menyalin HANYA gambar (screenshot panduan) ke clipboard, tanpa teks.
-  function cbtCopyImage(imgEl, btn){
-    var originalText = btn.textContent;
-    function showResult(ok){
+  function copyImage(g, btn){
+    var original = btn.textContent;
+    function result(ok){
       btn.textContent = ok ? "\u2705 GAMBAR TERSALIN" : "GAGAL, COBA LAGI";
       btn.style.backgroundColor = ok ? "#28a745" : "#c0392b";
-      setTimeout(function(){
-        btn.textContent = originalText;
-        btn.style.backgroundColor = "";
-      }, 1500);
+      setTimeout(function(){ btn.textContent = original; btn.style.backgroundColor = ""; }, 1500);
     }
-    if(!navigator.clipboard || !window.ClipboardItem){
+    if (!navigator.clipboard || !window.ClipboardItem) {
       alert("Browser ini tidak mendukung salin gambar ke clipboard.");
       return;
     }
-    fetch(imgEl.src)
-      .then(function(res){ return res.blob(); })
-      .then(function(blob){
-        return navigator.clipboard.write([
-          new ClipboardItem({ [blob.type]: blob })
-        ]);
-      })
-      .then(function(){ showResult(true); })
-      .catch(function(err){
-        console.warn("Gagal menyalin gambar:", err);
-        showResult(false);
-      });
+    var pngP = getBlob(g.image_url).then(toPng);
+    navigator.clipboard.write([ new ClipboardItem({ "image/png": pngP }) ])
+      .then(function(){ result(true); })
+      .catch(function(err){ console.warn("Gagal menyalin gambar:", err); result(false); });
   }
 
-  function cbtInit(){
-    var toggle = document.getElementById("cbtToggle");
-    var list = document.getElementById("cbtList");
-    var items = document.getElementById("cbtItems");
-    var search = document.getElementById("cbtSearch");
-    var label = document.getElementById("cbtLabel");
-    var content = document.getElementById("cbtContent");
-    if(!toggle || !list || !items || !label) return;
-    if(toggle.dataset.cbtInit === "1") return;
-    toggle.dataset.cbtInit = "1";
+  // ---------- Kompres gambar sebelum diunggah ----------
+  var WEBP_OK = document.createElement("canvas").toDataURL("image/webp").indexOf("data:image/webp") === 0;
+  function encode(bmp, side, q, mime){
+    var scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    var w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+    var cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    if (mime === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(bmp, 0, 0, w, h);
+    return new Promise(function(res){ cv.toBlob(res, mime, q); });
+  }
+  async function prepareImage(file){
+    var kind = file.type || "image/png";
+    var original = { blob: file, type: kind, ext: (kind.split("/")[1] || "png").replace("jpeg", "jpg").replace("svg+xml", "svg") };
+    if (/gif|svg/.test(kind)) return original;
+    var bmp;
+    try { bmp = await createImageBitmap(file); } catch (e) { return original; }
+    try {
+      var mime = WEBP_OK ? "image/webp" : "image/jpeg";
+      var side = 1600, q = 0.88;
+      var blob = await encode(bmp, side, q, mime);
+      while (blob && blob.size > 350 * 1024 && (q > 0.62 || side > 1100)) {
+        if (q > 0.62) q -= 0.07; else side = Math.round(side * 0.88);
+        blob = await encode(bmp, side, q, mime);
+      }
+      if (!blob || blob.type !== mime || blob.size >= file.size) return original;
+      return { blob: blob, type: mime, ext: mime === "image/webp" ? "webp" : "jpg" };
+    } finally { if (bmp.close) bmp.close(); }
+  }
 
-    function renderContent(){
-      if(!cbtState.selected){
-        content.innerHTML = "";
-        return;
-      }
-      if(CBT_CONTENT[cbtState.selected]){
-        content.innerHTML = CBT_CONTENT[cbtState.selected];
-      } else {
-        content.textContent = "Konten panduan \"" + cbtState.selected + "\" bisa diisi di sini.";
-        return;
-      }
-      Array.prototype.forEach.call(content.querySelectorAll("img"), function(im){
-        var orig = im.getAttribute("src") || "";
-        var m = orig.match(/^https?:\/\/i\.imgur\.com\/([A-Za-z0-9]+\.[A-Za-z0-9]+)/);
-        if(!m) return;
-        var chain = [CBT_SUPABASE + m[1], CBT_SUPABASE + m[1] + "?r=" + Date.now(), CBT_FOLDER + m[1], orig];
-        var step = 0;
-        im.onerror = function(){
-          step++;
-          if(step < chain.length){ im.src = chain[step]; } else { im.onerror = null; }
-        };
-        im.src = chain[0];
+  // ---------- Setup SQL ----------
+  function sq(s){ return "'" + String(s).replace(/'/g, "''") + "'"; }
+  function buildSql(){
+    var vals = SEED.map(function(r, i){ return "  (" + sq(r[0]) + ", " + sq(r[1]) + ", " + i + ")"; }).join(",\n");
+    return [
+      "-- 1) Tabel panduan",
+      "create table if not exists public.cara_betting (",
+      "  id uuid primary key default gen_random_uuid(),",
+      "  title text not null unique,",
+      "  description text not null default '',",
+      "  image_url text,",
+      "  sort_order int not null default 0,",
+      "  created_at timestamptz not null default now(),",
+      "  updated_at timestamptz not null default now()",
+      ");",
+      "",
+      "-- 2) Izin akses (RLS) untuk key publishable",
+      "alter table public.cara_betting enable row level security;",
+      'drop policy if exists "cb select" on public.cara_betting;',
+      'drop policy if exists "cb insert" on public.cara_betting;',
+      'drop policy if exists "cb update" on public.cara_betting;',
+      'drop policy if exists "cb delete" on public.cara_betting;',
+      'create policy "cb select" on public.cara_betting for select to anon using (true);',
+      'create policy "cb insert" on public.cara_betting for insert to anon with check (true);',
+      'create policy "cb update" on public.cara_betting for update to anon using (true) with check (true);',
+      'create policy "cb delete" on public.cara_betting for delete to anon using (true);',
+      "",
+      "-- 3) Izin Storage untuk folder keep/ pada bucket screenshots",
+      'drop policy if exists "keep images insert" on storage.objects;',
+      'drop policy if exists "keep images delete" on storage.objects;',
+      'create policy "keep images insert" on storage.objects for insert to anon',
+      "  with check (bucket_id = 'screenshots' and name like 'keep/%');",
+      'create policy "keep images delete" on storage.objects for delete to anon',
+      "  using (bucket_id = 'screenshots' and name like 'keep/%');",
+      "",
+      "-- 4) Data awal (judul + keterangan; gambar diunggah lewat Mode Edit)",
+      "insert into public.cara_betting (title, description, sort_order) values",
+      vals,
+      "on conflict (title) do nothing;"
+    ].join("\n");
+  }
+  function showSetup(){
+    var box = $("cbtSetup");
+    box.style.display = "block";
+    box.innerHTML = '<div class="cbt-setup-t">Setup Supabase diperlukan</div>' +
+      '<div>Jalankan SQL berikut sekali saja di Supabase &rarr; SQL Editor (aman dijalankan ulang), lalu muat ulang halaman ini.</div>' +
+      '<pre id="cbtSql"></pre><button type="button" class="cbt-btn" id="cbtSqlCopy">Salin SQL</button>';
+    $("cbtSql").textContent = buildSql();
+    $("cbtSqlCopy").onclick = function(){
+      var t = buildSql();
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function(){ toast("SQL disalin"); });
+      else { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("SQL disalin"); } catch (e) {} document.body.removeChild(ta); }
+    };
+  }
+  function hideSetup(){ $("cbtSetup").style.display = "none"; }
+
+  function isMissingTable(e){
+    var m = (e && e.message) || "";
+    return !!e && (e.code === "42P01" || e.code === "PGRST205" || (m.indexOf(TABLE) > -1 && /does not exist|schema cache/i.test(m)));
+  }
+  function isRls(e){ return /row-level security|policy|not authorized|unauthorized/i.test((e && e.message) || ""); }
+  function fail(e, prefix){
+    console.error(e);
+    if (isMissingTable(e)) { tableMissing = true; showSetup(); toast("Tabel belum dibuat - jalankan SQL setup"); return; }
+    if (isRls(e)) { showSetup(); toast("Izin database/Storage belum ada - jalankan SQL setup"); return; }
+    toast((prefix || "Gagal") + ": " + ((e && e.message) || "tidak diketahui"));
+  }
+
+  // ---------- Data ----------
+  function sortItems(){
+    items.sort(function(a, b){
+      return (a.sort_order - b.sort_order) || String(a.title).localeCompare(String(b.title));
+    });
+  }
+  function saveCache(){
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(items.filter(function(i){ return !i._seed; }))); } catch (e) {}
+  }
+  function loadCache(){
+    try {
+      var a = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (Array.isArray(a) && a.length) { items = a; return true; }
+    } catch (e) {}
+    return false;
+  }
+  function sig(rows){ return JSON.stringify(rows.map(function(r){ return [r.id, r.title, r.description, r.image_url, r.sort_order]; })); }
+  function current(){ return items.filter(function(i){ return i.id === selectedId; })[0] || null; }
+  function replaceItem(row){
+    var idx = -1;
+    items.forEach(function(it, i){ if (it.id === row.id) idx = i; });
+    if (idx >= 0) items[idx] = row; else items.push(row);
+    sortItems(); saveCache();
+  }
+
+  async function loadItems(){
+    var c;
+    try { c = await getClient(); }
+    catch (e) { toast("Gagal memuat library Supabase (cek koneksi)"); return; }
+    var r = await c.from(TABLE).select("*").order("sort_order", { ascending: true }).order("title", { ascending: true });
+    if (r.error) {
+      if (isMissingTable(r.error)) {
+        tableMissing = true;
+        if (!items.length) items = SEED.map(function(s, i){ return { id: "seed-" + i, title: s[0], description: s[1], image_url: null, sort_order: i, _seed: true }; });
+        showSetup();
+      } else { toast("Gagal memuat: " + r.error.message); }
+      renderAll();
+      return;
+    }
+    tableMissing = false;
+    hideSetup();
+    var rows = r.data || [];
+    if (painted && sig(rows) === sig(items)) return;   // tidak berubah: tanpa render ulang
+    items = rows;
+    saveCache();
+    renderAll();
+  }
+
+  // ---------- Tampilan ----------
+  function updateLabel(){
+    var g = current();
+    $("cbtLabel").textContent = g ? g.title : "-- Ketuk untuk memilih --";
+  }
+
+  function renderList(){
+    var box = $("cbtItems"), search = $("cbtSearch");
+    box.innerHTML = "";
+    var query = (search && search.value ? search.value : "").trim().toLowerCase();
+    var filtered = items.filter(function(g){ return g.title.toLowerCase().indexOf(query) !== -1; });
+    if (!filtered.length) {
+      var empty = document.createElement("div");
+      empty.className = "cbt-item empty";
+      empty.textContent = items.length ? "Tidak ditemukan" : "Belum ada panduan";
+      box.appendChild(empty);
+      return;
+    }
+    filtered.forEach(function(g){
+      var it = document.createElement("div");
+      it.className = "cbt-item" + (g.id === selectedId ? " active" : "");
+      it.textContent = g.title;
+      it.addEventListener("click", function(){
+        selectedId = g.id;
+        $("cbtList").classList.remove("show");
+        $("cbtToggle").classList.remove("open");
+        updateLabel(); renderList(); renderContent();
       });
-      var img = content.querySelector("img");
-      if(img){
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cbt-copybtn";
-        btn.textContent = "\uD83D\uDCCB SALIN GAMBAR";
-        btn.addEventListener("click", function(){ cbtCopyImage(img, btn); });
-        img.insertAdjacentElement("afterend", btn);
-      }
+      box.appendChild(it);
+    });
+  }
+
+  function noImg(msg, btnText, fn){
+    var d = document.createElement("div");
+    d.className = "cbt-noimg";
+    d.appendChild(document.createTextNode(msg));
+    if (btnText) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cbt-btn ghost"; b.textContent = btnText;
+      b.addEventListener("click", fn);
+      d.appendChild(b);
+    }
+    return d;
+  }
+
+  function renderContent(){
+    var content = $("cbtContent");
+    token++;
+    var myToken = token;
+    var g = current();
+    content.innerHTML = "";
+    if (!g) return;
+
+    var holder = document.createElement("div");
+    content.appendChild(holder);
+    if (g.image_url) {
+      var im = document.createElement("img");
+      im.alt = g.title; im.className = "cbt-shot";
+      im.style.minHeight = "160px"; im.style.background = "#12162b";
+      holder.appendChild(im);
+      showImage(im, g.image_url, myToken).then(function(ok){
+        if (token !== myToken) return;
+        if (ok) {
+          im.style.minHeight = ""; im.style.background = "";
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "cbt-copybtn";
+          btn.textContent = "\uD83D\uDCCB SALIN GAMBAR";
+          btn.addEventListener("click", function(){ copyImage(g, btn); });
+          im.insertAdjacentElement("afterend", btn);
+        } else {
+          holder.innerHTML = "";
+          holder.appendChild(noImg("Gambar gagal dimuat. Periksa koneksi lalu", "Coba lagi", renderContent));
+        }
+      });
+    } else {
+      holder.appendChild(noImg(editMode ? "Belum ada gambar. Gunakan tombol Unggah atau tekan Ctrl+V di bawah." : "Belum ada gambar untuk panduan ini."));
     }
 
-    function renderList(){
-      items.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = "cbt-subheading";
+    p.textContent = g.description || "";
+    content.appendChild(p);
 
-      var query = (search && search.value ? search.value : "").trim().toLowerCase();
-      var filtered = CBT_ITEMS.filter(function(name){
-        return name.toLowerCase().indexOf(query) !== -1;
-      });
+    if (editMode && !g._seed) content.appendChild(buildEdit(g));
+  }
 
-      if(filtered.length === 0){
-        var empty = document.createElement("div");
-        empty.className = "cbt-item empty";
-        empty.textContent = "Tidak ditemukan";
-        items.appendChild(empty);
-        return;
-      }
+  function renderAll(){
+    painted = true;
+    if (selectedId && !current()) selectedId = null;
+    updateLabel(); renderList(); renderContent();
+    $("cbtAdd").style.display = editMode ? "" : "none";
+    $("cbtEditToggle").innerHTML = editMode ? "&#10004; Selesai edit" : "&#9998;&#65039; Mode Edit";
+  }
 
-      filtered.forEach(function(name){
-        var item = document.createElement("div");
-        item.className = "cbt-item" + (cbtState.selected && name === cbtState.selected ? " active" : "");
-        item.textContent = name;
-        item.addEventListener("click", function(){
-          cbtState.selected = name;
-          label.textContent = name;
-          list.classList.remove("show");
-          toggle.classList.remove("open");
-          renderList();
-          renderContent();
-        });
-        items.appendChild(item);
-      });
-    }
+  // ---------- Edit ----------
+  function buildEdit(g){
+    var d = document.createElement("div");
+    d.className = "cbt-edit";
+    d.innerHTML =
+      '<input class="cbt-in" id="cbtTitleIn" placeholder="Judul panduan" value="' + esc(g.title) + '">' +
+      '<textarea class="cbt-in" id="cbtDescIn" rows="3" placeholder="Keterangan panduan">' + esc(g.description || "") + '</textarea>' +
+      '<div class="cbt-row">' +
+        '<button type="button" class="cbt-btn" id="cbtPick">\uD83D\uDCF7 Unggah / ganti gambar</button>' +
+        '<button type="button" class="cbt-btn ghost" id="cbtDelImg"' + (g.image_url ? "" : " disabled") + '>Hapus gambar</button>' +
+      '</div>' +
+      '<div class="cbt-hint">Tip: tekan Ctrl+V untuk menempel screenshot langsung. Gambar otomatis dikompres.</div>' +
+      '<div class="cbt-row">' +
+        '<button type="button" class="cbt-btn ok" id="cbtSaveTxt">Simpan judul &amp; keterangan</button>' +
+        '<button type="button" class="cbt-btn danger" id="cbtDelGuide">Hapus panduan</button>' +
+      '</div>';
+    d.querySelector("#cbtPick").onclick = function(){ $("cbtFile").onchange = function(){ var f = $("cbtFile").files[0]; $("cbtFile").value = ""; if (f) setImage(g, f); }; $("cbtFile").click(); };
+    d.querySelector("#cbtDelImg").onclick = function(){ deleteImage(g); };
+    d.querySelector("#cbtSaveTxt").onclick = function(){ saveText(g, d.querySelector("#cbtTitleIn").value, d.querySelector("#cbtDescIn").value); };
+    d.querySelector("#cbtDelGuide").onclick = function(){ deleteGuide(g); };
+    return d;
+  }
 
+  function removeStored(url){
+    var p = pathOf(url);
+    if (!p || p.indexOf(FOLDER + "/") !== 0) return;
+    getClient().then(function(c){ return c.storage.from(BUCKET).remove([p]); }).catch(function(){});
+  }
+
+  async function setImage(g, file){
+    try {
+      if (!/^image\//.test(file.type || "image/png")) { toast("Pilih file gambar"); return; }
+      toast("Mengompres gambar...");
+      var prep = await prepareImage(file);
+      var c = await getClient();
+      var path = FOLDER + "/" + uid() + "." + prep.ext;
+      toast("Mengunggah (" + fmt(prep.blob.size) + ")...");
+      var up = await c.storage.from(BUCKET).upload(path, prep.blob, { contentType: prep.type, cacheControl: "31536000", upsert: false });
+      if (up.error) throw up.error;
+      var url = c.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      var r = await c.from(TABLE).update({ image_url: url, updated_at: new Date().toISOString() }).eq("id", g.id).select().single();
+      if (r.error) { c.storage.from(BUCKET).remove([path]); throw r.error; }
+      removeStored(g.image_url);
+      replaceItem(r.data);
+      renderContent();
+      toast("Gambar tersimpan (" + fmt(prep.blob.size) + ")");
+    } catch (e) { fail(e, "Gagal unggah gambar"); }
+  }
+
+  async function deleteImage(g){
+    if (!g.image_url || !confirm("Hapus gambar panduan ini?")) return;
+    try {
+      var c = await getClient();
+      var r = await c.from(TABLE).update({ image_url: null, updated_at: new Date().toISOString() }).eq("id", g.id).select().single();
+      if (r.error) throw r.error;
+      removeStored(g.image_url);
+      replaceItem(r.data); renderContent(); toast("Gambar dihapus");
+    } catch (e) { fail(e, "Gagal menghapus gambar"); }
+  }
+
+  async function saveText(g, title, desc){
+    title = (title || "").trim();
+    if (!title) { toast("Judul tidak boleh kosong"); return; }
+    try {
+      var c = await getClient();
+      var r = await c.from(TABLE).update({ title: title, description: (desc || "").trim(), updated_at: new Date().toISOString() }).eq("id", g.id).select().single();
+      if (r.error) { if (r.error.code === "23505") { toast("Judul sudah dipakai panduan lain"); return; } throw r.error; }
+      replaceItem(r.data); updateLabel(); renderList(); renderContent(); toast("Tersimpan");
+    } catch (e) { fail(e, "Gagal menyimpan"); }
+  }
+
+  async function deleteGuide(g){
+    if (!confirm('Hapus panduan "' + g.title + '"?')) return;
+    try {
+      var c = await getClient();
+      var r = await c.from(TABLE).delete().eq("id", g.id);
+      if (r.error) throw r.error;
+      removeStored(g.image_url);
+      items = items.filter(function(i){ return i.id !== g.id; });
+      saveCache(); selectedId = null; renderAll(); toast("Panduan dihapus");
+    } catch (e) { fail(e, "Gagal menghapus"); }
+  }
+
+  async function addGuide(){
+    var t = prompt("Judul panduan baru:");
+    t = (t || "").trim();
+    if (!t) return;
+    try {
+      var c = await getClient();
+      var max = items.reduce(function(m, i){ return Math.max(m, i.sort_order || 0); }, -1);
+      var r = await c.from(TABLE).insert({ title: t, description: "", sort_order: max + 1 }).select().single();
+      if (r.error) { if (r.error.code === "23505") { toast("Judul sudah ada"); return; } throw r.error; }
+      replaceItem(r.data); selectedId = r.data.id; renderAll(); toast("Panduan ditambahkan");
+    } catch (e) { fail(e, "Gagal menambah"); }
+  }
+
+  // ---------- Pemasangan ----------
+  function init(){
+    var toggle = $("cbtToggle"), list = $("cbtList"), search = $("cbtSearch");
     toggle.addEventListener("click", function(){
       var willShow = !list.classList.contains("show");
       list.classList.toggle("show");
       toggle.classList.toggle("open");
-      if(willShow){
+      if (willShow) {
         renderList();
-        if(search){
-          search.value = "";
-          setTimeout(function(){ search.focus(); }, 0);
-        }
+        if (search) { search.value = ""; setTimeout(function(){ search.focus(); }, 0); }
       }
     });
-
-    if(search){
+    if (search) {
       search.addEventListener("input", renderList);
       search.addEventListener("click", function(e){ e.stopPropagation(); });
     }
-
     document.addEventListener("click", function(e){
-      if(!toggle.contains(e.target) && !list.contains(e.target)){
-        list.classList.remove("show");
-        toggle.classList.remove("open");
+      if (!toggle.contains(e.target) && !list.contains(e.target)) {
+        list.classList.remove("show"); toggle.classList.remove("open");
       }
     });
 
-    label.textContent = cbtState.selected ? cbtState.selected : "-- Ketuk untuk memilih --";
-    renderContent();
+    try { editMode = localStorage.getItem(EDIT_KEY) === "1"; } catch (e) {}
+    $("cbtEditToggle").addEventListener("click", function(){
+      if (tableMissing) { toast("Jalankan SQL setup dulu"); return; }
+      editMode = !editMode;
+      try { localStorage.setItem(EDIT_KEY, editMode ? "1" : "0"); } catch (e) {}
+      renderAll();
+    });
+    $("cbtAdd").addEventListener("click", addGuide);
+
+    // Tempel screenshot (Ctrl+V) saat Mode Edit
+    window.addEventListener("paste", function(e){
+      var g = current();
+      if (!editMode || !g || g._seed) return;
+      var its = Array.prototype.slice.call((e.clipboardData && e.clipboardData.items) || []);
+      var imgItem = its.filter(function(i){ return i.type && i.type.indexOf("image/") === 0; })[0];
+      if (!imgItem) return;
+      e.preventDefault();
+      var f = imgItem.getAsFile();
+      if (f) setImage(g, f);
+    });
+
+    document.addEventListener("visibilitychange", function(){
+      var ae = document.activeElement;
+      if (document.visibilityState === "visible" && !(ae && ae.classList && ae.classList.contains("cbt-in"))) loadItems();
+    });
+    setInterval(function(){
+      var ae = document.activeElement;
+      if (document.visibilityState === "visible" && !(ae && ae.classList && ae.classList.contains("cbt-in"))) loadItems();
+    }, 60000);
+
+    if (loadCache()) renderAll(); else renderAll();   // tampil instan dari cache bila ada
+    getClient().catch(function(){});
+    loadItems();
   }
 
-  cbtInit();
+  init();
 })();
 </script>
 </body>
