@@ -360,6 +360,44 @@
   @media (max-width:400px){
     .card h3{ font-size:15px; letter-spacing:0.2px; }
   }
+
+  /* ---------------- Kolom Search sidebar ---------------- */
+  .sidebar .menu-search{ position:relative; margin:0 0 14px; }
+  .sidebar .menu-search .ms-label{
+    display:block; color:#8b8b9a; font-size:12px; font-weight:700;
+    letter-spacing:1.5px; margin:0 0 6px 6px;
+  }
+  .sidebar .menu-search .ms-box{ position:relative; }
+  .sidebar .menu-search input{
+    width:100%; box-sizing:border-box; padding:10px 34px 10px 12px;
+    border-radius:12px; border:1px solid rgba(110,231,150,0.5);
+    background:#1c1c28; color:#e5e7eb; font-family:Arial, sans-serif; font-size:14px;
+    outline:none; box-shadow:0 0 12px rgba(110,231,150,0.18);
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .sidebar .menu-search input::placeholder{ color:#6b6b7b; }
+  .sidebar .menu-search input:focus{
+    border-color:rgba(124,92,255,0.75); box-shadow:0 0 16px rgba(124,92,255,0.35);
+  }
+  .sidebar .menu-search .ms-clear{
+    display:none; position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    width:24px; height:24px; border:0; border-radius:50%; background:transparent;
+    color:#a3a3b3; font-size:16px; line-height:1; cursor:pointer;
+  }
+  .sidebar .menu-search .ms-clear:hover{ color:#a78bfa; }
+  .sidebar .menu-search.has-text .ms-clear{ display:block; }
+  .sidebar .nav-item.sr-hide{ display:none !important; }
+  .sidebar .ms-results{ margin:0 0 10px; }
+  .sidebar .ms-results:empty{ display:none; }
+  .sidebar .ms-hit{
+    padding:9px 12px; margin-bottom:8px; border-radius:10px; cursor:pointer;
+    background:#171722; border:1px solid rgba(124,92,255,0.35);
+  }
+  .sidebar .ms-hit:hover{ background:#22222f; border-color:rgba(124,92,255,0.7); }
+  .sidebar .ms-hit .ms-title{ color:#c9b8ff; font-family:Arial,sans-serif; font-size:12.5px; font-weight:700; }
+  .sidebar .ms-hit .ms-snip{ color:#a3a3b3; font-family:Arial,sans-serif; font-size:12px; margin-top:3px; word-break:break-word; }
+  .sidebar .ms-hit mark{ background:rgba(163,230,53,0.28); color:#d9f99d; border-radius:3px; padding:0 1px; }
+  .sidebar .ms-empty{ color:#8b8b9a; font-family:Arial,sans-serif; font-size:12.5px; margin:0 0 12px 6px; }
 </style>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -927,7 +965,7 @@ html.ag-fast body.auth-locked{overflow:visible}
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
 <script>
 /* Daftar menu dashboard (kunci, id menu, id halaman, nama tampil) — dipakai untuk pengaturan akses staff */
-window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['caraBetting','navCaraBetting','pageCaraBetting','CARA BETTING TOGEL PNG'],['arsip','navArsip','pageArsip','ARSIP'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
+window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['caraBetting','navCaraBetting','pageCaraBetting','CARA BETTING TOGEL PNG'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
 /* menus = daftar kunci yang BOLEH diakses; null = semua. Menu/halaman lain disembunyikan lewat CSS. */
 window.agPermCss=function(menus){
   var css='';
@@ -1062,6 +1100,13 @@ try{
   </div>
   <hr class="brand-divider">
   <div class="menu-caption">MENU DASBOARD<button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+  <div class="menu-search" id="menuSearch">
+    <div class="ms-box">
+      <input type="text" id="menuSearchInput" placeholder="Search..." autocomplete="off" aria-label="Search" />
+      <button type="button" class="ms-clear" id="menuSearchClear" aria-label="Hapus pencarian">&times;</button>
+    </div>
+  </div>
+  <div class="ms-results" id="menuSearchResults"></div>
   <div class="nav-item active" id="navPrediksi">
     <span class="icon">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -1123,7 +1168,7 @@ try{
 
   <!--
     Menu "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
-    (sama pola dengan arsip.html / harian-dashboard.html / generate-password.html),
+    (sama pola dengan harian-dashboard.html / generate-password.html),
     ditampilkan lewat <iframe id="cekNawalaFrame"> di dalam <div id="pageCekNawala">
     di bawah. Untuk mengubah isi/alamat situs Nawala, cukup edit file
     cek-nawala.html — TIDAK perlu mengubah index.html ini.
@@ -1176,24 +1221,9 @@ try{
   </div>
 
   <!--
-    Menu "ARSIP" — halaman arsip, isi bebas silakan diisi sesuai kebutuhan
-    (lihat <div id="pageArsip"> di bawah).
-  -->
-  <div class="nav-item" id="navArsip">
-    <span class="icon">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <rect x="3" y="4" width="18" height="5" rx="1.5" stroke="currentColor" stroke-width="2"/>
-        <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" stroke="currentColor" stroke-width="2"/>
-        <path d="M10 13h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <span class="label label-sm">ARSIP</span>
-  </div>
-
-  <!--
     Menu "DATA PENTING" — kontennya berasal dari file TERPISAH
     "harian-dashboard.html" yang ditampilkan lewat iframe di dalam
-    dashboard (pola sama seperti menu "ARSIP"). Untuk mengubah isi
+    dashboard (pola sama seperti menu "CEK NAWALA"). Untuk mengubah isi
     halaman ini, cukup edit file harian-dashboard.html — TIDAK perlu
     mengubah index.html ini. Lihat <div id="pageDataPenting"> di bawah.
   -->
@@ -1211,7 +1241,7 @@ try{
   <!--
     Menu "GENERATE PASSWORD" — kontennya berasal dari file TERPISAH
     "generate-password.html" yang ditampilkan lewat iframe di dalam
-    dashboard (pola sama seperti menu "ARSIP" / "DATA PENTING"). Untuk
+    dashboard (pola sama seperti menu "DATA PENTING"). Untuk
     mengubah isi halaman ini, cukup edit file generate-password.html —
     TIDAK perlu mengubah index.html ini. Lihat <div id="pageGeneratePassword">
     di bawah.
@@ -1247,7 +1277,7 @@ try{
 <!--
   Halaman "PREDIKSI" — kontennya berasal dari file TERPISAH "prediksi.html"
   yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti menu
-  "ARSIP" / "GENERATE PASSWORD"). Untuk mengubah daftar pasaran, algoritma,
+  "GENERATE PASSWORD"). Untuk mengubah daftar pasaran, algoritma,
   atau tampilan prediksi, cukup edit file prediksi.html — TIDAK perlu
   mengubah index.html ini.
 -->
@@ -1259,7 +1289,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizePrediksiFrame di bawah), sama seperti pola Arsip/Generate Password,
+      resizePrediksiFrame di bawah), sama seperti pola Generate Password,
       supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="prediksiWrap" style="position:relative; width:100%; height:70vh; min-height:420px; ">
@@ -1277,7 +1307,7 @@ try{
 <!--
   Halaman "PERHITUNGAN HADIAH TOGEL PNG" — kontennya berasal dari file TERPISAH
   "togel-png.html" yang ditampilkan lewat iframe (pola sama seperti menu
-  "ARSIP" / "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
+  "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
   atau tarif hadiah, cukup edit togel-png.html — TIDAK perlu mengubah file ini.
 -->
 <div id="pagePng" style="display:none;">
@@ -1288,7 +1318,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Generate Password / Prediksi.
     -->
     <div id="togelPngWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1305,7 +1335,7 @@ try{
 <!--
   Halaman "PERHITUNGAN HADIAH TOGEL IDN" — kontennya berasal dari file TERPISAH
   "togel-idn.html" yang ditampilkan lewat iframe (pola sama seperti menu
-  "ARSIP" / "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
+  "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
   atau tarif hadiah, cukup edit togel-idn.html — TIDAK perlu mengubah file ini.
 -->
 <div id="pageIdn" style="display:none;">
@@ -1316,7 +1346,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Generate Password / Prediksi.
     -->
     <div id="togelIdnWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1333,7 +1363,7 @@ try{
 <!--
   Halaman "PERHITUNGAN HADIAH BOLA PNG" — kontennya berasal dari file TERPISAH
   "bola-png.html" yang ditampilkan lewat iframe (pola sama seperti menu
-  "ARSIP" / "GENERATE PASSWORD" / "PREDIKSI"). Untuk mengubah tampilan atau
+  "GENERATE PASSWORD" / "PREDIKSI"). Untuk mengubah tampilan atau
   rumus perhitungannya, cukup edit bola-png.html — TIDAK perlu mengubah file ini.
 -->
 <div id="pageBola" style="display:none;">
@@ -1343,7 +1373,7 @@ try{
   <div class="panel" style="padding:0; background:transparent;">
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Generate Password / Prediksi.
     -->
     <div id="bolaPngWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1395,7 +1425,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Generate Password / Prediksi.
     -->
     <div id="bolaOddsWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1412,7 +1442,7 @@ try{
 <!--
   Halaman "RESULT & JADWAL PASARAN" — kontennya berasal dari file TERPISAH
   "hasil-jadwal-pasaran.html" yang ditampilkan lewat iframe di dalam dashboard
-  (pola sama seperti menu "CEK NAWALA" / "ARSIP" / "DATA PENTING" / "GENERATE
+  (pola sama seperti menu "CEK NAWALA" / "DATA PENTING" / "GENERATE
   PASSWORD"). Untuk mengubah isi/logika Result & Jadwal Pasaran (termasuk
   tabel Jadwal Pasaran, Referensi Shio, Rumus Saldo Awal, dan tombol "Simpan
   Data"), cukup edit file hasil-jadwal-pasaran.html — TIDAK perlu mengubah
@@ -1426,7 +1456,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeHasilJadwalFrame di bawah), sama seperti pola Cek Nawala/Arsip/Data
+      resizeHasilJadwalFrame di bawah), sama seperti pola Cek Nawala/Data
       Penting/Generate Password, supaya kontainer selalu memanjang penuh sampai
       ke bagian bawah layar.
     -->
@@ -1949,7 +1979,7 @@ try{
 <!--
   Halaman "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
   yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti menu
-  "ARSIP" / "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah isi halaman
+  "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah isi halaman
   Cek Nawala, cukup edit file cek-nawala.html — TIDAK perlu mengubah
   index.html ini.
 -->
@@ -1961,7 +1991,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeCekNawalaFrame di bawah), sama seperti pola Arsip/Data Penting/
+      resizeCekNawalaFrame di bawah), sama seperti pola Data Penting/
       Generate Password, supaya kontainer selalu memanjang penuh sampai ke
       bagian bawah layar.
     -->
@@ -2080,40 +2110,9 @@ try{
 </div>
 
 <!--
-  Halaman "ARSIP" — kontennya berasal dari file TERPISAH "arsip.html"
-  yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti
-  menu "Cek Nawala"). Untuk mengubah isi halaman Arsip, cukup edit file
-  arsip.html — TIDAK perlu mengubah index.html ini. Script/logic halaman
-  Arsip sepenuhnya berada di dalam arsip.html itu sendiri (terpisah dari
-  script index.html), namun menu-nya tetap tergabung dalam "MENU DASBOARD"
-  di sidebar (lihat id="navArsip" serta initSidebarNav()).
--->
-<div id="pageArsip" style="display:none;">
-  <div class="topbar">
-    <h1><span>ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP</span><span>ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP</span></h1>
-  </div>
-
-  <div class="panel" style="padding:16px;">
-    <!--
-      Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeArsipFrame di bawah), sama seperti pola Cek Nawala, supaya kontainer
-      selalu memanjang penuh sampai ke bagian bawah layar.
-    -->
-    <div id="arsipWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
-      <iframe
-        id="arsipFrame"
-        src="arsip.html"
-        title="Arsip"
-        style="width:100%; height:100%; border:0; display:block; background:transparent;">
-      </iframe>
-    </div>
-  </div>
-</div>
-
-<!--
   Halaman "DATA PENTING" — kontennya berasal dari file TERPISAH
   "harian-dashboard.html" yang ditampilkan lewat iframe di dalam
-  dashboard (pola sama seperti menu "ARSIP" / "CEK NAWALA"). Untuk
+  dashboard (pola sama seperti menu "CEK NAWALA"). Untuk
   mengubah isi halaman ini, cukup edit file harian-dashboard.html —
   TIDAK perlu mengubah index.html ini.
 -->
@@ -2125,7 +2124,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeDataPentingFrame di bawah), sama seperti pola Arsip, supaya kontainer
+      resizeDataPentingFrame di bawah), sama seperti pola Cek Nawala, supaya kontainer
       selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="dataPentingWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2142,7 +2141,7 @@ try{
 <!--
   Halaman "GENERATE PASSWORD" — kontennya berasal dari file TERPISAH
   "generate-password.html" yang ditampilkan lewat iframe di dalam
-  dashboard (pola sama seperti menu "ARSIP" / "DATA PENTING"). Untuk
+  dashboard (pola sama seperti menu "DATA PENTING"). Untuk
   mengubah isi/tampilan generator password, cukup edit file
   generate-password.html — TIDAK perlu mengubah index.html ini.
 -->
@@ -2154,7 +2153,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeGeneratePasswordFrame di bawah), sama seperti pola Arsip/Data Penting,
+      resizeGeneratePasswordFrame di bawah), sama seperti pola Data Penting,
       supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="generatePasswordWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2171,7 +2170,7 @@ try{
 <!--
   Halaman "KEEP" — kontennya berasal dari file TERPISAH "keep.html"
   yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti
-  menu "ARSIP" / "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah
+  menu "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah
   isi halaman ini, cukup edit file keep.html — TIDAK perlu mengubah
   index.html ini.
 -->
@@ -2183,7 +2182,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeKeepFrame di bawah), sama seperti pola Arsip/Data Penting/Generate
+      resizeKeepFrame di bawah), sama seperti pola Data Penting/Generate
       Password, supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="keepWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2870,45 +2869,8 @@ try{
 
 <script>
 (function(){
-  // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "Arsip"
-  // (arsip.html), mengikuti pola yang sama seperti resizeCekNawalaFrame,
-  // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
-  function resizeArsipFrame(){
-    var wrap = document.getElementById('arsipWrap');
-    var page = document.getElementById('pageArsip');
-    if (!wrap || !page || page.style.display === 'none') return;
-    var top = wrap.getBoundingClientRect().top;
-    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
-    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
-    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
-    while (n && n !== mc){
-      var cs = getComputedStyle(n);
-      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
-      extra += (parseFloat(cs.marginBottom)||0);
-      n = n.parentElement;
-    }
-    var target = window.innerHeight - top - extra - 2;
-    if (target < 420) target = 420;
-    wrap.style.height = target + 'px';
-  }
-  window.addEventListener('resize', resizeArsipFrame);
-  window.addEventListener('load', resizeArsipFrame);
-  // Dipanggil juga tiap kali menu "ARSIP" diklik di sidebar
-  var navArsipEl = document.getElementById('navArsip');
-  if (navArsipEl){
-    navArsipEl.addEventListener('click', function(){
-      setTimeout(resizeArsipFrame, 0);
-    });
-  }
-  // Jalankan sekali saat load, untuk kasus halaman Arsip aktif dari awal
-  setTimeout(resizeArsipFrame, 0);
-})();
-</script>
-
-<script>
-(function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "Data Penting"
-  // (harian-dashboard.html), mengikuti pola yang sama seperti resizeArsipFrame,
+  // (harian-dashboard.html), mengikuti pola yang sama seperti resizeCekNawalaFrame,
   // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeDataPentingFrame(){
     var wrap = document.getElementById('dataPentingWrap');
@@ -2946,7 +2908,7 @@ try{
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "Prediksi" (prediksi.html), mengikuti pola yang sama seperti
-  // resizeArsipFrame / resizeGeneratePasswordFrame, supaya kontainer
+  // resizeGeneratePasswordFrame, supaya kontainer
   // iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizePrediksiFrame(){
     var wrap = document.getElementById('prediksiWrap');
@@ -3019,7 +2981,7 @@ try{
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "Generate Password" (generate-password.html), mengikuti pola yang
-  // sama seperti resizeArsipFrame / resizeDataPentingFrame, supaya
+  // sama seperti resizeDataPentingFrame, supaya
   // kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeGeneratePasswordFrame(){
     var wrap = document.getElementById('generatePasswordWrap');
@@ -3090,7 +3052,7 @@ try{
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "KEEP" (keep.html), mengikuti pola yang sama seperti
-  // resizeArsipFrame / resizeDataPentingFrame / resizeGeneratePasswordFrame,
+  // resizeDataPentingFrame / resizeGeneratePasswordFrame,
   // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeKeepFrame(){
     var wrap = document.getElementById('keepWrap');
@@ -3192,7 +3154,6 @@ try{
       cekNawala: document.getElementById("navCekNawala"),
       dataScreenshot: document.getElementById("navDataScreenshot"),
       caraBetting: document.getElementById("navCaraBetting"),
-      arsip: document.getElementById("navArsip"),
       dataPenting: document.getElementById("navDataPenting"),
       generatePassword: document.getElementById("navGeneratePassword"),
       keep: document.getElementById("navKeep")
@@ -3207,7 +3168,6 @@ try{
       cekNawala: document.getElementById("pageCekNawala"),
       dataScreenshot: document.getElementById("pageDataScreenshot"),
       caraBetting: document.getElementById("pageCaraBetting"),
-      arsip: document.getElementById("pageArsip"),
       dataPenting: document.getElementById("pageDataPenting"),
       generatePassword: document.getElementById("pageGeneratePassword"),
       keep: document.getElementById("pageKeep")
@@ -3235,7 +3195,6 @@ try{
     navs.cekNawala.addEventListener("click", function(){ showPage("cekNawala"); });
     navs.dataScreenshot.addEventListener("click", function(){ showPage("dataScreenshot"); });
     navs.caraBetting.addEventListener("click", function(){ showPage("caraBetting"); });
-    navs.arsip.addEventListener("click", function(){ showPage("arsip"); });
     navs.dataPenting.addEventListener("click", function(){ showPage("dataPenting"); });
     navs.generatePassword.addEventListener("click", function(){ showPage("generatePassword"); });
     navs.keep.addEventListener("click", function(){ showPage("keep"); });
@@ -3252,6 +3211,125 @@ try{
 })();
 </script>
 
+
+<script>
+(function(){
+  // Search sidebar: mencari nama menu DAN isi tiap halaman menu, tanpa harus
+  // masuk ke menu satu per satu. Isi halaman iframe (file terpisah) ikut dicari
+  // selama file-nya satu origin dengan index.html (di-host di domain yang sama).
+  var input = document.getElementById('menuSearchInput');
+  var box = document.getElementById('menuSearch');
+  var clearBtn = document.getElementById('menuSearchClear');
+  var out = document.getElementById('menuSearchResults');
+  if (!input || !out) return;
+  var timer = null;
+
+  function menus(){ return window.AG_MENUS || []; }
+
+  function pageText(page){
+    var parts = [];
+    try {
+      var c = page.cloneNode(true);
+      Array.prototype.forEach.call(c.querySelectorAll('script,style,iframe,noscript'), function(n){ n.remove(); });
+      parts.push(c.textContent || '');
+      Array.prototype.forEach.call(page.querySelectorAll('input,textarea'), function(el){
+        if (el.value) parts.push(el.value);
+      });
+    } catch (e) {}
+    Array.prototype.forEach.call(page.querySelectorAll('iframe'), function(fr){
+      try {
+        var d = fr.contentDocument;
+        if (d && d.body){
+          var b = d.body.cloneNode(true);
+          Array.prototype.forEach.call(b.querySelectorAll('script,style,noscript'), function(n){ n.remove(); });
+          parts.push(b.textContent || '');
+        }
+      } catch (e) { /* beda origin: isi iframe tidak bisa dibaca */ }
+    });
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function isPermHidden(el){
+    // disembunyikan oleh pengaturan akses staff (display:none!important) -> jangan dicari
+    var had = el.classList.contains('sr-hide');
+    if (had) el.classList.remove('sr-hide');
+    var hidden = getComputedStyle(el).display === 'none';
+    if (had) el.classList.add('sr-hide');
+    return hidden;
+  }
+
+  function snippet(text, q){
+    var low = text.toLowerCase(), i = low.indexOf(q);
+    if (i < 0) return null;
+    var st = Math.max(0, i - 28), en = Math.min(text.length, i + q.length + 42);
+    var frag = document.createDocumentFragment();
+    if (st > 0) frag.appendChild(document.createTextNode('…'));
+    frag.appendChild(document.createTextNode(text.slice(st, i)));
+    var m = document.createElement('mark'); m.textContent = text.slice(i, i + q.length); frag.appendChild(m);
+    frag.appendChild(document.createTextNode(text.slice(i + q.length, en)));
+    if (en < text.length) frag.appendChild(document.createTextNode('…'));
+    return frag;
+  }
+
+  function count(text, q){
+    var low = text.toLowerCase(), n = 0, p = 0;
+    while ((p = low.indexOf(q, p)) > -1){ n++; p += q.length; }
+    return n;
+  }
+
+  function run(){
+    var q = input.value.trim().toLowerCase();
+    box.classList.toggle('has-text', input.value.length > 0);
+    out.textContent = '';
+    var anyNav = false;
+    menus().forEach(function(m){
+      var nav = document.getElementById(m[1]);
+      if (nav) nav.classList.remove('sr-hide');
+    });
+    if (!q) return;
+
+    var hits = 0;
+    menus().forEach(function(m){
+      var nav = document.getElementById(m[1]), page = document.getElementById(m[2]);
+      if (!nav || !page) return;
+      if (isPermHidden(nav)) return;
+      var label = String(m[3]).toLowerCase();
+      var labelHit = label.indexOf(q) > -1;
+      var text = pageText(page);
+      var n = count(text, q);
+      if (!labelHit && !n){ nav.classList.add('sr-hide'); return; }
+      anyNav = true;
+      if (n){
+        hits++;
+        var row = document.createElement('div'); row.className = 'ms-hit';
+        var t = document.createElement('div'); t.className = 'ms-title';
+        t.textContent = m[3] + (n > 1 ? ' · ' + n + ' cocok' : '');
+        var sn = document.createElement('div'); sn.className = 'ms-snip';
+        sn.appendChild(snippet(text, q));
+        row.appendChild(t); row.appendChild(sn);
+        row.addEventListener('click', function(){ nav.click(); });
+        out.appendChild(row);
+      }
+    });
+    if (!anyNav){
+      var e = document.createElement('div'); e.className = 'ms-empty'; e.textContent = 'Tidak ada hasil.';
+      out.appendChild(e);
+    }
+  }
+
+  input.addEventListener('input', function(){
+    clearTimeout(timer); timer = setTimeout(run, 150);
+  });
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){ input.value = ''; run(); }
+    if (e.key === 'Enter'){
+      var first = out.querySelector('.ms-hit');
+      if (first) first.click();
+    }
+  });
+  clearBtn.addEventListener('click', function(){ input.value = ''; run(); input.focus(); });
+})();
+</script>
 
 </body>
 </html>
