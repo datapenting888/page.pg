@@ -2010,10 +2010,8 @@ create policy "keep images delete" on storage.objects for delete to anon
       else if (!searchTerm) entries = entries.filter((n) => !fidOf(n));
 
       if (searchTerm) {
-        entries = entries.filter((n) =>
-          (n.text || '').toLowerCase().includes(searchTerm) ||
-          (n.title || '').toLowerCase().includes(searchTerm)
-        );
+        const tokens = searchTerm.split(/\s+/).filter(Boolean);
+        entries = entries.filter((n) => noteMatches(n, tokens));
       }
 
       entries.sort((a, b) => Date.parse(b.updated_at || 0) - Date.parse(a.updated_at || 0));
@@ -2540,6 +2538,13 @@ create policy "keep images delete" on storage.objects for delete to anon
     // ---------- API pencarian untuk dashboard induk (index.html) ----------
     // Induk mengirim {type:'keepSearch', q, reqId}; balasan berisi catatan yang cocok
     // dari SEMUA folder (judul, teks, gambar kecil). {type:'keepOpen', id} membuka catatan.
+    let appliedFilter = '';
+    function noteMatches(n, tokens){
+      const fid = fidOf(n);
+      const fname = fid && folders.has(fid) ? folders.get(fid).name : '';
+      const hay = ((n.title || '') + ' ' + (n.text || '') + ' ' + fname).toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    }
     function keepSearchNotes(q){
       const tokens = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
       if (!tokens.length) return [];
@@ -2548,8 +2553,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         const fid = fidOf(n);
         const fname = fid && folders.has(fid) ? folders.get(fid).name : '';
         const title = (n.title || '').toLowerCase();
-        const hay = title + ' ' + (n.text || '').toLowerCase() + ' ' + fname.toLowerCase();
-        if (!tokens.every((t) => hay.includes(t))) return;
+        if (!noteMatches(n, tokens)) return;
         const rank = tokens.every((t) => title.includes(t)) ? 0 : tokens.some((t) => title.includes(t)) ? 1 : 2;
         const imgs = n.images || [];
         rows.push({
@@ -2558,7 +2562,7 @@ create policy "keep images delete" on storage.objects for delete to anon
             id: n.id, title: n.title || '', text: (n.text || '').slice(0, 140),
             thumb: imgs.length ? (thumbUrlOf(imgs[0]) || imgs[0]) : '',
             full: imgs[0] || '', imgCount: imgs.length,
-            folder: fname || 'Utama', bg: n.bg_color || ''
+            folder: fname || 'Utama', fid: fid || null, bg: n.bg_color || ''
           }
         });
       });
@@ -2573,6 +2577,22 @@ create policy "keep images delete" on storage.objects for delete to anon
         let results = [];
         try { results = keepSearchNotes(d.q); } catch (err) { console.warn(err); }
         e.source.postMessage({ type: 'keepSearchResult', reqId: d.reqId, results, total: notes.size }, back);
+      } else if (d.type === 'keepFilter') {
+        const q = String(d.q || '').trim();
+        const si = $('searchInput');
+        if (!q) {
+          if (appliedFilter && si.value.trim().toLowerCase() === appliedFilter) { si.value = ''; searchTerm = ''; render(); }
+          appliedFilter = '';
+          return;
+        }
+        if (editingId) cancelEdit();
+        const res = keepSearchNotes(q);
+        const fids = new Set(res.map((r) => r.fid || ''));
+        if (res.length) { currentFolder = fids.size === 1 ? (res[0].fid || null) : null; saveCurrentFolder(); }
+        si.value = q; searchTerm = q.toLowerCase(); appliedFilter = searchTerm;
+        closePalette(); closeFolderMenu();
+        render();
+        if (d.id && notes.has(d.id)) openNote(d.id);
       } else if (d.type === 'keepOpen') {
         const note = notes.get(d.id);
         if (!note) return;
