@@ -3226,26 +3226,39 @@ try{
 
   function menus(){ return window.AG_MENUS || []; }
 
+  var SKIP = {SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1};
+
+  // Baca teks dari DOM yang sedang tampil (bukan salinan), termasuk isi
+  // input/textarea, elemen contenteditable, shadow DOM, dan iframe satu origin.
+  function collect(root, parts, depth){
+    if (!root || depth > 4) return;
+    var kids = root.childNodes || [];
+    for (var i = 0; i < kids.length; i++){
+      var n = kids[i];
+      if (n.nodeType === 3){ var t = n.nodeValue; if (t && t.trim()) parts.push(t); continue; }
+      if (n.nodeType !== 1 || SKIP[n.tagName]) continue;
+      var tag = n.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA'){
+        var type = (n.getAttribute('type') || 'text').toLowerCase();
+        if (tag === 'TEXTAREA' || /^(text|search|url|email|tel)$/.test(type)){
+          if (n.value) parts.push(n.value);
+        }
+        continue;
+      }
+      if (n.title) parts.push(n.title);
+      if (n.getAttribute && n.getAttribute('aria-label')) parts.push(n.getAttribute('aria-label'));
+      if (tag === 'IFRAME'){
+        try { var d = n.contentDocument; if (d && d.body) collect(d.body, parts, depth + 1); } catch (e) {}
+        continue;
+      }
+      if (n.shadowRoot) collect(n.shadowRoot, parts, depth + 1);
+      collect(n, parts, depth);
+    }
+  }
+
   function pageText(page){
     var parts = [];
-    try {
-      var c = page.cloneNode(true);
-      Array.prototype.forEach.call(c.querySelectorAll('script,style,iframe,noscript'), function(n){ n.remove(); });
-      parts.push(c.textContent || '');
-      Array.prototype.forEach.call(page.querySelectorAll('input,textarea'), function(el){
-        if (el.value) parts.push(el.value);
-      });
-    } catch (e) {}
-    Array.prototype.forEach.call(page.querySelectorAll('iframe'), function(fr){
-      try {
-        var d = fr.contentDocument;
-        if (d && d.body){
-          var b = d.body.cloneNode(true);
-          Array.prototype.forEach.call(b.querySelectorAll('script,style,noscript'), function(n){ n.remove(); });
-          parts.push(b.textContent || '');
-        }
-      } catch (e) { /* beda origin: isi iframe tidak bisa dibaca */ }
-    });
+    try { collect(page, parts, 0); } catch (e) {}
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
@@ -3328,6 +3341,16 @@ try{
     }
   });
   clearBtn.addEventListener('click', function(){ input.value = ''; run(); input.focus(); });
+
+  // Isi iframe (mis. catatan Keep) biasanya baru tampil beberapa saat setelah
+  // dimuat/login, jadi pencarian yang sedang aktif diulang setelah itu.
+  Array.prototype.forEach.call(document.querySelectorAll('iframe'), function(fr){
+    fr.addEventListener('load', function(){
+      [800, 2500, 6000].forEach(function(ms){
+        setTimeout(function(){ if (input.value.trim()) run(); }, ms);
+      });
+    });
+  });
 })();
 </script>
 
