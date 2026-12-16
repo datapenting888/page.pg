@@ -622,7 +622,7 @@
     transform:translateY(-1px);
   }
   .folder-add:active{ transform:scale(.95); }
-  @media (max-width:940px){
+  @media (max-width:840px){
     .composer-row{ display:flex; align-items:flex-start; gap:10px; }
     .folder-add{ position:static; margin:0; flex:0 0 auto; width:44px; height:44px; }
     .composer-row .composer{ flex:1; min-width:0; }
@@ -705,35 +705,6 @@
   }
   .fd-input:focus{ border-color:var(--c2); box-shadow:0 0 0 3px rgba(124,92,255,0.22); }
   .fd-actions{ display:flex; justify-content:flex-end; gap:6px; margin-top:14px; }
-
-  /* ---- Rail kiri (desktop): tombol folder + pencarian tetap diam saat scroll ---- */
-  @media (min-width:941px){
-    :root{
-      --tw:min(680px, calc(100vw - 32px));                      /* lebar topbar */
-      --sw:clamp(84px, calc((100vw - var(--tw)) / 2 - 22px), 220px); /* lebar kotak cari saat diam */
-      --rail-right:calc(50% + var(--tw) / 2 + 14px);
-    }
-    .folder-add{
-      position:fixed; top:22px; right:var(--rail-right);
-      margin:0; z-index:30;
-    }
-    .keep-search-row{
-      position:fixed; top:78px; right:var(--rail-right);
-      width:var(--sw); z-index:31;
-      transition:width .22s var(--ease), right .22s var(--ease);
-    }
-    .keep-search-row:focus-within{
-      width:280px;
-      right:calc(var(--rail-right) - (280px - var(--sw)));
-    }
-    .keep-search-row svg{ left:10px; width:14px; height:14px; }
-    .keep-search{
-      font-size:12px;
-      padding:7px 10px 7px 29px;
-      border-radius:14px;
-    }
-    .keep-search:focus{ background:#14172c; }
-  }
 </style>
 </head>
 <body>
