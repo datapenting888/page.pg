@@ -600,6 +600,111 @@
   .setup-box h3{ margin:0 0 8px; font-size:15px; color:var(--c4); }
   .setup-box p{ margin:0; font-size:13px; color:var(--text-secondary); line-height:1.5; }
   .setup-box pre{ background:#0c0f20; border:1px solid var(--border-soft); border-radius:10px; padding:12px; overflow:auto; max-height:320px; font-size:12px; line-height:1.5; color:#d8d3ee; margin:12px 0; white-space:pre; }
+
+  /* ---- Folder ---- */
+  .composer-row{ position:relative; }
+  .folder-add{
+    position:absolute; right:100%; top:0; margin-right:14px;
+    width:46px; height:46px; border-radius:16px;
+    border:1px solid var(--border-soft);
+    background:linear-gradient(160deg, rgba(255,110,196,0.14), rgba(124,92,255,0.16) 55%, rgba(51,214,192,0.10)), var(--card-bg);
+    color:var(--c1);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; padding:0;
+    box-shadow:var(--shadow-soft);
+    transition:transform .15s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
+  }
+  .folder-add svg{ width:24px; height:24px; }
+  .folder-add:hover{
+    color:#fff; border-color:var(--c2);
+    background:linear-gradient(135deg, var(--c1), var(--c2));
+    box-shadow:0 8px 22px rgba(255,110,196,0.35);
+    transform:translateY(-1px);
+  }
+  .folder-add:active{ transform:scale(.95); }
+  @media (max-width:840px){
+    .composer-row{ display:flex; align-items:flex-start; gap:10px; }
+    .folder-add{ position:static; margin:0; flex:0 0 auto; width:44px; height:44px; }
+    .composer-row .composer{ flex:1; min-width:0; }
+  }
+
+  .folder-bar{ display:flex; flex-wrap:wrap; gap:8px; }
+  .folder-chip{
+    --fc:var(--c5);
+    display:inline-flex; align-items:center; gap:7px;
+    padding:7px 13px; border-radius:999px;
+    border:1px solid var(--border-soft);
+    background:rgba(20,23,44,0.65);
+    color:var(--text-secondary);
+    font-family:inherit; font-size:13px; font-weight:600;
+    cursor:pointer;
+    transition:transform .15s var(--ease), border-color .2s var(--ease), background .2s var(--ease), color .2s var(--ease);
+  }
+  .folder-chip *{ pointer-events:none; }
+  .folder-chip svg{ width:16px; height:16px; color:var(--fc); flex:0 0 auto; }
+  .folder-chip .fc-name{ max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .folder-chip .cnt{ font-size:11px; font-weight:700; opacity:.65; }
+  .folder-chip:hover{ color:var(--text-primary); border-color:var(--border-hover); transform:translateY(-1px); }
+  .folder-chip.active{
+    color:#fff; border-color:var(--c2);
+    background:linear-gradient(135deg, rgba(255,110,196,0.22), rgba(124,92,255,0.30));
+    box-shadow:0 4px 14px rgba(124,92,255,0.28);
+  }
+  .folder-chip.drop{ border-color:var(--c3); background:rgba(51,214,192,0.22); color:#fff; transform:scale(1.06); }
+  body.dnd .folder-chip{ border-style:dashed; }
+
+  .folder-head{ display:flex; align-items:center; gap:6px; padding:0 4px; }
+  .folder-head .fh-name{ font-size:15px; font-weight:800; color:var(--text-primary); margin-right:auto; word-break:break-word; }
+  .folder-head .fh-label{ font-size:11px; font-weight:700; letter-spacing:.6px; color:var(--c1); margin-right:8px; }
+
+  .note-folder-tag{
+    display:inline-flex; align-items:center; gap:5px;
+    margin-top:10px; padding:3px 10px 3px 8px;
+    border-radius:999px; font-size:11px; font-weight:700;
+    color:var(--c5); background:rgba(110,168,255,0.12);
+    cursor:pointer;
+  }
+  .note-folder-tag svg{ width:13px; height:13px; }
+  .note-folder-tag:hover{ background:rgba(110,168,255,0.22); }
+  .note-card.dragging{ opacity:.45; }
+
+  .fm-pop{
+    position:fixed; z-index:1200;
+    background:#1d2036; border:1px solid var(--border-hover);
+    border-radius:14px; padding:6px;
+    box-shadow:var(--shadow-lift);
+    width:min(92vw, 260px); max-height:min(60vh, 380px); overflow-y:auto;
+  }
+  .fm-head{ font-size:11px; font-weight:700; letter-spacing:.5px; color:var(--text-secondary); padding:8px 10px 6px; }
+  .fm-item{
+    display:flex; align-items:center; gap:10px; width:100%;
+    border:none; background:transparent; color:var(--text-primary);
+    font:inherit; font-size:14px; padding:9px 10px; border-radius:10px;
+    cursor:pointer; text-align:left;
+  }
+  .fm-item:hover{ background:rgba(255,255,255,0.08); }
+  .fm-item svg{ width:18px; height:18px; flex:0 0 auto; color:var(--c5); }
+  .fm-item span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fm-item i{ font-style:normal; color:var(--c3); display:none; }
+  .fm-item.sel i{ display:inline; }
+  .fm-item.fm-new, .fm-item.fm-new svg{ color:var(--c1); }
+  .fm-sep{ height:1px; background:var(--border-soft); margin:6px 4px; }
+
+  .fd-panel{
+    width:min(360px, 100%);
+    background:linear-gradient(160deg, var(--card-bg) 0%, #10142a 100%);
+    border:1px solid var(--border-hover);
+    border-radius:18px; padding:18px;
+    box-shadow:0 24px 70px rgba(0,0,0,0.6);
+  }
+  .fd-title{ font-size:16px; font-weight:800; margin-bottom:12px; color:#fff; }
+  .fd-input{
+    width:100%; background:rgba(255,255,255,0.06);
+    border:1px solid var(--border-soft); border-radius:12px;
+    padding:11px 13px; color:#fff; font-size:15px; font-family:inherit; outline:none;
+  }
+  .fd-input:focus{ border-color:var(--c2); box-shadow:0 0 0 3px rgba(124,92,255,0.22); }
+  .fd-actions{ display:flex; justify-content:flex-end; gap:6px; margin-top:14px; }
 </style>
 </head>
 <body>
@@ -609,6 +714,8 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" class="keep-search" id="searchInput" placeholder="Telusuri catatan...">
       </div>
+      <div class="composer-row">
+      <button class="folder-add" id="folderAddBtn" type="button" title="Folder baru" aria-label="Buat folder baru"></button>
       <div class="composer" id="composer">
         <input type="text" class="composer-title" id="composerTitle" placeholder="Judul">
         <textarea id="composerInput" placeholder="Buat catatan... (tempel gambar dengan Ctrl+V)" rows="1"></textarea>
@@ -621,6 +728,9 @@
           <button class="btn btn-save" id="composerSave" disabled>Simpan</button>
         </div>
       </div>
+      </div>
+      <div class="folder-bar" id="folderBar" style="display:none;"></div>
+      <div class="folder-head" id="folderHead" style="display:none;"></div>
     </div>
 
     <div id="pinnedSection" style="display:none;">
@@ -635,7 +745,7 @@
 
     <div class="setup-box" id="setupBox" style="display:none;"></div>
 
-    <p class="keep-empty" id="emptyState">Belum ada catatan. Tulis sesuatu di atas untuk mulai — kamu juga bisa menempel gambar (Ctrl+V).</p>
+    <p class="keep-empty" id="emptyState" style="display:none;">Belum ada catatan. Tulis sesuatu di atas untuk mulai — kamu juga bisa menempel gambar (Ctrl+V).</p>
   </div>
 
   <div class="note-toast" id="toast">Disalin ke clipboard</div>
@@ -646,6 +756,16 @@
     </div>
   </div>
   <div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt=""></div>
+  <div class="note-modal" id="folderModal">
+    <div class="fd-panel">
+      <div class="fd-title" id="fdTitle">Folder baru</div>
+      <input type="text" class="fd-input" id="fdInput" maxlength="40" placeholder="Nama folder" autocomplete="off">
+      <div class="fd-actions">
+        <button class="btn btn-cancel" id="fdCancel" type="button">Batal</button>
+        <button class="btn btn-save" id="fdSave" type="button">Buat</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Supabase -->
   <script type="module">
@@ -731,6 +851,29 @@ create policy "keep_notes delete" on public.keep_notes for delete to anon using 
 -- 3) Sinkron realtime antar perangkat
 do $$ begin
   alter publication supabase_realtime add table public.keep_notes;
+exception when duplicate_object then null; end $$;
+
+-- 3b) Folder catatan (aman dijalankan ulang)
+create table if not exists public.keep_folders (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.keep_notes add column if not exists folder_id uuid references public.keep_folders(id) on delete set null;
+alter table public.keep_folders enable row level security;
+
+drop policy if exists "keep_folders select" on public.keep_folders;
+drop policy if exists "keep_folders insert" on public.keep_folders;
+drop policy if exists "keep_folders update" on public.keep_folders;
+drop policy if exists "keep_folders delete" on public.keep_folders;
+
+create policy "keep_folders select" on public.keep_folders for select to anon using (true);
+create policy "keep_folders insert" on public.keep_folders for insert to anon with check (true);
+create policy "keep_folders update" on public.keep_folders for update to anon using (true) with check (true);
+create policy "keep_folders delete" on public.keep_folders for delete to anon using (true);
+
+do $$ begin
+  alter publication supabase_realtime add table public.keep_folders;
 exception when duplicate_object then null; end $$;
 
 -- 4) Izin Storage untuk folder keep/ pada bucket screenshots
@@ -1189,10 +1332,24 @@ create policy "keep images delete" on storage.objects for delete to anon
         }, { rootMargin: '600px 0px' })
       : null;
     function hydrateImages(root){
-      root.querySelectorAll('img[data-full]').forEach((img) => {
-        const d = imgDims.get(img.dataset.full);
+      root.querySelectorAll('img[data-full]').forEach((img, i) => {
+        const full = img.dataset.full;
+        const d = imgDims.get(full);
         if (d && !img.closest('.multi')) img.style.aspectRatio = d; // tempat sudah dipesan: tidak ada loncatan layout
-        if (imgObserver) imgObserver.observe(img); else hydrateOne(img);
+
+        // Setel src langsung (sinkron) agar gambar muncul seketika dari cache browser
+        const list = [thumbUrlOf(full), full].filter(Boolean);
+        const live = list.filter((u) => !deadUrls.has(u));
+        const use = live.length ? live : list;
+        const src = resolvedSrc.get(use.join('|')) || use[0];
+        img.loading = i < 12 ? 'eager' : 'lazy';
+        img.onload = () => {
+          img.onload = img.onerror = null;
+          if (img.naturalWidth && img.naturalHeight) imgDims.set(full, img.naturalWidth + '/' + img.naturalHeight);
+          if (!src.startsWith('blob:')) rememberImage(src);
+        };
+        img.onerror = () => { img.onload = img.onerror = null; hydrateOne(img); }; // jalur cadangan (VPN / jaringan berubah)
+        img.src = src;
       });
     }
 
@@ -1346,6 +1503,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const newRow = { title: title || null, text, images, pinned: false };
       if (composerBg.color) newRow.bg_color = composerBg.color;
       if (composerBg.pattern) newRow.bg_pattern = composerBg.pattern;
+      if (currentFolder) newRow.folder_id = currentFolder;
       const { data, error } = await (await db())
         .from(TABLE)
         .insert(newRow)
@@ -1484,10 +1642,10 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     // Cadangan: muat ulang saat tab aktif lagi & berkala
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && !editingId) loadNotes();
+      if (document.visibilityState === 'visible' && !editingId) { loadNotes(); loadFolders(); }
     });
     setInterval(() => {
-      if (document.visibilityState === 'visible' && !editingId) loadNotes();
+      if (document.visibilityState === 'visible' && !editingId) { loadNotes(); loadFolders(); }
     }, 60000);
 
     // ---------- Latar belakang catatan (warna + pola) ----------
@@ -1558,13 +1716,13 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     function isMissingColumn(err){
       const msg = (err && err.message) || '';
-      return !!err && (err.code === '42703' || err.code === 'PGRST204' || /bg_color|bg_pattern/.test(msg));
+      return !!err && (err.code === '42703' || err.code === 'PGRST204' || /bg_color|bg_pattern|folder_id/.test(msg));
     }
     function flagMissingColumns(){
       needColumns = true;
       showSetup();
       render();
-      showToast('Kolom latar belakang belum ada — jalankan SQL setup di kotak yang muncul');
+      showToast('Database belum diperbarui — jalankan SQL setup di kotak yang muncul');
       setupBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -1846,6 +2004,11 @@ create policy "keep images delete" on storage.objects for delete to anon
 
       let entries = [...notes.values()];
 
+      // Folder: di dalam folder hanya catatan folder itu; tampilan Utama hanya catatan tanpa folder
+      // (saat mencari di Utama, semua catatan ikut dicari)
+      if (currentFolder) entries = entries.filter((n) => fidOf(n) === currentFolder);
+      else if (!searchTerm) entries = entries.filter((n) => !fidOf(n));
+
       if (searchTerm) {
         entries = entries.filter((n) =>
           (n.text || '').toLowerCase().includes(searchTerm) ||
@@ -1868,8 +2031,13 @@ create policy "keep images delete" on storage.objects for delete to anon
 
       const empty = entries.length === 0 && !setupNeeded;
       emptyState.style.display = empty ? 'block' : 'none';
+      renderFolders();
       if (empty && searchTerm) {
         emptyState.textContent = 'Tidak ada catatan yang cocok.';
+      } else if (empty && currentFolder) {
+        emptyState.textContent = 'Folder ini masih kosong. Tulis catatan di atas, atau pindahkan catatan lain ke sini lewat ikon folder pada kartu (atau seret kartu ke folder).';
+      } else if (empty && notes.size > 0) {
+        emptyState.textContent = 'Semua catatan sudah berada di dalam folder. Pilih folder di atas, atau tulis catatan baru.';
       } else if (empty) {
         emptyState.textContent = 'Belum ada catatan. Tulis sesuatu di atas untuk mulai — kamu juga bisa menempel gambar (Ctrl+V).';
       }
@@ -1914,17 +2082,23 @@ create policy "keep images delete" on storage.objects for delete to anon
       } else {
         const imgs = note.images || [];
         const imagesHtml = imgs.length
-          ? `<div class="note-images${imgs.length > 1 ? ' multi' : ''}${imgs.length > 1 && imgs.length % 2 === 1 ? ' odd' : ''}">${imgs.map((url) => `<div class="note-img"><img alt="" decoding="async" data-action="copy-image" data-full="${escapeHtml(url)}"><button type="button" class="img-zoom" data-action="zoom-image" data-full="${escapeHtml(url)}" title="Perbesar">${ICONS.zoom}</button></div>`).join('')}</div>`
+          ? `<div class="note-images${imgs.length > 1 ? ' multi' : ''}${imgs.length > 1 && imgs.length % 2 === 1 ? ' odd' : ''}">${imgs.map((url) => `<div class="note-img"><img alt="" decoding="async" draggable="false" data-action="copy-image" data-full="${escapeHtml(url)}"><button type="button" class="img-zoom" data-action="zoom-image" data-full="${escapeHtml(url)}" title="Perbesar">${ICONS.zoom}</button></div>`).join('')}</div>`
           : '';
         const titleHtml = note.title
           ? `<div class="note-title" data-action="copy-title">${escapeHtml(note.title)}</div>`
+          : '';
+        const cardFid = fidOf(note);
+        const folderTagHtml = (cardFid && cardFid !== currentFolder && folders.has(cardFid))
+          ? `<div class="note-folder-tag" data-action="open-folder" data-folder="${escapeHtml(cardFid)}" title="Buka folder">${ICONS.folder}<span>${escapeHtml(folders.get(cardFid).name)}</span></div>`
           : '';
         card.innerHTML = `
           ${titleHtml}
           ${imagesHtml}
           ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div><div class="note-more" data-action="open-note">Selengkapnya…</div>` : ''}
+          ${folderTagHtml}
           <div class="note-toolbar">
             <button class="icon-btn" data-action="open-note" title="Perbesar">${ICONS.zoom}</button>
+            <button class="icon-btn" data-action="move" title="Pindahkan ke folder">${ICONS.folder}</button>
             <button class="icon-btn" data-action="palette" title="Opsi latar belakang">${ICONS.palette}</button>
             <button class="icon-btn ${note.pinned ? 'pinned' : ''}" data-action="pin" title="Sematkan">${ICONS.pin}</button>
             <button class="icon-btn" data-action="edit" title="Edit">${ICONS.edit}</button>
@@ -1934,6 +2108,20 @@ create policy "keep images delete" on storage.objects for delete to anon
       }
 
       hydrateImages(card);
+
+      if (!(editingId === note.id && editDraft)) {
+        card.draggable = true;
+        card.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', note.id);
+          e.dataTransfer.effectAllowed = 'move';
+          card.classList.add('dragging');
+          document.body.classList.add('dnd');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.body.classList.remove('dnd');
+        });
+      }
 
       card.addEventListener('click', (e) => {
         const target = e.target.closest('[data-action]');
@@ -1958,6 +2146,10 @@ create policy "keep images delete" on storage.objects for delete to anon
           setTimeout(() => target.classList.remove('copied-flash'), 300);
         } else if (action === 'palette') {
           openPalette(target, { type: 'note', id: note.id });
+        } else if (action === 'move') {
+          openFolderMenu(target, note.id);
+        } else if (action === 'open-folder') {
+          setFolder(target.dataset.folder || null);
         } else if (action === 'pin') {
           togglePin(note);
         } else if (action === 'edit') {
@@ -1977,11 +2169,380 @@ create policy "keep images delete" on storage.objects for delete to anon
       return card;
     }
 
+    // ---------- Folder ----------
+    const FOLDER_TABLE = "keep_folders";
+    ICONS.folder = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+    ICONS.folderPlus = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5"/><path d="M9.5 13h5"/></svg>`;
+
+    let folders = new Map();      // id -> {id, name, created_at}
+    let foldersLoaded = false;
+    let foldersMissing = false;   // tabel keep_folders belum dibuat
+    let foldersSig = '[]';
+    let foldersChannel = null;
+    let currentFolder = (function(){ try { return localStorage.getItem('keep_current_folder_v1') || null; } catch (e) { return null; } })();   // null = Utama
+    function saveCurrentFolder(){ try { if (currentFolder) localStorage.setItem('keep_current_folder_v1', currentFolder); else localStorage.removeItem('keep_current_folder_v1'); } catch (e) {} }
+    const COMPOSER_PLACEHOLDER = composerInput.placeholder;
+    const FOLDER_COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
+
+    $('folderAddBtn').innerHTML = ICONS.folderPlus;
+    $('folderAddBtn').addEventListener('click', () => openFolderDialog({ mode: 'create' }));
+
+    function folderColor(id){
+      let h = 0;
+      for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      return FOLDER_COLORS[h % FOLDER_COLORS.length];
+    }
+    function sortedFolders(){
+      return [...folders.values()].sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+    }
+    // Folder valid milik catatan (null = Utama)
+    function fidOf(n){
+      return (n.folder_id && (!foldersLoaded || folders.has(n.folder_id))) ? n.folder_id : null;
+    }
+
+    function saveFoldersCache(){
+      try { localStorage.setItem('keep_folders_cache_v1', JSON.stringify([...folders.values()])); } catch (e) {}
+    }
+    function loadCachedFolders(){
+      try {
+        const raw = localStorage.getItem('keep_folders_cache_v1');
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) {
+          folders = new Map(arr.map((f) => [f.id, f]));
+          foldersLoaded = true;
+          foldersSig = JSON.stringify(arr.map((f) => [f.id, f.name]).sort());
+        }
+      } catch (e) {}
+    }
+
+    function isMissingFolderTable(err){
+      const msg = (err && err.message) || '';
+      return !!err && (err.code === '42P01' || err.code === 'PGRST205' || new RegExp(FOLDER_TABLE).test(msg) && /does not exist|schema cache/i.test(msg));
+    }
+
+    async function loadFolders(){
+      const { data, error } = await (await db())
+        .from(FOLDER_TABLE)
+        .select('*')
+        .order('created_at', { ascending: true });
+      if (error) {
+        if (isMissingFolderTable(error)) foldersMissing = true;
+        console.warn('Gagal memuat folder:', error.message);
+        return;
+      }
+      foldersMissing = false;
+      const rows = data || [];
+      const sig = JSON.stringify(rows.map((f) => [f.id, f.name]).sort());
+      const wasLoaded = foldersLoaded;
+      foldersLoaded = true;
+      subscribeFolders();
+      if (sig === foldersSig && (wasLoaded || ![...notes.values()].some((n) => n.folder_id))) return;
+      foldersSig = sig;
+      folders = new Map(rows.map((f) => [f.id, f]));
+      saveFoldersCache();
+      scheduleRender();
+    }
+
+    function subscribeFolders(){
+      if (foldersChannel || !supabase) return;
+      foldersChannel = supabase
+        .channel('keep-folders')
+        .on('postgres_changes', { event: '*', schema: 'public', table: FOLDER_TABLE }, (payload) => {
+          if (payload.eventType === 'DELETE') folders.delete(payload.old.id);
+          else if (payload.new && payload.new.id) folders.set(payload.new.id, payload.new);
+          foldersSig = JSON.stringify([...folders.values()].map((f) => [f.id, f.name]).sort());
+          saveFoldersCache();
+          scheduleRender();
+        })
+        .subscribe();
+    }
+
+    // ---- Tampilan chip folder ----
+    function folderChip(id, name, count, color){
+      const active = (currentFolder || null) === (id || null);
+      return `<button type="button" class="folder-chip${active ? ' active' : ''}" data-folder="${id ? escapeHtml(id) : ''}" style="--fc:${color}">${ICONS.folder}<span class="fc-name">${escapeHtml(name)}</span><span class="cnt">${count}</span></button>`;
+    }
+
+    function renderFolders(){
+      if (currentFolder && foldersLoaded && !folders.has(currentFolder)) { currentFolder = null; saveCurrentFolder(); }
+      const list = sortedFolders();
+      const counts = new Map();
+      let free = 0;
+      notes.forEach((n) => {
+        const f = fidOf(n);
+        if (f) counts.set(f, (counts.get(f) || 0) + 1); else free++;
+      });
+
+      const bar = $('folderBar');
+      const head = $('folderHead');
+      if (list.length) {
+        bar.style.display = 'flex';
+        bar.innerHTML = folderChip(null, 'Utama', free, 'var(--c5)') +
+          list.map((f) => folderChip(f.id, f.name, counts.get(f.id) || 0, folderColor(f.id))).join('');
+      } else {
+        bar.style.display = 'none';
+        bar.innerHTML = '';
+      }
+
+      const cur = currentFolder ? folders.get(currentFolder) : null;
+      if (cur) {
+        head.style.display = 'flex';
+        head.innerHTML = `
+          <span class="fh-label">FOLDER</span>
+          <span class="fh-name">${escapeHtml(cur.name)}</span>
+          <button type="button" class="icon-btn" data-act="rename" title="Ubah nama folder">${ICONS.edit}</button>
+          <button type="button" class="icon-btn danger" data-act="delete" title="Hapus folder">${ICONS.trash}</button>`;
+        composerInput.placeholder = 'Catatan baru di folder “' + cur.name + '”… (tempel gambar dengan Ctrl+V)';
+      } else {
+        head.style.display = 'none';
+        head.innerHTML = '';
+        composerInput.placeholder = COMPOSER_PLACEHOLDER;
+      }
+    }
+
+    function setFolder(id){
+      currentFolder = id || null;
+      saveCurrentFolder();
+      closePalette();
+      closeFolderMenu();
+      render();
+    }
+
+    $('folderBar').addEventListener('click', (e) => {
+      const c = e.target.closest('.folder-chip');
+      if (c) setFolder(c.dataset.folder || null);
+    });
+    $('folderHead').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b || !currentFolder) return;
+      if (b.dataset.act === 'rename') openFolderDialog({ mode: 'rename', id: currentFolder });
+      else if (b.dataset.act === 'delete') deleteFolder(currentFolder);
+    });
+
+    // Seret kartu ke chip folder
+    $('folderBar').addEventListener('dragover', (e) => {
+      const c = e.target.closest('.folder-chip');
+      if (!c) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      c.classList.add('drop');
+    });
+    $('folderBar').addEventListener('dragleave', (e) => {
+      const c = e.target.closest('.folder-chip');
+      if (c) c.classList.remove('drop');
+    });
+    $('folderBar').addEventListener('drop', (e) => {
+      const c = e.target.closest('.folder-chip');
+      if (!c) return;
+      e.preventDefault();
+      c.classList.remove('drop');
+      document.body.classList.remove('dnd');
+      const id = e.dataTransfer.getData('text/plain');
+      if (notes.has(id)) moveNote(id, c.dataset.folder || null);
+    });
+
+    // ---- Dialog buat / ubah nama folder ----
+    const fdModal = $('folderModal');
+    const fdInput = $('fdInput');
+    const fdSave = $('fdSave');
+    let fdCtx = null;
+
+    function openFolderDialog(ctx){
+      if (ctx.mode === 'create' && foldersMissing) { flagMissingColumns(); return; }
+      closeFolderMenu();
+      fdCtx = ctx;
+      const rename = ctx.mode === 'rename';
+      $('fdTitle').textContent = rename ? 'Ubah nama folder' : 'Folder baru';
+      fdSave.textContent = rename ? 'Simpan' : 'Buat';
+      fdInput.value = rename && folders.get(ctx.id) ? folders.get(ctx.id).name : '';
+      fdModal.classList.add('show');
+      setTimeout(() => { fdInput.focus(); fdInput.select(); }, 30);
+    }
+    function closeFolderDialog(){
+      fdModal.classList.remove('show');
+      fdCtx = null;
+    }
+
+    async function submitFolderDialog(){
+      if (!fdCtx) return;
+      const name = fdInput.value.trim().replace(/\s+/g, ' ');
+      if (!name) { fdInput.focus(); return; }
+      const dup = [...folders.values()].some((f) => f.name.toLowerCase() === name.toLowerCase() && f.id !== fdCtx.id);
+      if (dup) { showToast('Nama folder sudah ada'); return; }
+      const ctx = fdCtx;
+      fdSave.disabled = true;
+      let ok = false;
+      try {
+        ok = ctx.mode === 'rename' ? await renameFolder(ctx.id, name) : await createFolder(name, ctx.thenMove);
+      } finally {
+        fdSave.disabled = false;
+      }
+      if (ok) closeFolderDialog();
+    }
+
+    fdSave.addEventListener('click', submitFolderDialog);
+    $('fdCancel').addEventListener('click', closeFolderDialog);
+    fdModal.addEventListener('click', (e) => { if (e.target === fdModal) closeFolderDialog(); });
+    fdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitFolderDialog(); }
+    });
+
+    // ---- Operasi folder ----
+    async function createFolder(name, thenMoveId){
+      const { data, error } = await (await db())
+        .from(FOLDER_TABLE)
+        .insert({ name })
+        .select()
+        .single();
+      if (error) {
+        console.error(error);
+        if (isMissingFolderTable(error)) { foldersMissing = true; flagMissingColumns(); return true; }
+        showToast('Gagal membuat folder: ' + error.message);
+        return false;
+      }
+      folders.set(data.id, data);
+      foldersLoaded = true;
+      foldersSig = JSON.stringify([...folders.values()].map((f) => [f.id, f.name]).sort());
+      saveFoldersCache();
+      subscribeFolders();
+      if (thenMoveId && notes.has(thenMoveId)) {
+        render();
+        await moveNote(thenMoveId, data.id);
+      } else {
+        setFolder(data.id);
+        showToast('Folder “' + data.name + '” dibuat');
+      }
+      return true;
+    }
+
+    async function renameFolder(id, name){
+      const f = folders.get(id);
+      if (!f) return true;
+      const { error } = await (await db()).from(FOLDER_TABLE).update({ name }).eq('id', id);
+      if (error) { console.error(error); showToast('Gagal mengubah nama: ' + error.message); return false; }
+      folders.set(id, { ...f, name });
+      foldersSig = JSON.stringify([...folders.values()].map((x) => [x.id, x.name]).sort());
+      saveFoldersCache();
+      render();
+      return true;
+    }
+
+    async function deleteFolder(id){
+      const f = folders.get(id);
+      if (!f) return;
+      const inside = [...notes.values()].filter((n) => n.folder_id === id);
+      const msg = inside.length
+        ? `Hapus folder “${f.name}”? ${inside.length} catatan di dalamnya TIDAK dihapus, tapi dikembalikan ke Utama.`
+        : `Hapus folder “${f.name}”?`;
+      if (!confirm(msg)) return;
+      const client = await db();
+      if (inside.length) {
+        const { error: e1 } = await client.from(TABLE).update({ folder_id: null }).eq('folder_id', id);
+        if (e1) { console.error(e1); showToast('Gagal mengosongkan folder: ' + e1.message); return; }
+        inside.forEach((n) => notes.set(n.id, { ...n, folder_id: null }));
+      }
+      const { error } = await client.from(FOLDER_TABLE).delete().eq('id', id);
+      if (error) { console.error(error); showToast('Gagal menghapus folder: ' + error.message); render(); return; }
+      folders.delete(id);
+      foldersSig = JSON.stringify([...folders.values()].map((x) => [x.id, x.name]).sort());
+      saveFoldersCache();
+      if (currentFolder === id) currentFolder = null;
+      render();
+      showToast('Folder dihapus');
+    }
+
+    async function moveNote(noteId, folderId){
+      const note = notes.get(noteId);
+      if (!note) return;
+      const target = folderId || null;
+      if ((fidOf(note) || null) === target) return;
+      const patch = { folder_id: target };
+      notes.set(noteId, { ...note, ...patch });
+      render();
+      const { error } = await (await db()).from(TABLE).update(patch).eq('id', noteId);
+      if (error) {
+        console.error(error);
+        notes.set(noteId, note);
+        render();
+        if (isMissingColumn(error)) flagMissingColumns();
+        else showToast('Gagal memindahkan: ' + error.message);
+        return;
+      }
+      showToast(target ? 'Dipindahkan ke “' + (folders.get(target) ? folders.get(target).name : 'folder') + '”' : 'Dikembalikan ke Utama');
+    }
+
+    // ---- Menu "Pindahkan ke folder" ----
+    let fmEl = null, fmNote = null;
+    function closeFolderMenu(){
+      if (fmEl) fmEl.remove();
+      fmEl = null; fmNote = null;
+    }
+    function openFolderMenu(anchor, noteId){
+      const same = fmEl && fmNote === noteId;
+      closeFolderMenu();
+      closePalette();
+      if (same) return;
+      const note = notes.get(noteId);
+      if (!note) return;
+      const cur = fidOf(note) || null;
+
+      fmNote = noteId;
+      const pop = document.createElement('div');
+      pop.className = 'fm-pop';
+      const item = (id, name) =>
+        `<button type="button" class="fm-item${cur === (id || null) ? ' sel' : ''}" data-f="${id ? escapeHtml(id) : ''}">${ICONS.folder}<span>${escapeHtml(name)}</span><i>✓</i></button>`;
+      pop.innerHTML =
+        `<div class="fm-head">PINDAHKAN KE</div>` +
+        item(null, 'Utama (tanpa folder)') +
+        sortedFolders().map((f) => item(f.id, f.name)).join('') +
+        `<div class="fm-sep"></div>` +
+        `<button type="button" class="fm-item fm-new" data-new="1">${ICONS.folderPlus}<span>Folder baru…</span></button>`;
+      pop.addEventListener('click', (e) => {
+        const b = e.target.closest('.fm-item');
+        if (!b) return;
+        const id = fmNote;
+        closeFolderMenu();
+        if (b.dataset.new) openFolderDialog({ mode: 'create', thenMove: id });
+        else moveNote(id, b.dataset.f || null);
+      });
+
+      pop.style.visibility = 'hidden';
+      document.body.appendChild(pop);
+      fmEl = pop;
+      const r = anchor.getBoundingClientRect();
+      const pw = pop.offsetWidth, ph = pop.offsetHeight;
+      const left = Math.min(Math.max(8, r.left - pw + r.width + 8), window.innerWidth - pw - 8);
+      let top = r.bottom + 8;
+      if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+      pop.style.visibility = 'visible';
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!fmEl) return;
+      if (fmEl.contains(e.target)) return;
+      if (e.target.closest('[data-action="move"]')) return;
+      closeFolderMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeFolderMenu(); closeFolderDialog(); }
+    });
+    window.addEventListener('resize', closeFolderMenu);
+    window.addEventListener('scroll', (e) => {
+      if (fmEl && e.target instanceof Node && fmEl.contains(e.target)) return;
+      closeFolderMenu();
+    }, true);
+
+    window.addEventListener('pagehide', () => { saveNotesCache(); saveFoldersCache(); });
+
     // ---------- Mulai ----------
+    loadCachedFolders();
     if (loadCachedNotes()) render(); // tampil instan dari cache
     setConn('connecting', 'Menghubungkan ke Supabase...');
-    loadNotes().then(() => {
-    });
+    loadNotes();
+    loadFolders();
   </script>
 </body>
 </html>
