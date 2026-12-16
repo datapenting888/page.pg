@@ -2537,6 +2537,51 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     window.addEventListener('pagehide', () => { saveNotesCache(); saveFoldersCache(); });
 
+    // ---------- API pencarian untuk dashboard induk (index.html) ----------
+    // Induk mengirim {type:'keepSearch', q, reqId}; balasan berisi catatan yang cocok
+    // dari SEMUA folder (judul, teks, gambar kecil). {type:'keepOpen', id} membuka catatan.
+    function keepSearchNotes(q){
+      const tokens = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+      if (!tokens.length) return [];
+      const rows = [];
+      notes.forEach((n) => {
+        const fid = fidOf(n);
+        const fname = fid && folders.has(fid) ? folders.get(fid).name : '';
+        const title = (n.title || '').toLowerCase();
+        const hay = title + ' ' + (n.text || '').toLowerCase() + ' ' + fname.toLowerCase();
+        if (!tokens.every((t) => hay.includes(t))) return;
+        const rank = tokens.every((t) => title.includes(t)) ? 0 : tokens.some((t) => title.includes(t)) ? 1 : 2;
+        const imgs = n.images || [];
+        rows.push({
+          rank, ts: Date.parse(n.updated_at || 0) || 0,
+          item: {
+            id: n.id, title: n.title || '', text: (n.text || '').slice(0, 140),
+            thumb: imgs.length ? (thumbUrlOf(imgs[0]) || imgs[0]) : '',
+            full: imgs[0] || '', imgCount: imgs.length,
+            folder: fname || 'Utama', bg: n.bg_color || ''
+          }
+        });
+      });
+      rows.sort((a, b) => a.rank - b.rank || b.ts - a.ts);
+      return rows.map((r) => r.item);
+    }
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || typeof d !== 'object' || e.source !== window.parent) return;
+      const back = (e.origin && e.origin !== 'null') ? e.origin : '*';
+      if (d.type === 'keepSearch') {
+        let results = [];
+        try { results = keepSearchNotes(d.q); } catch (err) { console.warn(err); }
+        e.source.postMessage({ type: 'keepSearchResult', reqId: d.reqId, results, total: notes.size }, back);
+      } else if (d.type === 'keepOpen') {
+        const note = notes.get(d.id);
+        if (!note) return;
+        if (editingId) cancelEdit();
+        setFolder(fidOf(note) || null);
+        openNote(note.id);
+      }
+    });
+
     // ---------- Mulai ----------
     loadCachedFolders();
     if (loadCachedNotes()) render(); // tampil instan dari cache

@@ -398,6 +398,25 @@
   .sidebar .ms-hit .ms-snip{ color:#a3a3b3; font-family:Arial,sans-serif; font-size:12px; margin-top:3px; word-break:break-word; }
   .sidebar .ms-hit mark{ background:rgba(163,230,53,0.28); color:#d9f99d; border-radius:3px; padding:0 1px; }
   .sidebar .ms-empty{ color:#8b8b9a; font-family:Arial,sans-serif; font-size:12.5px; margin:0 0 12px 6px; }
+
+  .sidebar .ms-keep:empty{ display:none; }
+  .sidebar .ms-group{ margin:0 0 6px 4px; color:#a78bfa; font-family:Arial,sans-serif; font-size:12px; font-weight:700; letter-spacing:.5px; }
+  .sidebar .ms-note{
+    margin-bottom:8px; border-radius:10px; overflow:hidden; cursor:pointer;
+    background:#171722; border:1px solid rgba(110,231,150,0.4);
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .sidebar .ms-note:hover{ background:#22222f; border-color:rgba(110,231,150,0.8); }
+  .sidebar .ms-note .ms-ntitle{
+    padding:8px 10px 6px; font-family:Arial,sans-serif; font-size:13px; font-weight:800;
+    background:linear-gradient(90deg,#34d399,#38bdf8); -webkit-background-clip:text; background-clip:text;
+    color:transparent; -webkit-text-fill-color:transparent; word-break:break-word;
+  }
+  .sidebar .ms-note .ms-ntitle mark{ -webkit-text-fill-color:#d9f99d; background:rgba(163,230,53,0.25); }
+  .sidebar .ms-note img{ display:block; width:100%; max-height:150px; object-fit:cover; background:#0a0d1a; }
+  .sidebar .ms-note .ms-ntext{ padding:6px 10px; color:#a3a3b3; font-family:Arial,sans-serif; font-size:12px; word-break:break-word; }
+  .sidebar .ms-note .ms-nmeta{ padding:0 10px 8px; color:#6b6b7b; font-family:Arial,sans-serif; font-size:11px; }
+  .sidebar .ms-note .ms-ntext mark{ background:rgba(163,230,53,0.28); color:#d9f99d; border-radius:3px; }
 </style>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -3290,44 +3309,142 @@ try{
     return n;
   }
 
+  function hl(text, tokens){
+    var frag = document.createDocumentFragment();
+    var re = new RegExp('(' + tokens.map(function(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'ig');
+    String(text).split(re).forEach(function(part, i){
+      if (i % 2){ var m = document.createElement('mark'); m.textContent = part; frag.appendChild(m); }
+      else if (part) frag.appendChild(document.createTextNode(part));
+    });
+    return frag;
+  }
+
+  function snippetRow(m, nav, text, n, q){
+    var row = document.createElement('div'); row.className = 'ms-hit';
+    var t = document.createElement('div'); t.className = 'ms-title';
+    t.textContent = m[3] + (n > 1 ? ' · ' + n + ' cocok' : '');
+    var sn = document.createElement('div'); sn.className = 'ms-snip';
+    sn.appendChild(snippet(text, q));
+    row.appendChild(t); row.appendChild(sn);
+    row.addEventListener('click', function(){ nav.click(); });
+    return row;
+  }
+
+  // ---- Keep: minta catatan yang cocok langsung dari keep.html (semua folder) ----
+  var keepReq = 0;
+  function askKeep(q, cb){
+    var fr = document.getElementById('keepFrame');
+    if (!fr || !fr.contentWindow){ cb(null); return; }
+    var id = ++keepReq, done = false;
+    function onMsg(e){
+      var d = e.data;
+      if (!d || d.type !== 'keepSearchResult' || d.reqId !== id) return;
+      done = true; window.removeEventListener('message', onMsg); cb(d.results || []);
+    }
+    window.addEventListener('message', onMsg);
+    try { fr.contentWindow.postMessage({ type: 'keepSearch', q: q, reqId: id }, '*'); } catch (e) {}
+    setTimeout(function(){
+      if (!done){ window.removeEventListener('message', onMsg); cb(null); }
+    }, 1500);
+  }
+
+  function openKeepNote(nav, id){
+    nav.click();
+    var fr = document.getElementById('keepFrame');
+    setTimeout(function(){
+      try { fr.contentWindow.postMessage({ type: 'keepOpen', id: id }, '*'); } catch (e) {}
+    }, 60);
+  }
+
+  function renderKeep(holder, list, tokens, nav){
+    var MAX = 20;
+    var h = document.createElement('div'); h.className = 'ms-group';
+    h.textContent = 'KEEP · ' + list.length + ' catatan';
+    holder.appendChild(h);
+    list.slice(0, MAX).forEach(function(r){
+      var card = document.createElement('div'); card.className = 'ms-note';
+      if (r.title){
+        var t = document.createElement('div'); t.className = 'ms-ntitle';
+        t.appendChild(hl(r.title, tokens)); card.appendChild(t);
+      }
+      if (r.thumb){
+        var im = document.createElement('img');
+        im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+        if (r.full && r.full !== r.thumb) im.dataset.fb = r.full;
+        im.addEventListener('error', function(){
+          if (im.dataset.fb){ var f = im.dataset.fb; im.dataset.fb = ''; im.src = f; }
+          else im.style.display = 'none';
+        });
+        im.src = r.thumb;
+        card.appendChild(im);
+      }
+      if (r.text){
+        var x = document.createElement('div'); x.className = 'ms-ntext';
+        x.appendChild(hl(r.text.length > 90 ? r.text.slice(0, 90) + '…' : r.text, tokens)); card.appendChild(x);
+      }
+      var meta = document.createElement('div'); meta.className = 'ms-nmeta';
+      meta.textContent = 'Folder: ' + r.folder; card.appendChild(meta);
+      card.addEventListener('click', function(){ openKeepNote(nav, r.id); });
+      holder.appendChild(card);
+    });
+    if (list.length > MAX){
+      var more = document.createElement('div'); more.className = 'ms-empty';
+      more.textContent = '+' + (list.length - MAX) + ' catatan lain — persingkat kata kunci.';
+      holder.appendChild(more);
+    }
+  }
+
+  var runId = 0;
   function run(){
-    var q = input.value.trim().toLowerCase();
+    var q = input.value.trim().toLowerCase(), my = ++runId;
+    var tokens = q.split(/\s+/).filter(Boolean);
     box.classList.toggle('has-text', input.value.length > 0);
     out.textContent = '';
-    var anyNav = false;
     menus().forEach(function(m){
       var nav = document.getElementById(m[1]);
       if (nav) nav.classList.remove('sr-hide');
     });
     if (!q) return;
 
-    var hits = 0;
+    var anyNav = false, pending = 0;
+    function finish(){
+      if (pending === 0 && !anyNav && !out.querySelector('.ms-empty')){
+        var e = document.createElement('div'); e.className = 'ms-empty'; e.textContent = 'Tidak ada hasil.';
+        out.appendChild(e);
+      }
+    }
+
     menus().forEach(function(m){
       var nav = document.getElementById(m[1]), page = document.getElementById(m[2]);
       if (!nav || !page) return;
       if (isPermHidden(nav)) return;
-      var label = String(m[3]).toLowerCase();
-      var labelHit = label.indexOf(q) > -1;
+      var labelHit = String(m[3]).toLowerCase().indexOf(q) > -1;
+
+      if (m[0] === 'keep'){
+        var holder = document.createElement('div'); holder.className = 'ms-keep'; out.appendChild(holder);
+        if (labelHit) anyNav = true; else nav.classList.add('sr-hide');
+        pending++;
+        askKeep(q, function(res){
+          if (my !== runId) return;
+          pending--;
+          if (res === null){
+            var text = pageText(page), n = count(text, q);
+            if (n){ nav.classList.remove('sr-hide'); anyNav = true; holder.appendChild(snippetRow(m, nav, text, n, q)); }
+          } else if (res.length){
+            nav.classList.remove('sr-hide'); anyNav = true; renderKeep(holder, res, tokens, nav);
+          }
+          finish();
+        });
+        return;
+      }
+
       var text = pageText(page);
       var n = count(text, q);
       if (!labelHit && !n){ nav.classList.add('sr-hide'); return; }
       anyNav = true;
-      if (n){
-        hits++;
-        var row = document.createElement('div'); row.className = 'ms-hit';
-        var t = document.createElement('div'); t.className = 'ms-title';
-        t.textContent = m[3] + (n > 1 ? ' · ' + n + ' cocok' : '');
-        var sn = document.createElement('div'); sn.className = 'ms-snip';
-        sn.appendChild(snippet(text, q));
-        row.appendChild(t); row.appendChild(sn);
-        row.addEventListener('click', function(){ nav.click(); });
-        out.appendChild(row);
-      }
+      if (n) out.appendChild(snippetRow(m, nav, text, n, q));
     });
-    if (!anyNav){
-      var e = document.createElement('div'); e.className = 'ms-empty'; e.textContent = 'Tidak ada hasil.';
-      out.appendChild(e);
-    }
+    finish();
   }
 
   input.addEventListener('input', function(){
