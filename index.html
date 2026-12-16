@@ -3348,12 +3348,25 @@ try{
     }, 1500);
   }
 
-  function openKeepNote(nav, id){
-    nav.click();
+  var pendingOpen = null;
+  function sendKeepFilter(q, id){
     var fr = document.getElementById('keepFrame');
-    setTimeout(function(){
-      try { fr.contentWindow.postMessage({ type: 'keepOpen', id: id }, '*'); } catch (e) {}
-    }, 60);
+    try { fr.contentWindow.postMessage({ type: 'keepFilter', q: q, id: id || null }, '*'); } catch (e) {}
+  }
+  function openKeepNote(nav, id){
+    pendingOpen = id;   // dibaca oleh listener klik menu KEEP di bawah
+    nav.click();
+  }
+  // Membuka menu KEEP (klik menu atau klik hasil) saat kolom Search terisi:
+  // Keep otomatis masuk ke folder catatan yang dicari & hanya menampilkan yang cocok.
+  var navKeepEl = document.getElementById('navKeep');
+  if (navKeepEl){
+    navKeepEl.addEventListener('click', function(){
+      var id = pendingOpen; pendingOpen = null;
+      var q = input.value.trim();
+      if (!q) return;
+      setTimeout(function(){ sendKeepFilter(q, id); }, 60);
+    });
   }
 
   function renderKeep(holder, list, tokens, nav){
@@ -3399,6 +3412,7 @@ try{
     var q = input.value.trim().toLowerCase(), my = ++runId;
     var tokens = q.split(/\s+/).filter(Boolean);
     box.classList.toggle('has-text', input.value.length > 0);
+    if (!q) sendKeepFilter('');
     out.textContent = '';
     menus().forEach(function(m){
       var nav = document.getElementById(m[1]);
