@@ -973,6 +973,29 @@ html.ag-fast body.auth-locked{overflow:visible}
 .ags-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ags-saved{margin-left:auto;font-size:12px;color:#6ee796}
 @media (max-width:560px){.ags-grid{grid-template-columns:1fr}.ags-user-top{flex-wrap:wrap}.ags-actions{width:100%}.ags-actions .ags-btn{flex:1}}
+
+/* ===== RIWAYAT EDIT (tombol i di Pengaturan Staff, khusus owner) ===== */
+.ags-titlerow{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.ags-titlerow h3{margin:0}
+.ags-info{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(124,92,255,.7);background:rgba(124,92,255,.14);color:#c9b8ff;cursor:pointer;font:italic 700 14px/1 Georgia,'Times New Roman',serif;display:grid;place-items:center;padding:0;transition:background .15s,color .15s,box-shadow .15s}
+.ags-info:hover{background:rgba(124,92,255,.35);color:#fff;box-shadow:0 0 12px rgba(124,92,255,.5)}
+#agLog{z-index:20001}
+.agl-card{width:min(720px,100%)}
+.agl-tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid rgba(255,255,255,.08);align-items:center}
+.agl-tools select,.agl-tools input{height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#1c1c28;color:#f3ede7;font-size:12.5px;padding:0 10px;font-family:inherit;outline:none;min-width:0}
+.agl-tools input{flex:1 1 150px}
+.agl-tools select:focus,.agl-tools input:focus{border-color:rgba(124,92,255,.7)}
+.agl-item{display:flex;gap:12px;align-items:flex-start;background:#1c1c28;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:11px 14px;margin-bottom:9px}
+.agl-main{min-width:0;flex:1}
+.agl-who{font-weight:700;font-size:13.5px}
+.agl-mail{font-size:12px;color:#a9a9bb;word-break:break-all}
+.agl-act{margin-top:6px;font-size:12.5px;color:#e6f5cb;line-height:1.45}
+.agl-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;border:1px solid rgba(110,231,150,.5);background:rgba(110,231,150,.1);color:#a3e635;font-size:11px;font-weight:700;letter-spacing:.03em}
+.agl-det{display:block;margin-top:2px;font-size:11.5px;color:#8b8b9a;word-break:break-all}
+.agl-time{margin-top:6px;font-size:11.5px;color:#8b8b9a}
+.agl-del{flex:none;height:30px;padding:0 10px;font-size:12px}
+.ags-footnote{padding:10px 22px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#8b8b9a;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ags-footnote span{flex:1 1 200px}
 /* layar "akses belum diberikan" di gerbang login */
 .ag-only-noaccess{display:none}
 #authGate[data-mode="noaccess"] .ag-only-noaccess{display:block;animation:agIn .4s ease}
@@ -1074,7 +1097,7 @@ try{
   <div class="ags-card" role="dialog" aria-modal="true" aria-labelledby="agsTitle">
     <div class="ags-head">
       <div>
-        <h3 id="agsTitle">Pengaturan Staff</h3>
+        <div class="ags-titlerow"><h3 id="agsTitle">Pengaturan Staff</h3><button type="button" class="ags-info" id="agsInfo" aria-label="Riwayat edit" title="Riwayat edit dashboard (hanya owner)">i</button></div>
         <p>Akun staff yang sudah mendaftar. Atur menu dashboard yang boleh mereka akses.</p>
       </div>
       <button type="button" class="ags-x" id="agsClose" aria-label="Tutup">&#10005;</button>
@@ -1083,6 +1106,24 @@ try{
   </div>
 </div>
 
+
+<div id="agLog" class="ags-backdrop" aria-hidden="true">
+  <div class="ags-card agl-card" role="dialog" aria-modal="true" aria-labelledby="aglTitle">
+    <div class="ags-head">
+      <div>
+        <h3 id="aglTitle">Riwayat Edit Dashboard</h3>
+        <p>Siapa saja yang mengedit menu dashboard: nama, email, tanggal &amp; jam. Hanya owner yang bisa melihat dan menghapus riwayat ini.</p>
+      </div>
+      <button type="button" class="ags-x" id="aglClose" aria-label="Tutup">&#10005;</button>
+    </div>
+    <div class="agl-tools">
+      <select id="aglFilter" aria-label="Filter menu"></select>
+      <input type="text" id="aglSearch" placeholder="Cari nama / email..." autocomplete="off">
+      <button type="button" class="ags-btn danger" id="aglClear">Hapus semua</button>
+    </div>
+    <div class="ags-body" id="aglBody"></div>
+  </div>
+</div>
 
 <!--
   Topbar khusus tampilan mobile (<=760px) — berisi tombol hamburger untuk
@@ -1783,6 +1824,9 @@ try{
     if (cur.offStaff){ cur.offStaff(); cur.offStaff = null; }
     gear.classList.remove('show');
     closeStaff();
+    if (typeof offLog !== 'undefined' && offLog){ offLog(); offLog = null; }
+    closeLog();
+    cur.user = null;
     staffData = null; staffErr = '';
   }
   // Keluar / akun dihapus: hentikan pemantau + hapus cache izin dan nama.
@@ -1801,6 +1845,7 @@ try{
   function startAccess(user){
     stopListeners();
     cur.owner = isOwner(user);
+    cur.user = user;
     setBrandName(user);
     saveProfile(user);
     if (cur.owner){
@@ -1976,6 +2021,211 @@ try{
     }
     staffBody.scrollTop = keep;
   }
+
+
+  // =====================================================================
+  // RIWAYAT EDIT — dicatat ke Firebase "editLog/{id}":
+  //   uid, nama, email, menu (kunci), menuNama, aksi, detail, waktu
+  // Sumber catatan: (1) tulis data Firebase (set/update/push/remove) di index.html & iframe sama-origin,
+  // (2) request tulis ke Supabase dari iframe, (3) klik tombol Simpan/Hapus/Tambah/dst. (cadangan),
+  // (4) pemanggilan manual window.agLogEdit(kunciMenu, aksi, detail) — bisa dari iframe: parent.agLogEdit(...)
+  // Hanya OWNER yang bisa membuka (tombol "i") dan menghapus riwayat. Pengamanan sebenarnya: Rules Firebase.
+  // =====================================================================
+  var LOG_PATH = 'editLog';
+  var logModal = byId('agLog'), logBody = byId('aglBody'), logFilter = byId('aglFilter'), logSearch = byId('aglSearch');
+  var logData = null, logErr = '', offLog = null;
+  var logRecent = {}, logLast = {};
+
+  function menuByKey(k){ return MENUS.filter(function(m){ return m[0] === k; })[0] || null; }
+  function menuOfEl(el){
+    while (el && el !== document.body){
+      if (el.id) for (var i = 0; i < MENUS.length; i++) if (MENUS[i][2] === el.id) return MENUS[i];
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function activeMenu(){
+    var act = document.querySelector('.sidebar .nav-item.active');
+    return (act && MENUS.filter(function(m){ return m[1] === act.id; })[0]) || null;
+  }
+  function logName(){
+    var u = cur.user; if (!u) return '';
+    return (u.displayName || '').trim() || (u.email || '').split('@')[0];
+  }
+  function writeLog(m, aksi, detail){
+    var u = cur.user;
+    if (!u || !fdb || !m) return;
+    var key = m[0] + '|' + aksi + '|' + (detail || ''), now = Date.now();
+    if (logRecent[key] && now - logRecent[key] < 20000) return;   // cegah catatan beruntun yang sama (mis. mengetik)
+    logRecent[key] = now; logLast[m[0]] = now;
+    var rec = { uid: u.uid, nama: logName(), email: u.email || '', menu: m[0], menuNama: m[3], aksi: aksi,
+                waktu: firebase.database.ServerValue.TIMESTAMP };
+    if (detail) rec.detail = String(detail).slice(0, 160);
+    try {
+      fdb.ref(LOG_PATH).push(rec).catch(function(e){ console.warn('[Riwayat edit] gagal menyimpan (cek Rules):', e && e.message); });
+    } catch (e) {}
+  }
+  window.agLogEdit = function(menuKey, aksi, detail){
+    writeLog(menuByKey(menuKey) || activeMenu(), aksi || 'Mengedit data', detail);
+  };
+
+  // --- patch tulis Firebase (satu namespace firebase = main window ATAU satu iframe) ---
+  function patchFirebase(fb, getMenu){
+    try {
+      var R = fb.database.Reference.prototype;
+      if (R.__agPatched) return;
+      R.__agPatched = true;
+      var VERB = { set: 'Ubah data', update: 'Ubah data', transaction: 'Ubah data', remove: 'Hapus data', push: 'Tambah data' };
+      Object.keys(VERB).forEach(function(fn){
+        var orig = R[fn];
+        if (typeof orig !== 'function') return;
+        R[fn] = function(){
+          try {
+            var pth = decodeURIComponent(String(this.toString()).replace(/^https?:\/\/[^\/]+\/?/, ''));
+            var skip = /^(editLog|dashboardUsers)(\/|$)/.test(pth) || (fn === 'push' && arguments.length === 0);
+            if (!skip){
+              var seg = pth.split('/').filter(Boolean).slice(0, 2).join('/');
+              writeLog(getMenu(), VERB[fn], seg ? 'Data: ' + seg : '');
+            }
+          } catch (e) {}
+          return orig.apply(this, arguments);
+        };
+      });
+    } catch (e) {}
+  }
+  patchFirebase(firebase, activeMenu);
+
+  // --- pasang pemantau pada iframe menu yang sama-origin ---
+  var CLICK_RE = /(simpan|hapus|tambah|save|delete|remove|\badd\b|edit|ubah|update|upload|unggah|pulihkan|restore|kirim|buat|\bpin\b|reset)/i;
+  function onClickLog(ev, m){
+    try {
+      if (!m) return;
+      var t = ev.target && ev.target.closest && ev.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]');
+      if (!t) return;
+      var txt = ((t.innerText || t.value || '') + ' ' + (t.getAttribute('title') || '') + ' ' + (t.getAttribute('aria-label') || '')).trim().replace(/\s+/g, ' ');
+      if (!txt || !CLICK_RE.test(txt)) return;
+      var at = Date.now();
+      setTimeout(function(){
+        if ((logLast[m[0]] || 0) >= at) return;   // sudah tercatat oleh pemantau tulis data (lebih detail)
+        writeLog(m, 'Klik: ' + txt.slice(0, 50));
+      }, 2500);
+    } catch (e) {}
+  }
+  function attachFrame(fr){
+    var w; try { w = fr.contentWindow; void w.document; } catch (e) { return; }   // lintas-origin: tidak bisa dipantau
+    var m = menuOfEl(fr); if (!m || !w) return;
+    if (!w.__agLog){
+      w.__agLog = true;
+      w.document.addEventListener('click', function(ev){ onClickLog(ev, m); }, true);
+      try {
+        var of = w.fetch;
+        if (typeof of === 'function') w.fetch = function(input, init){
+          try {
+            var url = typeof input === 'string' ? input : ((input && input.url) || '');
+            var meth = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+            if (meth !== 'GET' && meth !== 'HEAD' && meth !== 'OPTIONS' && /supabase/i.test(url) && !/\/auth\/v1\//.test(url)){
+              var pth = url.replace(/^https?:\/\/[^\/]+/, '').split('?')[0];
+              var aksi = /\/storage\//.test(pth) ? (meth === 'DELETE' ? 'Hapus file' : 'Unggah file') : (meth === 'DELETE' ? 'Hapus data' : (meth === 'POST' ? 'Tambah data' : 'Ubah data'));
+              writeLog(m, aksi, pth.slice(0, 80));
+            }
+          } catch (e) {}
+          return of.apply(this, arguments);
+        };
+      } catch (e) {}
+    }
+    if (!w.__agFb && w.firebase && w.firebase.database){ w.__agFb = true; patchFirebase(w.firebase, function(){ return m; }); }
+  }
+  setInterval(function(){
+    if (!cur.user) return;
+    var f = document.getElementsByTagName('iframe');
+    for (var i = 0; i < f.length; i++) attachFrame(f[i]);
+  }, 2000);
+  document.addEventListener('click', function(ev){
+    if (!cur.user || ev.target.closest('#agStaff,#agLog,#authGate')) return;
+    onClickLog(ev, menuOfEl(ev.target));
+  }, true);
+
+  // --- tampilan riwayat (owner) ---
+  function fmtFull(ts){
+    if (!ts) return '-';
+    try { return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    catch (e) { return '-'; }
+  }
+  function logList(){
+    var q = String(logSearch.value || '').trim().toLowerCase(), f = logFilter.value;
+    return Object.keys(logData || {}).map(function(id){ var r = logData[id] || {}; r.id = id; return r; })
+      .filter(function(r){ return (!f || r.menu === f) && (!q || (String(r.nama || '') + ' ' + String(r.email || '')).toLowerCase().indexOf(q) > -1); })
+      .sort(function(a, b){ return (b.waktu || 0) - (a.waktu || 0); });
+  }
+  function renderLog(){
+    if (!logModal.classList.contains('show')) return;
+    var keep = logBody.scrollTop;
+    logBody.textContent = '';
+    var clr = byId('aglClear');
+    if (logErr){
+      logBody.appendChild(mk('div', 'ags-err', 'Riwayat tidak bisa dibaca: ' + logErr + '. Pastikan Rules Firebase mengizinkan owner membaca \"editLog\".'));
+      clr.disabled = true; return;
+    }
+    if (!logData){ logBody.appendChild(mk('div', 'ags-note', 'Memuat riwayat\u2026')); clr.disabled = true; return; }
+    var list = logList();
+    clr.disabled = !list.length;
+    clr.textContent = (logFilter.value || logSearch.value) ? 'Hapus yang tampil (' + list.length + ')' : 'Hapus semua';
+    logBody.appendChild(mk('div', 'ags-sec', 'RIWAYAT EDIT (' + list.length + ')'));
+    if (!list.length) logBody.appendChild(mk('div', 'ags-note', 'Belum ada riwayat edit.'));
+    list.forEach(function(r){
+      var it = mk('div', 'agl-item');
+      it.appendChild(mk('div', 'ags-av', String(r.nama || r.email || '?').trim().charAt(0).toUpperCase() || '?'));
+      var mn = mk('div', 'agl-main');
+      mn.appendChild(mk('div', 'agl-who', r.nama || '(tanpa nama)'));
+      mn.appendChild(mk('div', 'agl-mail', r.email || '-'));
+      var act = mk('div', 'agl-act');
+      act.appendChild(mk('span', 'agl-tag', r.menuNama || r.menu || '-'));
+      act.appendChild(document.createTextNode(r.aksi || 'Mengedit'));
+      if (r.detail) act.appendChild(mk('span', 'agl-det', r.detail));
+      mn.appendChild(act);
+      mn.appendChild(mk('div', 'agl-time', fmtFull(r.waktu)));
+      it.appendChild(mn);
+      var del = mk('button', 'ags-btn danger agl-del', 'Hapus'); del.type = 'button';
+      del.onclick = function(){ fdb.ref(LOG_PATH + '/' + r.id).remove().catch(function(e){ alert('Gagal menghapus: ' + ((e && e.message) || '')); }); };
+      it.appendChild(del);
+      logBody.appendChild(it);
+    });
+    logBody.scrollTop = keep;
+  }
+  function openLog(){
+    if (!cur.owner || !fdb) return;
+    if (!logFilter.options.length){
+      logFilter.appendChild(new Option('Semua menu', ''));
+      MENUS.forEach(function(m){ logFilter.appendChild(new Option(m[3], m[0])); });
+    }
+    logModal.classList.add('show'); logModal.setAttribute('aria-hidden', 'false');
+    if (!offLog){
+      var ref = fdb.ref(LOG_PATH).orderByChild('waktu').limitToLast(300);
+      var cb = ref.on('value', function(snap){ logData = snap.val() || {}; logErr = ''; renderLog(); },
+        function(err){ logErr = (err && err.message) || 'ditolak'; offLog = null; renderLog(); });
+      offLog = function(){ ref.off('value', cb); };
+    }
+    renderLog();
+  }
+  function closeLog(){
+    logModal.classList.remove('show'); logModal.setAttribute('aria-hidden', 'true');
+  }
+  byId('agsInfo').addEventListener('click', openLog);
+  byId('aglClose').addEventListener('click', closeLog);
+  logModal.addEventListener('click', function(e){ if (e.target === logModal) closeLog(); });
+  logFilter.addEventListener('change', renderLog);
+  logSearch.addEventListener('input', renderLog);
+  byId('aglClear').addEventListener('click', function(){
+    if (!cur.owner || !fdb) return;
+    var list = logList(); if (!list.length) return;
+    if (!confirm('Hapus ' + list.length + ' riwayat edit' + ((logFilter.value || logSearch.value) ? ' yang tampil' : '') + '?\n\nTindakan ini tidak bisa dibatalkan.')) return;
+    var patch = {}; list.forEach(function(r){ patch[r.id] = null; });
+    fdb.ref(LOG_PATH).update(patch).catch(function(e){ alert('Gagal menghapus: ' + ((e && e.message) || '')); });
+  });
+  // Esc: tutup riwayat dulu (modal paling atas), baru pengaturan staff
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && logModal.classList.contains('show')){ closeLog(); e.stopImmediatePropagation(); }
+  }, true);
 
   // pantau status login: buka / tutup gerbang
   auth.onAuthStateChanged(function(user){
@@ -3348,25 +3598,12 @@ try{
     }, 1500);
   }
 
-  var pendingOpen = null;
-  function sendKeepFilter(q, id){
-    var fr = document.getElementById('keepFrame');
-    try { fr.contentWindow.postMessage({ type: 'keepFilter', q: q, id: id || null }, '*'); } catch (e) {}
-  }
   function openKeepNote(nav, id){
-    pendingOpen = id;   // dibaca oleh listener klik menu KEEP di bawah
     nav.click();
-  }
-  // Membuka menu KEEP (klik menu atau klik hasil) saat kolom Search terisi:
-  // Keep otomatis masuk ke folder catatan yang dicari & hanya menampilkan yang cocok.
-  var navKeepEl = document.getElementById('navKeep');
-  if (navKeepEl){
-    navKeepEl.addEventListener('click', function(){
-      var id = pendingOpen; pendingOpen = null;
-      var q = input.value.trim();
-      if (!q) return;
-      setTimeout(function(){ sendKeepFilter(q, id); }, 60);
-    });
+    var fr = document.getElementById('keepFrame');
+    setTimeout(function(){
+      try { fr.contentWindow.postMessage({ type: 'keepOpen', id: id }, '*'); } catch (e) {}
+    }, 60);
   }
 
   function renderKeep(holder, list, tokens, nav){
@@ -3412,7 +3649,6 @@ try{
     var q = input.value.trim().toLowerCase(), my = ++runId;
     var tokens = q.split(/\s+/).filter(Boolean);
     box.classList.toggle('has-text', input.value.length > 0);
-    if (!q) sendKeepFilter('');
     out.textContent = '';
     menus().forEach(function(m){
       var nav = document.getElementById(m[1]);
