@@ -708,6 +708,15 @@ function applySearch(){
     }
   });
 
+  /* Auto-pindah tab: kalau tab aktif tidak punya hasil, lompat ke tab pertama yang punya hasil */
+  if(q){
+    const hasHits = name => { const c = countMatches(name); return typeof c === "number" && c > 0; };
+    if(!hasHits(activeSheet)){
+      const target = SHEETS.find(hasHits);
+      if(target) switchTab(target);
+    }
+  }
+
   buildTabs();
   SHEETS.forEach(name => { if(state[name].isFaq || state[name].headers) renderTable(name); });
 
