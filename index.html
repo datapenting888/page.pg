@@ -3574,6 +3574,7 @@ try{
   function fillHarianSearch(q){
     if (!q) return;
     var fr = document.getElementById('dataPentingFrame') || document.querySelector('#pageDataPenting iframe');
+    var applied = false;
     function put(){
       try { fr.contentWindow.postMessage({ type: 'harianSearch', q: q }, '*'); } catch (e) {}
       var d; try { d = fr.contentDocument; } catch (e) { return; }
@@ -3585,11 +3586,14 @@ try{
         if (/cari|search|telusuri/i.test(ph)){ box = els[i]; break; }
       }
       if (!box) box = els[0];
-      if (!box || box.value === q) return;
+      if (!box) return;
+      if (applied && box.value !== '') return;   // sudah terisi: jangan timpa ketikan pengguna
+      applied = true;
+      if (box.value === q) return;
       box.value = q;
       ['input', 'keyup', 'change'].forEach(function(t){ box.dispatchEvent(new Event(t, { bubbles: true })); });
     }
-    [80, 600, 1600].forEach(function(ms){ setTimeout(put, ms); });   // iframe bisa belum siap saat menu baru dibuka
+    [80, 600, 1600, 3500].forEach(function(ms){ setTimeout(put, ms); });   // iframe bisa belum siap saat menu baru dibuka
   }
 
   function snippetRow(m, nav, text, n, q){
@@ -3600,8 +3604,7 @@ try{
     sn.appendChild(snippet(text, q));
     row.appendChild(t); row.appendChild(sn);
     row.addEventListener('click', function(){
-      nav.click();
-      if (m[0] === 'dataPenting') fillHarianSearch(input.value.trim());
+      nav.click();   // untuk PK HARIAN, listener di nav sudah mengisi kolom "Cari data"
     });
     return row;
   }
@@ -3739,6 +3742,13 @@ try{
     });
     finish();
   }
+
+  // Klik menu PK HARIAN langsung di sidebar (bukan baris hasil) juga mengisi kolom "Cari data" dengan kata kunci aktif
+  var navHarian = document.getElementById('navDataPenting');
+  if (navHarian) navHarian.addEventListener('click', function(){
+    var q = input.value.trim();
+    if (q) fillHarianSearch(q);
+  });
 
   input.addEventListener('input', function(){
     clearTimeout(timer); timer = setTimeout(run, 150);
