@@ -2,17 +2,48 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DATA SCREENSHOT</title>
+
 <!--
-  Halaman "DATA SCREENSHOT" — dipisah dari index.html. Ditampilkan lewat iframe
-  di dalam dashboard UY LAB (pola sama seperti cara-betting.html). Untuk mengubah
-  tabel, kolom, tampilan, atau logikanya, cukup edit file ini — TIDAK perlu
-  mengubah index.html.
-  Data tersimpan di Firebase Realtime Database path "dataScreenshot".
+  =====================================================================
+  DATA SCREENSHOT — file TERPISAH (dulu menyatu di index.html)
+  Ditampilkan lewat <iframe id="dataScreenshotFrame"> di dalam menu
+  "DATA SCREENSHOT" pada index.html. Untuk mengubah tampilan, isi tabel,
+  atau logika menu ini, cukup edit file ini — TIDAK perlu mengubah index.html.
+
+  Isi file (urut dari atas):
+    1) <style> pertama  : style khusus menu (class ".ds-scope", ".ds-toast-notif")
+    2) <style> kedua    : aturan dasar yang dulu didapat dari index.html
+    3) <div class="ds-scope"> : tampilan halaman (kontrol cari + tabel)
+    4) Firebase         : config + inisialisasi (path data "dataScreenshot")
+    5) <script>         : seluruh logika menu (fungsi berawalan "ds")
+    (+ script kecil "penyelaras ukuran" di <head>, lihat komentarnya)
+  =====================================================================
 -->
+
+<!--
+  PENYELARAS UKURAN — halaman ini tampil di dalam iframe yang lebih sempit dari
+  jendela dashboard. Script kecil ini membaca lebar jendela dashboard (index.html)
+  supaya ukuran yang dulu bergantung pada lebar jendela (judul, popup informasi,
+  breakpoint 720px) tetap SAMA seperti sebelum dipisah.
+-->
+<script>
+(function(){
+  function syncViewport(){
+    var w = window.innerWidth;
+    try { w = window.parent.innerWidth; } catch (e) {}
+    document.documentElement.style.setProperty('--ds-vw', (w / 100) + 'px');
+    document.documentElement.classList.toggle('ds-narrow', w <= 720);
+  }
+  syncViewport();
+  window.addEventListener('resize', syncViewport);
+  try { window.parent.addEventListener('resize', syncViewport); } catch (e) {}
+})();
+</script>
+
+<!-- 1) STYLE MENU (isi dipindah apa adanya dari index.html) -->
 <style>
-html, body { margin: 0; padding: 0; background: #0a0d1a; }
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 /* =====================================================================
@@ -51,7 +82,7 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
   margin: 0;
   padding: 40px 20px;
   color: var(--ds-text-primary);
-  min-height: calc(100vh - 98px); /* sisakan tinggi topbar + margin supaya tidak overflow */
+  min-height: 100vh; /* kini berdiri sendiri di dalam iframe: tinggi minimum = tinggi iframe (topbar ada di index.html) */
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -122,7 +153,7 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
 .ds-scope h2 {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: clamp(20px, 2.2vw, 28px);
+  font-size: clamp(20px, calc(2.2 * var(--ds-vw, 1vw)), 28px); /* 1vw = 1% lebar jendela dashboard, lihat script penyelaras di bawah */
   background: var(--ds-gold-gradient);
   -webkit-background-clip: text;
   background-clip: text;
@@ -208,7 +239,7 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
     box-shadow: var(--ds-shadow);
     z-index: 20;
     width: 340px;
-    max-width: 80vw;
+    max-width: calc(80 * var(--ds-vw, 1vw));
     line-height: 1.6;
 }
 .ds-scope .info-popup.show { display: block; }
@@ -408,9 +439,9 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
 .ds-scope .ds-copy-open-btn:hover { background: var(--ds-teal); border-color: var(--ds-teal); }
 .ds-scope .ds-copy-open-btn:hover svg { fill: #0f1016; }
 
-@media (max-width: 720px) {
-  .ds-scope .container { padding: 24px 18px 30px; }
-}
+/* Dulu: @media (max-width: 720px) mengikuti lebar jendela dashboard. Kini class
+   "ds-narrow" dipasang di <html> oleh script penyelaras saat jendela dashboard <= 720px. */
+.ds-narrow .ds-scope .container { padding: 24px 18px 30px; }
 
 /* Toast & modal untuk halaman DATA SCREENSHOT — sengaja TIDAK di-scope di
    dalam ".ds-scope" karena posisinya "position:fixed" menutupi seluruh
@@ -440,13 +471,28 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
     transform: translateX(-50%) translateY(0);
 }
 .ds-toast-notif b { color: #f6e7a8; }
-/* Di dalam iframe, tinggi mengikuti iframe */
-.ds-scope { min-height: 100vh; border-radius: 0; }
+</style>
+
+<!--
+  2) ATURAN DASAR — dulu menu ini otomatis ikut aturan global index.html
+  (reset margin/padding, font dasar, teks tebal). Karena kini berdiri sendiri
+  di dalam iframe, aturan itu dipasang di sini supaya tampilannya TETAP SAMA.
+  Jangan dihapus kecuali ingin mengubah gaya dasar halaman ini.
+-->
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  * { font-weight: bold !important; }
+  html, body { background: transparent; }
 </style>
 </head>
 <body>
 
-<div class="panel" style="padding:0; background:transparent;">
+<!-- 3) TAMPILAN HALAMAN -->
     <div class="ds-scope">
       <div class="container">
         <h2>DATA REKENING &amp; BUKTI SCREENSHOT</h2>
@@ -497,11 +543,16 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
         </div>
       </div>
     </div>
-  </div>
 
 <div id="dsToastNotif" class="ds-toast-notif"></div>
 
+<!--
+  4) FIREBASE — config sama dengan index.html. firebase-auth dimuat agar sesi
+  login dashboard (satu domain) ikut terbawa ke halaman ini, sehingga aturan
+  (Rules) Firebase yang mensyaratkan login tetap terpenuhi.
+-->
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
 <script>
   const firebaseConfig = {
@@ -514,7 +565,7 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
     appId: "1:384090086406:web:c111526d2f4202d502b787"
   };
   if (typeof firebase === 'undefined') {
-    console.error('[Firebase] SDK gagal dimuat dari CDN di data-screenshot.html. Cek koneksi internet atau ad-blocker.');
+    console.error('[Firebase] SDK gagal dimuat dari CDN di data-screenshot.html (cek koneksi internet atau ad-blocker).');
   } else {
     try {
       firebase.initializeApp(firebaseConfig);
@@ -524,6 +575,7 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
   }
 </script>
 
+<!-- 5) LOGIKA MENU (dipindah apa adanya dari index.html) -->
 <script>
 (function(){
     // -----------------------------------------------------------------
@@ -532,10 +584,9 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
     // (dibutuhkan karena dipanggil dari atribut onclick/onblur/onchange di
     // HTML) supaya tidak bentrok dengan script menu lain di dashboard ini.
     //
-    // Penyimpanan data: Firebase Realtime Database, path "dataScreenshot",
-    // memakai instance Firebase yang SAMA dengan menu "Result & Jadwal
-    // Pasaran" (firebaseConfig & firebase.initializeApp sudah dijalankan
-    // di sana, di sini kita cukup panggil firebase.database() lagi).
+    // Penyimpanan data: Firebase Realtime Database, path "dataScreenshot".
+    // firebaseConfig & firebase.initializeApp dijalankan di bagian bawah
+    // file ini (file ini berdiri sendiri, tampil lewat iframe di index.html).
     // Data disinkron real-time lewat listener child_added/child_changed/
     // child_removed, dan baris yang timestamp-nya sudah lebih dari 21 hari
     // (3 minggu) otomatis dihapus dari Firebase saat menu ini dibuka.
@@ -615,10 +666,8 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
 
     // Inisialisasi koneksi ke Firebase Realtime Database & pasang listener
     // real-time untuk path "dataScreenshot". Dipanggil sekali saat halaman
-    // dimuat (firebase.initializeApp() sendiri sudah dipanggil sekali di
-    // blok script menu "Result & Jadwal Pasaran", jadi TIDAK dipanggil lagi
-    // di sini supaya tidak error "Firebase App named '[DEFAULT]' already
-    // exists").
+    // dimuat (firebase.initializeApp() sudah dipanggil di blok script
+    // firebaseConfig pada file ini, jadi TIDAK dipanggil lagi di sini).
     let dsInitRetryCount = 0;
     const DS_INIT_MAX_RETRY = 10;
 
@@ -962,9 +1011,27 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
     }
 
     let dsToastTimer = null;
+
+    // Halaman ini tampil di dalam iframe, tapi toast dulunya muncul di tengah-bawah
+    // JENDELA dashboard. Fungsi ini menggeser posisinya supaya tetap sama
+    // (kalau file dibuka langsung tanpa iframe / lintas-origin: pakai posisi bawaan CSS).
+    function dsPositionToast(toast) {
+        try {
+            const fe = window.frameElement;
+            if (!fe) return;
+            const r = fe.getBoundingClientRect();
+            const pw = window.parent.innerWidth, ph = window.parent.innerHeight;
+            toast.style.left = (pw / 2 - r.left) + 'px';
+            toast.style.bottom = (24 + r.bottom - ph) + 'px';
+            toast.style.width = 'max-content';
+            toast.style.maxWidth = Math.min(420, pw / 2) + 'px';
+        } catch (e) { /* posisi bawaan CSS */ }
+    }
+
     function dsShowToast(message, duration = 6000) {
         const toast = document.getElementById('dsToastNotif');
         toast.innerHTML = message;
+        dsPositionToast(toast);
         toast.classList.add('show');
         clearTimeout(dsToastTimer);
         dsToastTimer = setTimeout(() => {
@@ -1115,6 +1182,5 @@ html, body { margin: 0; padding: 0; background: #0a0d1a; }
     window.dsHandleOpenUploadSite = dsHandleOpenUploadSite;
 })();
 </script>
-
 </body>
 </html>
