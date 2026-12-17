@@ -3598,6 +3598,20 @@ try{
     }, 1500);
   }
 
+  // Buka Keep dengan hasil pencarian: kalau semua hasil ada di SATU folder -> masuk folder itu;
+  // kalau tersebar di beberapa folder -> tampilan "Utama". Kata kunci diisikan ke kolom "Telusuri catatan…"
+  // Keep dan hanya kartu yang cocok yang ditampil (ditangani keep.html lewat pesan 'keepShowSearch').
+  function openKeepSearch(nav, q, list){
+    var names = [];
+    list.forEach(function(r){ var f = r.folder || 'Utama'; if (names.indexOf(f) < 0) names.push(f); });
+    var msg = { type: 'keepShowSearch', q: q, folder: names.length === 1 ? names[0] : null, folders: names };
+    nav.click();
+    var fr = document.getElementById('keepFrame');
+    [60, 700].forEach(function(ms){   // diulang sekali: iframe bisa belum siap saat menu baru dibuka
+      setTimeout(function(){ try { fr.contentWindow.postMessage(msg, '*'); } catch (e) {} }, ms);
+    });
+  }
+
   function openKeepNote(nav, id){
     nav.click();
     var fr = document.getElementById('keepFrame');
@@ -3610,6 +3624,9 @@ try{
     var MAX = 20;
     var h = document.createElement('div'); h.className = 'ms-group';
     h.textContent = 'KEEP · ' + list.length + ' catatan';
+    h.classList.add('ms-keepgo'); h.style.cursor = 'pointer'; h.title = 'Buka di Keep';
+    var qStr = tokens.join(' ');
+    h.addEventListener('click', function(){ openKeepSearch(nav, qStr, list); });
     holder.appendChild(h);
     list.slice(0, MAX).forEach(function(r){
       var card = document.createElement('div'); card.className = 'ms-note';
@@ -3634,7 +3651,7 @@ try{
       }
       var meta = document.createElement('div'); meta.className = 'ms-nmeta';
       meta.textContent = 'Folder: ' + r.folder; card.appendChild(meta);
-      card.addEventListener('click', function(){ openKeepNote(nav, r.id); });
+      card.addEventListener('click', function(){ openKeepSearch(nav, qStr, list); });
       holder.appendChild(card);
     });
     if (list.length > MAX){
@@ -3703,7 +3720,7 @@ try{
   input.addEventListener('keydown', function(e){
     if (e.key === 'Escape'){ input.value = ''; run(); }
     if (e.key === 'Enter'){
-      var first = out.querySelector('.ms-hit');
+      var first = out.querySelector('.ms-hit') || out.querySelector('.ms-keepgo');
       if (first) first.click();
     }
   });
