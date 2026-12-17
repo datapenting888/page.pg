@@ -3569,6 +3569,29 @@ try{
     return frag;
   }
 
+  // PK HARIAN: kata kunci dari pencarian sidebar (mis. "1. SBO (SBOBET)") juga diisikan ke kolom
+  // "Cari data" di dalam harian-dashboard.html, jadi tulisannya sama di kedua tempat dan hasilnya langsung terfilter.
+  function fillHarianSearch(q){
+    if (!q) return;
+    var fr = document.getElementById('dataPentingFrame') || document.querySelector('#pageDataPenting iframe');
+    function put(){
+      try { fr.contentWindow.postMessage({ type: 'harianSearch', q: q }, '*'); } catch (e) {}
+      var d; try { d = fr.contentDocument; } catch (e) { return; }
+      if (!d || !d.body) return;
+      var els = d.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
+      var box = null;
+      for (var i = 0; i < els.length; i++){
+        var ph = (els[i].getAttribute('placeholder') || '') + ' ' + (els[i].id || '') + ' ' + (els[i].getAttribute('aria-label') || '');
+        if (/cari|search|telusuri/i.test(ph)){ box = els[i]; break; }
+      }
+      if (!box) box = els[0];
+      if (!box || box.value === q) return;
+      box.value = q;
+      ['input', 'keyup', 'change'].forEach(function(t){ box.dispatchEvent(new Event(t, { bubbles: true })); });
+    }
+    [80, 600, 1600].forEach(function(ms){ setTimeout(put, ms); });   // iframe bisa belum siap saat menu baru dibuka
+  }
+
   function snippetRow(m, nav, text, n, q){
     var row = document.createElement('div'); row.className = 'ms-hit';
     var t = document.createElement('div'); t.className = 'ms-title';
@@ -3576,7 +3599,10 @@ try{
     var sn = document.createElement('div'); sn.className = 'ms-snip';
     sn.appendChild(snippet(text, q));
     row.appendChild(t); row.appendChild(sn);
-    row.addEventListener('click', function(){ nav.click(); });
+    row.addEventListener('click', function(){
+      nav.click();
+      if (m[0] === 'dataPenting') fillHarianSearch(input.value.trim());
+    });
     return row;
   }
 
