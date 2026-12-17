@@ -360,492 +360,9 @@
   @media (max-width:400px){
     .card h3{ font-size:15px; letter-spacing:0.2px; }
   }
-
-  /* ---------------- Kolom Search sidebar ---------------- */
-  .sidebar .menu-search{ position:relative; margin:0 0 14px; }
-  .sidebar .menu-search .ms-label{
-    display:block; color:#8b8b9a; font-size:12px; font-weight:700;
-    letter-spacing:1.5px; margin:0 0 6px 6px;
-  }
-  .sidebar .menu-search .ms-box{ position:relative; }
-  .sidebar .menu-search input{
-    width:100%; box-sizing:border-box; padding:10px 34px 10px 12px;
-    border-radius:12px; border:1px solid rgba(110,231,150,0.5);
-    background:#1c1c28; color:#e5e7eb; font-family:Arial, sans-serif; font-size:14px;
-    outline:none; box-shadow:0 0 12px rgba(110,231,150,0.18);
-    transition:border-color .15s ease, box-shadow .15s ease;
-  }
-  .sidebar .menu-search input::placeholder{ color:#6b6b7b; }
-  .sidebar .menu-search input:focus{
-    border-color:rgba(124,92,255,0.75); box-shadow:0 0 16px rgba(124,92,255,0.35);
-  }
-  .sidebar .menu-search .ms-clear{
-    display:none; position:absolute; right:6px; top:50%; transform:translateY(-50%);
-    width:24px; height:24px; border:0; border-radius:50%; background:transparent;
-    color:#a3a3b3; font-size:16px; line-height:1; cursor:pointer;
-  }
-  .sidebar .menu-search .ms-clear:hover{ color:#a78bfa; }
-  .sidebar .menu-search.has-text .ms-clear{ display:block; }
-  .sidebar .nav-item.sr-hide{ display:none !important; }
-  .sidebar .ms-results{ margin:0 0 10px; }
-  .sidebar .ms-results:empty{ display:none; }
-  .sidebar .ms-hit{
-    padding:9px 12px; margin-bottom:8px; border-radius:10px; cursor:pointer;
-    background:#171722; border:1px solid rgba(124,92,255,0.35);
-  }
-  .sidebar .ms-hit:hover{ background:#22222f; border-color:rgba(124,92,255,0.7); }
-  .sidebar .ms-hit .ms-title{ color:#c9b8ff; font-family:Arial,sans-serif; font-size:12.5px; font-weight:700; }
-  .sidebar .ms-hit .ms-snip{ color:#a3a3b3; font-family:Arial,sans-serif; font-size:12px; margin-top:3px; word-break:break-word; }
-  .sidebar .ms-hit mark{ background:rgba(163,230,53,0.28); color:#d9f99d; border-radius:3px; padding:0 1px; }
-  .sidebar .ms-empty{ color:#8b8b9a; font-family:Arial,sans-serif; font-size:12.5px; margin:0 0 12px 6px; }
-
-  .sidebar .ms-keep:empty{ display:none; }
-  .sidebar .ms-group{ margin:0 0 6px 4px; color:#a78bfa; font-family:Arial,sans-serif; font-size:12px; font-weight:700; letter-spacing:.5px; }
-  .sidebar .ms-note{
-    margin-bottom:8px; border-radius:10px; overflow:hidden; cursor:pointer;
-    background:#171722; border:1px solid rgba(110,231,150,0.4);
-    transition:background .15s ease, border-color .15s ease;
-  }
-  .sidebar .ms-note:hover{ background:#22222f; border-color:rgba(110,231,150,0.8); }
-  .sidebar .ms-note .ms-ntitle{
-    padding:8px 10px 6px; font-family:Arial,sans-serif; font-size:13px; font-weight:800;
-    background:linear-gradient(90deg,#34d399,#38bdf8); -webkit-background-clip:text; background-clip:text;
-    color:transparent; -webkit-text-fill-color:transparent; word-break:break-word;
-  }
-  .sidebar .ms-note .ms-ntitle mark{ -webkit-text-fill-color:#d9f99d; background:rgba(163,230,53,0.25); }
-  .sidebar .ms-note img{ display:block; width:100%; max-height:150px; object-fit:cover; background:#0a0d1a; }
-  .sidebar .ms-note .ms-ntext{ padding:6px 10px; color:#a3a3b3; font-family:Arial,sans-serif; font-size:12px; word-break:break-word; }
-  .sidebar .ms-note .ms-nmeta{ padding:0 10px 8px; color:#6b6b7b; font-family:Arial,sans-serif; font-size:11px; }
-  .sidebar .ms-note .ms-ntext mark{ background:rgba(163,230,53,0.28); color:#d9f99d; border-radius:3px; }
 </style>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
-/* =====================================================================
-   Menu "DATA SCREENSHOT" — di-scope lewat class ".ds-scope" (sama seperti
-   ".bola-scope" pada menu PERHITUNGAN BOLA PNG) supaya style di bawah ini
-   TIDAK bocor/bentrok ke menu lain. Palet warna & nuansa gelap+emas
-   sengaja dibuat senada dengan ".bola-scope" agar terlihat konsisten.
-   ===================================================================== */
-.ds-scope {
-  --ds-bg-deep: #0a0d1a;
-  --ds-bg-mid: #12162a;
-  --ds-surface: #161b31;
-  --ds-surface-alt: #1c2138;
-  --ds-border: rgba(255,255,255,0.08);
-  --ds-border-soft: rgba(255,255,255,0.05);
-  --ds-text-primary: #f5f3f8;
-  --ds-text-muted: #9297b3;
-  --ds-teal: #2dd4bf;
-  --ds-teal-dim: rgba(45,212,191,0.15);
-  --ds-shadow: 0 20px 60px rgba(0,0,0,0.45);
-  --ds-gold-light: #f6e7a8;
-  --ds-gold: #d9b45a;
-  --ds-gold-deep: #a7782c;
-  --ds-gold-dim: rgba(217,180,90,0.15);
-  --ds-gold-gradient: linear-gradient(120deg, var(--ds-gold-light) 0%, var(--ds-gold) 45%, var(--ds-gold-deep) 100%);
-}
-
-.ds-scope, .ds-scope *{ box-sizing: border-box; }
-
-.ds-scope {
-  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-  background: radial-gradient(1200px 600px at 15% -10%, #1b1440 0%, transparent 60%),
-              radial-gradient(1000px 500px at 110% 10%, #101c3a 0%, transparent 55%),
-              linear-gradient(180deg, var(--ds-bg-deep) 0%, var(--ds-bg-mid) 100%);
-  background-attachment: fixed;
-  margin: 0;
-  padding: 40px 20px;
-  color: var(--ds-text-primary);
-  min-height: calc(100vh - 98px); /* sisakan tinggi topbar + margin supaya tidak overflow */
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-}
-
-.ds-scope .container {
-  max-width: 100%;
-  margin: auto;
-  background: linear-gradient(180deg, var(--ds-surface) 0%, var(--ds-bg-mid) 100%);
-  padding: 36px 40px 44px;
-  border-radius: 18px;
-  border: 1px solid var(--ds-border);
-  box-shadow: var(--ds-shadow);
-  position: relative;
-  overflow: hidden;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-.ds-scope .container::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 3px;
-  background: var(--ds-gold-gradient);
-  box-shadow: 0 0 14px rgba(217,180,90,0.5);
-  border-radius: 18px 18px 0 0;
-}
-
-.ds-scope .container::after {
-  content: "";
-  position: absolute;
-  bottom: -60px; right: -60px;
-  width: 220px; height: 220px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(217,180,90,0.10) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-.ds-scope .container > * { position: relative; z-index: 1; }
-
-.ds-scope .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ds-gold-light);
-  background: rgba(217,180,90,0.08);
-  border: 1px solid rgba(217,180,90,0.35);
-  padding: 5px 12px;
-  border-radius: 999px;
-  margin-bottom: 18px;
-}
-.ds-scope .eyebrow::before {
-  content: "";
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--ds-gold);
-  box-shadow: 0 0 8px var(--ds-gold);
-}
-
-.ds-scope h2 {
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  font-size: clamp(20px, 2.2vw, 28px);
-  background: var(--ds-gold-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  position: relative;
-  padding-bottom: 16px;
-  margin: 0 0 22px;
-  letter-spacing: -0.01em;
-  filter: drop-shadow(0 0 18px rgba(217,180,90,0.18));
-}
-.ds-scope h2::after {
-  content: "";
-  position: absolute;
-  left: 0; bottom: 0;
-  width: 100%; height: 8px;
-  background:
-    linear-gradient(90deg, transparent 0%, var(--ds-gold) 100%) bottom / 100% 1px no-repeat,
-    radial-gradient(circle at 0 0, var(--ds-gold-light) 0 3px, transparent 4px) left bottom no-repeat;
-  opacity: 0.9;
-}
-
-.ds-scope .controls {
-    margin-bottom: 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    position: relative;
-    z-index: 10;
-}
-.ds-scope .left-controls {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    flex-wrap: wrap;
-}
-.ds-scope .info-container {
-    position: relative;
-    display: inline-block;
-}
-.ds-scope .info-btn {
-    background: var(--ds-gold-gradient);
-    color: #1c1608;
-    border: none;
-    padding: 8px 14px;
-    border-radius: 999px;
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 700;
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    box-shadow: 0 8px 20px rgba(217,180,90,0.25);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-.ds-scope .info-btn:hover { filter: brightness(1.08); box-shadow: 0 10px 26px rgba(217,180,90,0.35); transform: translateY(-1px); }
-.ds-scope .info-icon {
-    width: 17px;
-    height: 17px;
-    background-color: #1c1608;
-    color: var(--ds-gold-light);
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 800;
-}
-.ds-scope .info-popup {
-    display: none;
-    position: absolute;
-    top: 42px;
-    left: 0;
-    background: var(--ds-surface-alt);
-    border: 1px solid rgba(217,180,90,0.35);
-    padding: 14px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    color: var(--ds-text-primary);
-    box-shadow: var(--ds-shadow);
-    z-index: 20;
-    width: 340px;
-    max-width: 80vw;
-    line-height: 1.6;
-}
-.ds-scope .info-popup.show { display: block; }
-.ds-scope .info-popup b { color: var(--ds-gold-light); }
-.ds-scope .info-popup ul { margin: 8px 0 0 15px; padding: 0; }
-.ds-scope .info-popup li { margin-bottom: 8px; }
-
-.ds-scope .search-wrapper {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-.ds-scope .search-wrapper svg {
-    position: absolute;
-    left: 12px;
-    width: 16px;
-    height: 16px;
-    fill: var(--ds-text-muted);
-    pointer-events: none;
-}
-.ds-scope .search-box {
-    padding: 9px 14px 9px 36px;
-    border: 1px solid var(--ds-border);
-    border-radius: 999px;
-    font-size: 13px;
-    width: 180px;
-    background: rgba(255,255,255,0.03);
-    color: var(--ds-text-primary);
-    outline: none;
-    font-family: 'Inter', sans-serif;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-.ds-scope .search-box::placeholder { color: var(--ds-text-muted); }
-.ds-scope .search-box:focus {
-    background: rgba(217,180,90,0.06);
-    border-color: var(--ds-gold);
-    box-shadow: 0 0 0 3px var(--ds-gold-dim);
-}
-.ds-scope .date-search-wrapper { margin-left: 4px; }
-.ds-scope .date-search-box {
-    padding: 9px 14px;
-    width: 145px;
-    text-align: center;
-    cursor: pointer;
-    color-scheme: dark;
-}
-.ds-scope .date-search-box::-webkit-calendar-picker-indicator {
-    filter: invert(0.75) sepia(1) saturate(4) hue-rotate(5deg);
-    cursor: pointer;
-}
-
-.ds-scope .table-scroll {
-  margin-top: 4px;
-  overflow: auto;
-  border-radius: 12px;
-  border: 1px solid var(--ds-border);
-  flex: 1;
-  min-height: 200px;
-}
-.ds-scope .table-scroll thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.ds-scope table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  background: transparent;
-}
-.ds-scope th {
-  background: var(--ds-surface-alt);
-  color: var(--ds-gold-light);
-  text-align: center;
-  padding: 14px 8px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 700;
-  border-bottom: 1px solid rgba(217,180,90,0.25);
-}
-.ds-scope td {
-  border-bottom: 1px solid var(--ds-border-soft);
-  padding: 8px;
-  text-align: center;
-  vertical-align: middle;
-  background: rgba(255,255,255,0.015);
-  color: var(--ds-text-primary);
-}
-.ds-scope tbody tr:last-child td { border-bottom: none; }
-
-.ds-scope input[type="text"], .ds-scope select {
-    width: 90%;
-    height: 38px;
-    box-sizing: border-box;
-    padding: 0 7px;
-    border: 1px solid var(--ds-border);
-    border-radius: 6px;
-    text-align: center;
-    font-size: 13px;
-    background: rgba(255,255,255,0.03);
-    color: var(--ds-text-primary);
-    font-family: 'Inter', sans-serif;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-.ds-scope select {
-    /* Hilangkan ikon panah bawaan browser pada dropdown JENIS */
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-image: none;
-}
-.ds-scope select option {
-    /* Beri warna latar gelap & teks terang supaya nama-nama bank pada
-       daftar pilihan tetap terbaca jelas (bukan putih di atas putih). */
-    background-color: var(--ds-surface-alt);
-    color: var(--ds-text-primary);
-}
-.ds-scope input[type="text"]:focus, .ds-scope select:focus {
-    outline: none;
-    border-color: var(--ds-gold);
-    background: rgba(217,180,90,0.06);
-    box-shadow: 0 0 0 3px var(--ds-gold-dim);
-}
-.ds-scope .ds-row-rek.samar { color: var(--ds-text-muted); }
-.ds-scope input[type="text"]:disabled, .ds-scope select:disabled {
-    background-color: rgba(255,255,255,0.05);
-    color: var(--ds-text-primary);
-    border-color: var(--ds-border);
-    font-weight: 700;
-}
-.ds-scope .ds-row-date { cursor: default; }
-.ds-scope .ds-row-date:read-only {
-    background-color: transparent;
-    color: var(--ds-gold-light);
-    font-weight: 700;
-    border-color: var(--ds-border);
-}
-
-.ds-scope .ds-screenshot-cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-}
-.ds-scope .link-placeholder {
-    color: var(--ds-text-muted);
-    font-size: 13px;
-}
-.ds-scope .ds-row-link {
-    width: 100%;
-    padding: 7px 8px;
-    border: 1px solid var(--ds-border);
-    border-radius: 6px;
-    font-size: 12px;
-    background: rgba(255,255,255,0.03);
-    color: var(--ds-teal);
-    outline: none;
-    text-align: left;
-    font-family: 'JetBrains Mono', monospace;
-}
-.ds-scope .ds-row-link::placeholder {
-    color: var(--ds-text-muted);
-    font-style: italic;
-    font-family: 'Inter', sans-serif;
-}
-.ds-scope .ds-row-link:focus {
-    border-color: var(--ds-gold);
-    background: rgba(217,180,90,0.06);
-}
-.ds-scope .ds-row-link.locked {
-    color: var(--ds-teal);
-    font-weight: 700;
-    cursor: default;
-    background-color: rgba(255,255,255,0.02);
-}
-.ds-scope .ds-open-link-btn {
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid var(--ds-border);
-    background: var(--ds-surface-alt);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: all 0.2s ease;
-}
-.ds-scope .ds-open-link-btn svg { width: 14px; height: 14px; fill: var(--ds-gold-light); }
-.ds-scope .ds-open-link-btn:hover { background: var(--ds-gold-gradient); border-color: var(--ds-gold); }
-.ds-scope .ds-open-link-btn:hover svg { fill: #1c1608; }
-.ds-scope .ds-copy-open-btn { width: 32px; height: 32px; border-color: var(--ds-teal); }
-.ds-scope .ds-copy-open-btn svg { fill: var(--ds-teal); }
-.ds-scope .ds-copy-open-btn:hover { background: var(--ds-teal); border-color: var(--ds-teal); }
-.ds-scope .ds-copy-open-btn:hover svg { fill: #0f1016; }
-
-@media (max-width: 720px) {
-  .ds-scope .container { padding: 24px 18px 30px; }
-}
-
-/* Toast & modal untuk halaman DATA SCREENSHOT — sengaja TIDAK di-scope di
-   dalam ".ds-scope" karena posisinya "position:fixed" menutupi seluruh
-   layar/viewport, jadi elemennya berada di luar div ".container". */
-.ds-toast-notif {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: #1c2138;
-    border: 1px solid var(--ds-gold, #d9b45a);
-    color: #f5f3f8;
-    padding: 14px 20px;
-    border-radius: 10px;
-    font-size: 13px;
-    line-height: 1.6;
-    max-width: 420px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-    z-index: 2000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s, transform 0.3s;
-    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
-}
-.ds-toast-notif.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-.ds-toast-notif b { color: #f6e7a8; }
 </style>
 
 <style id="authGateStyle">
@@ -973,29 +490,6 @@ html.ag-fast body.auth-locked{overflow:visible}
 .ags-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ags-saved{margin-left:auto;font-size:12px;color:#6ee796}
 @media (max-width:560px){.ags-grid{grid-template-columns:1fr}.ags-user-top{flex-wrap:wrap}.ags-actions{width:100%}.ags-actions .ags-btn{flex:1}}
-
-/* ===== RIWAYAT EDIT (tombol i di Pengaturan Staff, khusus owner) ===== */
-.ags-titlerow{display:flex;align-items:center;gap:10px;margin:0 0 4px}
-.ags-titlerow h3{margin:0}
-.ags-info{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(124,92,255,.7);background:rgba(124,92,255,.14);color:#c9b8ff;cursor:pointer;font:italic 700 14px/1 Georgia,'Times New Roman',serif;display:grid;place-items:center;padding:0;transition:background .15s,color .15s,box-shadow .15s}
-.ags-info:hover{background:rgba(124,92,255,.35);color:#fff;box-shadow:0 0 12px rgba(124,92,255,.5)}
-#agLog{z-index:20001}
-.agl-card{width:min(720px,100%)}
-.agl-tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid rgba(255,255,255,.08);align-items:center}
-.agl-tools select,.agl-tools input{height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#1c1c28;color:#f3ede7;font-size:12.5px;padding:0 10px;font-family:inherit;outline:none;min-width:0}
-.agl-tools input{flex:1 1 150px}
-.agl-tools select:focus,.agl-tools input:focus{border-color:rgba(124,92,255,.7)}
-.agl-item{display:flex;gap:12px;align-items:flex-start;background:#1c1c28;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:11px 14px;margin-bottom:9px}
-.agl-main{min-width:0;flex:1}
-.agl-who{font-weight:700;font-size:13.5px}
-.agl-mail{font-size:12px;color:#a9a9bb;word-break:break-all}
-.agl-act{margin-top:6px;font-size:12.5px;color:#e6f5cb;line-height:1.45}
-.agl-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;border:1px solid rgba(110,231,150,.5);background:rgba(110,231,150,.1);color:#a3e635;font-size:11px;font-weight:700;letter-spacing:.03em}
-.agl-det{display:block;margin-top:2px;font-size:11.5px;color:#8b8b9a;word-break:break-all}
-.agl-time{margin-top:6px;font-size:11.5px;color:#8b8b9a}
-.agl-del{flex:none;height:30px;padding:0 10px;font-size:12px}
-.ags-footnote{padding:10px 22px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#8b8b9a;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.ags-footnote span{flex:1 1 200px}
 /* layar "akses belum diberikan" di gerbang login */
 .ag-only-noaccess{display:none}
 #authGate[data-mode="noaccess"] .ag-only-noaccess{display:block;animation:agIn .4s ease}
@@ -1007,7 +501,7 @@ html.ag-fast body.auth-locked{overflow:visible}
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
 <script>
 /* Daftar menu dashboard (kunci, id menu, id halaman, nama tampil) — dipakai untuk pengaturan akses staff */
-window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['caraBetting','navCaraBetting','pageCaraBetting','CARA BETTING TOGEL PNG'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
+window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['caraBetting','navCaraBetting','pageCaraBetting','CARA BETTING TOGEL PNG'],['arsip','navArsip','pageArsip','ARSIP'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
 /* menus = daftar kunci yang BOLEH diakses; null = semua. Menu/halaman lain disembunyikan lewat CSS. */
 window.agPermCss=function(menus){
   var css='';
@@ -1097,7 +591,7 @@ try{
   <div class="ags-card" role="dialog" aria-modal="true" aria-labelledby="agsTitle">
     <div class="ags-head">
       <div>
-        <div class="ags-titlerow"><h3 id="agsTitle">Pengaturan Staff</h3><button type="button" class="ags-info" id="agsInfo" aria-label="Riwayat edit" title="Riwayat edit dashboard (hanya owner)">i</button></div>
+        <h3 id="agsTitle">Pengaturan Staff</h3>
         <p>Akun staff yang sudah mendaftar. Atur menu dashboard yang boleh mereka akses.</p>
       </div>
       <button type="button" class="ags-x" id="agsClose" aria-label="Tutup">&#10005;</button>
@@ -1106,24 +600,6 @@ try{
   </div>
 </div>
 
-
-<div id="agLog" class="ags-backdrop" aria-hidden="true">
-  <div class="ags-card agl-card" role="dialog" aria-modal="true" aria-labelledby="aglTitle">
-    <div class="ags-head">
-      <div>
-        <h3 id="aglTitle">Riwayat Edit Dashboard</h3>
-        <p>Siapa saja yang mengedit menu dashboard: nama, email, tanggal &amp; jam. Hanya owner yang bisa melihat dan menghapus riwayat ini.</p>
-      </div>
-      <button type="button" class="ags-x" id="aglClose" aria-label="Tutup">&#10005;</button>
-    </div>
-    <div class="agl-tools">
-      <select id="aglFilter" aria-label="Filter menu"></select>
-      <input type="text" id="aglSearch" placeholder="Cari nama / email..." autocomplete="off">
-      <button type="button" class="ags-btn danger" id="aglClear">Hapus semua</button>
-    </div>
-    <div class="ags-body" id="aglBody"></div>
-  </div>
-</div>
 
 <!--
   Topbar khusus tampilan mobile (<=760px) — berisi tombol hamburger untuk
@@ -1160,13 +636,6 @@ try{
   </div>
   <hr class="brand-divider">
   <div class="menu-caption">MENU DASBOARD<button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
-  <div class="menu-search" id="menuSearch">
-    <div class="ms-box">
-      <input type="text" id="menuSearchInput" placeholder="Search..." autocomplete="off" aria-label="Search" />
-      <button type="button" class="ms-clear" id="menuSearchClear" aria-label="Hapus pencarian">&times;</button>
-    </div>
-  </div>
-  <div class="ms-results" id="menuSearchResults"></div>
   <div class="nav-item active" id="navPrediksi">
     <span class="icon">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -1228,7 +697,7 @@ try{
 
   <!--
     Menu "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
-    (sama pola dengan harian-dashboard.html / generate-password.html),
+    (sama pola dengan arsip.html / harian-dashboard.html / generate-password.html),
     ditampilkan lewat <iframe id="cekNawalaFrame"> di dalam <div id="pageCekNawala">
     di bawah. Untuk mengubah isi/alamat situs Nawala, cukup edit file
     cek-nawala.html — TIDAK perlu mengubah index.html ini.
@@ -1246,7 +715,7 @@ try{
   <!--
     Menu "DATA SCREENSHOT" — galeri untuk menyimpan & melihat data rekening
     & tautan screenshot (bukti taruhan/hasil, dll) langsung di dalam
-    dashboard (lihat <div id="pageDataScreenshot"> di bawah). Data teks
+    dashboard (kini file terpisah data-screenshot.html, lihat <div id="pageDataScreenshot"> di bawah). Data teks
     (tanggal/rekening/jenis/tautan) disimpan real-time di Firebase Realtime
     Database (path "dataScreenshot"), sehingga tersinkron otomatis antar
     perangkat/browser, dan otomatis terhapus sendiri setelah 3 minggu.
@@ -1281,9 +750,24 @@ try{
   </div>
 
   <!--
+    Menu "ARSIP" — halaman arsip, isi bebas silakan diisi sesuai kebutuhan
+    (lihat <div id="pageArsip"> di bawah).
+  -->
+  <div class="nav-item" id="navArsip">
+    <span class="icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="4" width="18" height="5" rx="1.5" stroke="currentColor" stroke-width="2"/>
+        <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" stroke="currentColor" stroke-width="2"/>
+        <path d="M10 13h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="label label-sm">ARSIP</span>
+  </div>
+
+  <!--
     Menu "DATA PENTING" — kontennya berasal dari file TERPISAH
     "harian-dashboard.html" yang ditampilkan lewat iframe di dalam
-    dashboard (pola sama seperti menu "CEK NAWALA"). Untuk mengubah isi
+    dashboard (pola sama seperti menu "ARSIP"). Untuk mengubah isi
     halaman ini, cukup edit file harian-dashboard.html — TIDAK perlu
     mengubah index.html ini. Lihat <div id="pageDataPenting"> di bawah.
   -->
@@ -1301,7 +785,7 @@ try{
   <!--
     Menu "GENERATE PASSWORD" — kontennya berasal dari file TERPISAH
     "generate-password.html" yang ditampilkan lewat iframe di dalam
-    dashboard (pola sama seperti menu "DATA PENTING"). Untuk
+    dashboard (pola sama seperti menu "ARSIP" / "DATA PENTING"). Untuk
     mengubah isi halaman ini, cukup edit file generate-password.html —
     TIDAK perlu mengubah index.html ini. Lihat <div id="pageGeneratePassword">
     di bawah.
@@ -1337,7 +821,7 @@ try{
 <!--
   Halaman "PREDIKSI" — kontennya berasal dari file TERPISAH "prediksi.html"
   yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti menu
-  "GENERATE PASSWORD"). Untuk mengubah daftar pasaran, algoritma,
+  "ARSIP" / "GENERATE PASSWORD"). Untuk mengubah daftar pasaran, algoritma,
   atau tampilan prediksi, cukup edit file prediksi.html — TIDAK perlu
   mengubah index.html ini.
 -->
@@ -1349,7 +833,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizePrediksiFrame di bawah), sama seperti pola Generate Password,
+      resizePrediksiFrame di bawah), sama seperti pola Arsip/Generate Password,
       supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="prediksiWrap" style="position:relative; width:100%; height:70vh; min-height:420px; ">
@@ -1367,7 +851,7 @@ try{
 <!--
   Halaman "PERHITUNGAN HADIAH TOGEL PNG" — kontennya berasal dari file TERPISAH
   "togel-png.html" yang ditampilkan lewat iframe (pola sama seperti menu
-  "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
+  "ARSIP" / "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
   atau tarif hadiah, cukup edit togel-png.html — TIDAK perlu mengubah file ini.
 -->
 <div id="pagePng" style="display:none;">
@@ -1378,7 +862,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
     -->
     <div id="togelPngWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1395,7 +879,7 @@ try{
 <!--
   Halaman "PERHITUNGAN HADIAH TOGEL IDN" — kontennya berasal dari file TERPISAH
   "togel-idn.html" yang ditampilkan lewat iframe (pola sama seperti menu
-  "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
+  "ARSIP" / "PREDIKSI" / "BOLA PNG"). Untuk mengubah tampilan, daftar pasaran,
   atau tarif hadiah, cukup edit togel-idn.html — TIDAK perlu mengubah file ini.
 -->
 <div id="pageIdn" style="display:none;">
@@ -1406,7 +890,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
     -->
     <div id="togelIdnWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1423,7 +907,7 @@ try{
 <!--
   Halaman "PERHITUNGAN HADIAH BOLA PNG" — kontennya berasal dari file TERPISAH
   "bola-png.html" yang ditampilkan lewat iframe (pola sama seperti menu
-  "GENERATE PASSWORD" / "PREDIKSI"). Untuk mengubah tampilan atau
+  "ARSIP" / "GENERATE PASSWORD" / "PREDIKSI"). Untuk mengubah tampilan atau
   rumus perhitungannya, cukup edit bola-png.html — TIDAK perlu mengubah file ini.
 -->
 <div id="pageBola" style="display:none;">
@@ -1433,7 +917,7 @@ try{
   <div class="panel" style="padding:0; background:transparent;">
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
     -->
     <div id="bolaPngWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1485,7 +969,7 @@ try{
   <div>
     <!--
       Tinggi kontainer iframe diatur lewat JavaScript (fungsi resizeBolaFrames
-      di bagian bawah), sama seperti pola Generate Password / Prediksi.
+      di bagian bawah), sama seperti pola Arsip / Generate Password / Prediksi.
     -->
     <div id="bolaOddsWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:8px; overflow:hidden;">
       <iframe
@@ -1502,7 +986,7 @@ try{
 <!--
   Halaman "RESULT & JADWAL PASARAN" — kontennya berasal dari file TERPISAH
   "hasil-jadwal-pasaran.html" yang ditampilkan lewat iframe di dalam dashboard
-  (pola sama seperti menu "CEK NAWALA" / "DATA PENTING" / "GENERATE
+  (pola sama seperti menu "CEK NAWALA" / "ARSIP" / "DATA PENTING" / "GENERATE
   PASSWORD"). Untuk mengubah isi/logika Result & Jadwal Pasaran (termasuk
   tabel Jadwal Pasaran, Referensi Shio, Rumus Saldo Awal, dan tombol "Simpan
   Data"), cukup edit file hasil-jadwal-pasaran.html — TIDAK perlu mengubah
@@ -1516,7 +1000,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeHasilJadwalFrame di bawah), sama seperti pola Cek Nawala/Data
+      resizeHasilJadwalFrame di bawah), sama seperti pola Cek Nawala/Arsip/Data
       Penting/Generate Password, supaya kontainer selalu memanjang penuh sampai
       ke bagian bawah layar.
     -->
@@ -1533,8 +1017,9 @@ try{
 
 <!--
   Inisialisasi Firebase untuk index.html SENDIRI — dipakai bersama oleh menu
-  "DATA SCREENSHOT" (lihat dsInitFirebase di bawah) dan menu lain di
-  index.html yang butuh Firebase langsung, TANPA lewat iframe.
+  menu lain di index.html yang butuh Firebase langsung, TANPA lewat iframe.
+  (Menu "DATA SCREENSHOT" sudah dipisah ke data-screenshot.html dan
+  menginisialisasi Firebase-nya sendiri.)
 
   CATATAN: dulu blok ini ada di dalam menu "RESULT & JADWAL PASARAN". Sejak
   menu itu dipisah ke file hasil-jadwal-pasaran.html, menu itu memuat &
@@ -1824,9 +1309,6 @@ try{
     if (cur.offStaff){ cur.offStaff(); cur.offStaff = null; }
     gear.classList.remove('show');
     closeStaff();
-    if (typeof offLog !== 'undefined' && offLog){ offLog(); offLog = null; }
-    closeLog();
-    cur.user = null;
     staffData = null; staffErr = '';
   }
   // Keluar / akun dihapus: hentikan pemantau + hapus cache izin dan nama.
@@ -1845,7 +1327,6 @@ try{
   function startAccess(user){
     stopListeners();
     cur.owner = isOwner(user);
-    cur.user = user;
     setBrandName(user);
     saveProfile(user);
     if (cur.owner){
@@ -2022,211 +1503,6 @@ try{
     staffBody.scrollTop = keep;
   }
 
-
-  // =====================================================================
-  // RIWAYAT EDIT — dicatat ke Firebase "editLog/{id}":
-  //   uid, nama, email, menu (kunci), menuNama, aksi, detail, waktu
-  // Sumber catatan: (1) tulis data Firebase (set/update/push/remove) di index.html & iframe sama-origin,
-  // (2) request tulis ke Supabase dari iframe, (3) klik tombol Simpan/Hapus/Tambah/dst. (cadangan),
-  // (4) pemanggilan manual window.agLogEdit(kunciMenu, aksi, detail) — bisa dari iframe: parent.agLogEdit(...)
-  // Hanya OWNER yang bisa membuka (tombol "i") dan menghapus riwayat. Pengamanan sebenarnya: Rules Firebase.
-  // =====================================================================
-  var LOG_PATH = 'editLog';
-  var logModal = byId('agLog'), logBody = byId('aglBody'), logFilter = byId('aglFilter'), logSearch = byId('aglSearch');
-  var logData = null, logErr = '', offLog = null;
-  var logRecent = {}, logLast = {};
-
-  function menuByKey(k){ return MENUS.filter(function(m){ return m[0] === k; })[0] || null; }
-  function menuOfEl(el){
-    while (el && el !== document.body){
-      if (el.id) for (var i = 0; i < MENUS.length; i++) if (MENUS[i][2] === el.id) return MENUS[i];
-      el = el.parentElement;
-    }
-    return null;
-  }
-  function activeMenu(){
-    var act = document.querySelector('.sidebar .nav-item.active');
-    return (act && MENUS.filter(function(m){ return m[1] === act.id; })[0]) || null;
-  }
-  function logName(){
-    var u = cur.user; if (!u) return '';
-    return (u.displayName || '').trim() || (u.email || '').split('@')[0];
-  }
-  function writeLog(m, aksi, detail){
-    var u = cur.user;
-    if (!u || !fdb || !m) return;
-    var key = m[0] + '|' + aksi + '|' + (detail || ''), now = Date.now();
-    if (logRecent[key] && now - logRecent[key] < 20000) return;   // cegah catatan beruntun yang sama (mis. mengetik)
-    logRecent[key] = now; logLast[m[0]] = now;
-    var rec = { uid: u.uid, nama: logName(), email: u.email || '', menu: m[0], menuNama: m[3], aksi: aksi,
-                waktu: firebase.database.ServerValue.TIMESTAMP };
-    if (detail) rec.detail = String(detail).slice(0, 160);
-    try {
-      fdb.ref(LOG_PATH).push(rec).catch(function(e){ console.warn('[Riwayat edit] gagal menyimpan (cek Rules):', e && e.message); });
-    } catch (e) {}
-  }
-  window.agLogEdit = function(menuKey, aksi, detail){
-    writeLog(menuByKey(menuKey) || activeMenu(), aksi || 'Mengedit data', detail);
-  };
-
-  // --- patch tulis Firebase (satu namespace firebase = main window ATAU satu iframe) ---
-  function patchFirebase(fb, getMenu){
-    try {
-      var R = fb.database.Reference.prototype;
-      if (R.__agPatched) return;
-      R.__agPatched = true;
-      var VERB = { set: 'Ubah data', update: 'Ubah data', transaction: 'Ubah data', remove: 'Hapus data', push: 'Tambah data' };
-      Object.keys(VERB).forEach(function(fn){
-        var orig = R[fn];
-        if (typeof orig !== 'function') return;
-        R[fn] = function(){
-          try {
-            var pth = decodeURIComponent(String(this.toString()).replace(/^https?:\/\/[^\/]+\/?/, ''));
-            var skip = /^(editLog|dashboardUsers)(\/|$)/.test(pth) || (fn === 'push' && arguments.length === 0);
-            if (!skip){
-              var seg = pth.split('/').filter(Boolean).slice(0, 2).join('/');
-              writeLog(getMenu(), VERB[fn], seg ? 'Data: ' + seg : '');
-            }
-          } catch (e) {}
-          return orig.apply(this, arguments);
-        };
-      });
-    } catch (e) {}
-  }
-  patchFirebase(firebase, activeMenu);
-
-  // --- pasang pemantau pada iframe menu yang sama-origin ---
-  var CLICK_RE = /(simpan|hapus|tambah|save|delete|remove|\badd\b|edit|ubah|update|upload|unggah|pulihkan|restore|kirim|buat|\bpin\b|reset)/i;
-  function onClickLog(ev, m){
-    try {
-      if (!m) return;
-      var t = ev.target && ev.target.closest && ev.target.closest('button,a,[role="button"],input[type="button"],input[type="submit"]');
-      if (!t) return;
-      var txt = ((t.innerText || t.value || '') + ' ' + (t.getAttribute('title') || '') + ' ' + (t.getAttribute('aria-label') || '')).trim().replace(/\s+/g, ' ');
-      if (!txt || !CLICK_RE.test(txt)) return;
-      var at = Date.now();
-      setTimeout(function(){
-        if ((logLast[m[0]] || 0) >= at) return;   // sudah tercatat oleh pemantau tulis data (lebih detail)
-        writeLog(m, 'Klik: ' + txt.slice(0, 50));
-      }, 2500);
-    } catch (e) {}
-  }
-  function attachFrame(fr){
-    var w; try { w = fr.contentWindow; void w.document; } catch (e) { return; }   // lintas-origin: tidak bisa dipantau
-    var m = menuOfEl(fr); if (!m || !w) return;
-    if (!w.__agLog){
-      w.__agLog = true;
-      w.document.addEventListener('click', function(ev){ onClickLog(ev, m); }, true);
-      try {
-        var of = w.fetch;
-        if (typeof of === 'function') w.fetch = function(input, init){
-          try {
-            var url = typeof input === 'string' ? input : ((input && input.url) || '');
-            var meth = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-            if (meth !== 'GET' && meth !== 'HEAD' && meth !== 'OPTIONS' && /supabase/i.test(url) && !/\/auth\/v1\//.test(url)){
-              var pth = url.replace(/^https?:\/\/[^\/]+/, '').split('?')[0];
-              var aksi = /\/storage\//.test(pth) ? (meth === 'DELETE' ? 'Hapus file' : 'Unggah file') : (meth === 'DELETE' ? 'Hapus data' : (meth === 'POST' ? 'Tambah data' : 'Ubah data'));
-              writeLog(m, aksi, pth.slice(0, 80));
-            }
-          } catch (e) {}
-          return of.apply(this, arguments);
-        };
-      } catch (e) {}
-    }
-    if (!w.__agFb && w.firebase && w.firebase.database){ w.__agFb = true; patchFirebase(w.firebase, function(){ return m; }); }
-  }
-  setInterval(function(){
-    if (!cur.user) return;
-    var f = document.getElementsByTagName('iframe');
-    for (var i = 0; i < f.length; i++) attachFrame(f[i]);
-  }, 2000);
-  document.addEventListener('click', function(ev){
-    if (!cur.user || ev.target.closest('#agStaff,#agLog,#authGate')) return;
-    onClickLog(ev, menuOfEl(ev.target));
-  }, true);
-
-  // --- tampilan riwayat (owner) ---
-  function fmtFull(ts){
-    if (!ts) return '-';
-    try { return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
-    catch (e) { return '-'; }
-  }
-  function logList(){
-    var q = String(logSearch.value || '').trim().toLowerCase(), f = logFilter.value;
-    return Object.keys(logData || {}).map(function(id){ var r = logData[id] || {}; r.id = id; return r; })
-      .filter(function(r){ return (!f || r.menu === f) && (!q || (String(r.nama || '') + ' ' + String(r.email || '')).toLowerCase().indexOf(q) > -1); })
-      .sort(function(a, b){ return (b.waktu || 0) - (a.waktu || 0); });
-  }
-  function renderLog(){
-    if (!logModal.classList.contains('show')) return;
-    var keep = logBody.scrollTop;
-    logBody.textContent = '';
-    var clr = byId('aglClear');
-    if (logErr){
-      logBody.appendChild(mk('div', 'ags-err', 'Riwayat tidak bisa dibaca: ' + logErr + '. Pastikan Rules Firebase mengizinkan owner membaca \"editLog\".'));
-      clr.disabled = true; return;
-    }
-    if (!logData){ logBody.appendChild(mk('div', 'ags-note', 'Memuat riwayat\u2026')); clr.disabled = true; return; }
-    var list = logList();
-    clr.disabled = !list.length;
-    clr.textContent = (logFilter.value || logSearch.value) ? 'Hapus yang tampil (' + list.length + ')' : 'Hapus semua';
-    logBody.appendChild(mk('div', 'ags-sec', 'RIWAYAT EDIT (' + list.length + ')'));
-    if (!list.length) logBody.appendChild(mk('div', 'ags-note', 'Belum ada riwayat edit.'));
-    list.forEach(function(r){
-      var it = mk('div', 'agl-item');
-      it.appendChild(mk('div', 'ags-av', String(r.nama || r.email || '?').trim().charAt(0).toUpperCase() || '?'));
-      var mn = mk('div', 'agl-main');
-      mn.appendChild(mk('div', 'agl-who', r.nama || '(tanpa nama)'));
-      mn.appendChild(mk('div', 'agl-mail', r.email || '-'));
-      var act = mk('div', 'agl-act');
-      act.appendChild(mk('span', 'agl-tag', r.menuNama || r.menu || '-'));
-      act.appendChild(document.createTextNode(r.aksi || 'Mengedit'));
-      if (r.detail) act.appendChild(mk('span', 'agl-det', r.detail));
-      mn.appendChild(act);
-      mn.appendChild(mk('div', 'agl-time', fmtFull(r.waktu)));
-      it.appendChild(mn);
-      var del = mk('button', 'ags-btn danger agl-del', 'Hapus'); del.type = 'button';
-      del.onclick = function(){ fdb.ref(LOG_PATH + '/' + r.id).remove().catch(function(e){ alert('Gagal menghapus: ' + ((e && e.message) || '')); }); };
-      it.appendChild(del);
-      logBody.appendChild(it);
-    });
-    logBody.scrollTop = keep;
-  }
-  function openLog(){
-    if (!cur.owner || !fdb) return;
-    if (!logFilter.options.length){
-      logFilter.appendChild(new Option('Semua menu', ''));
-      MENUS.forEach(function(m){ logFilter.appendChild(new Option(m[3], m[0])); });
-    }
-    logModal.classList.add('show'); logModal.setAttribute('aria-hidden', 'false');
-    if (!offLog){
-      var ref = fdb.ref(LOG_PATH).orderByChild('waktu').limitToLast(300);
-      var cb = ref.on('value', function(snap){ logData = snap.val() || {}; logErr = ''; renderLog(); },
-        function(err){ logErr = (err && err.message) || 'ditolak'; offLog = null; renderLog(); });
-      offLog = function(){ ref.off('value', cb); };
-    }
-    renderLog();
-  }
-  function closeLog(){
-    logModal.classList.remove('show'); logModal.setAttribute('aria-hidden', 'true');
-  }
-  byId('agsInfo').addEventListener('click', openLog);
-  byId('aglClose').addEventListener('click', closeLog);
-  logModal.addEventListener('click', function(e){ if (e.target === logModal) closeLog(); });
-  logFilter.addEventListener('change', renderLog);
-  logSearch.addEventListener('input', renderLog);
-  byId('aglClear').addEventListener('click', function(){
-    if (!cur.owner || !fdb) return;
-    var list = logList(); if (!list.length) return;
-    if (!confirm('Hapus ' + list.length + ' riwayat edit' + ((logFilter.value || logSearch.value) ? ' yang tampil' : '') + '?\n\nTindakan ini tidak bisa dibatalkan.')) return;
-    var patch = {}; list.forEach(function(r){ patch[r.id] = null; });
-    fdb.ref(LOG_PATH).update(patch).catch(function(e){ alert('Gagal menghapus: ' + ((e && e.message) || '')); });
-  });
-  // Esc: tutup riwayat dulu (modal paling atas), baru pengaturan staff
-  document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && logModal.classList.contains('show')){ closeLog(); e.stopImmediatePropagation(); }
-  }, true);
-
   // pantau status login: buka / tutup gerbang
   auth.onAuthStateChanged(function(user){
     if (user){
@@ -2248,7 +1524,7 @@ try{
 <!--
   Halaman "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
   yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti menu
-  "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah isi halaman
+  "ARSIP" / "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah isi halaman
   Cek Nawala, cukup edit file cek-nawala.html — TIDAK perlu mengubah
   index.html ini.
 -->
@@ -2260,7 +1536,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeCekNawalaFrame di bawah), sama seperti pola Data Penting/
+      resizeCekNawalaFrame di bawah), sama seperti pola Arsip/Data Penting/
       Generate Password, supaya kontainer selalu memanjang penuh sampai ke
       bagian bawah layar.
     -->
@@ -2276,77 +1552,31 @@ try{
 </div>
 
 <!--
-  Halaman "DATA SCREENSHOT" — tabel data rekening & bukti screenshot
-  transaksi. Data TEKS setiap baris (tanggal/rekening/jenis/tautan)
-  tersimpan REAL-TIME di Firebase Realtime Database (path "dataScreenshot",
-  pakai firebaseConfig yang sama dengan menu "Result & Jadwal Pasaran"),
-  sehingga otomatis tersinkron ke semua perangkat/browser yang membuka menu
-  ini, dan otomatis terhapus sendiri setelah 3 minggu. Tidak ada proses
-  paste/upload gambar ke aplikasi ini sama sekali — alurnya: klik ikon di
-  kolom SCREENSHOT → buka imgbb.com di tab baru → upload manual di sana →
-  tempel tautan hasil upload kembali di kolom SCREENSHOT yang sama. Baris
-  baru BARU tersimpan ke Firebase begitu tautan ditempel; NOMOR REKENING
-  dan JENIS bersifat opsional saat itu (boleh dikosongkan / diisi "-") dan
-  tetap bisa diisi atau diubah kapan saja sesudahnya langsung pada baris
-  yang sudah tersimpan. Style-nya dibuat senada dengan menu "PERHITUNGAN
-  BOLA PNG" (nuansa gelap + aksen emas), lihat class ".ds-scope" di bawah.
+  Halaman "DATA SCREENSHOT" — kontennya berasal dari file TERPISAH
+  "data-screenshot.html" yang ditampilkan lewat iframe di dalam dashboard (pola
+  sama seperti menu "CARA BETTING TOGEL PNG" / "GENERATE PASSWORD" / "KEEP").
+  Untuk mengubah tabel, kolom, tampilan, atau logika (Firebase path
+  "dataScreenshot"), cukup edit file data-screenshot.html — TIDAK perlu
+  mengubah index.html ini.
 -->
 <div id="pageDataScreenshot" style="display:none;">
   <div class="topbar">
     <h1><span>DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT</span><span>DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT &nbsp;&nbsp; • &nbsp;&nbsp; DATA SCREENSHOT</span></h1>
   </div>
 
-  <div class="panel" style="padding:0; background:transparent;">
-    <div class="ds-scope">
-      <div class="container">
-        <h2>DATA REKENING &amp; BUKTI SCREENSHOT</h2>
-
-        <div class="controls">
-            <div class="left-controls">
-                <div class="info-container">
-                    <button type="button" class="info-btn" onclick="dsToggleInfo(event)" title="Klik untuk informasi">
-                        <span class="info-icon">i</span> INFORMASI
-                    </button>
-                    <div id="dsInfoPopup" class="info-popup">
-                        <b>Informasi Penggunaan:</b>
-                        <ul>
-                            <li>Klik ikon di kolom SCREENSHOT untuk buka imgbb.com, upload screenshot di sana, lalu salin linknya dan tempel kembali di kolom yang sama — data baru tersimpan otomatis setelah tautan ditempel.</li>
-                            <li>NOMOR REKENING dan JENIS tidak wajib diisi. Boleh dikosongkan dulu, dan bisa diisi/diubah belakangan langsung pada baris yang sudah tersimpan.</li>
-                            <li>Data yang sudah di input akan terhapus secara otomatis jika sudah 3 x 24 (selama 3 minggu).</li>
-                            <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), atur dulu tanggal atau dapat gunakan menu cari.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="search-wrapper">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-                    </svg>
-                    <input type="text" id="dsSearchInput" class="search-box" placeholder="Cari" onkeyup="dsFilterTable()">
-                </div>
-            </div>
-
-            <div class="search-wrapper date-search-wrapper">
-                <input type="date" id="dsSearchDate" class="search-box date-search-box" onchange="dsFilterTable()" onclick="if(this.showPicker) this.showPicker()" title="Klik untuk pilih tanggal yang ingin dicari">
-            </div>
-        </div>
-
-        <div class="table-scroll">
-          <table id="dsTransTable">
-              <thead>
-                  <tr>
-                      <th style="width: 14%;">TANGGAL</th>
-                      <th style="width: 22%;">NOMOR REKENING</th>
-                      <th style="width: 16%;">JENIS</th>
-                      <th style="width: 48%;">SCREENSHOT</th>
-                  </tr>
-              </thead>
-              <tbody id="dsTableBody">
-              </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+  <!--
+    Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
+    resizeDataScreenshotFrame di bawah), sama seperti pola halaman iframe lainnya,
+    supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
+  -->
+  <div id="dataScreenshotWrap" style="position:relative; width:100%; height:70vh; min-height:420px; overflow:hidden;">
+    <iframe
+      id="dataScreenshotFrame"
+      src="data-screenshot.html"
+      title="Data Screenshot"
+      allow="clipboard-write"
+      style="width:100%; height:100%; border:0; display:block; background:transparent;">
+    </iframe>
   </div>
 </div>
 
@@ -2379,9 +1609,40 @@ try{
 </div>
 
 <!--
+  Halaman "ARSIP" — kontennya berasal dari file TERPISAH "arsip.html"
+  yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti
+  menu "Cek Nawala"). Untuk mengubah isi halaman Arsip, cukup edit file
+  arsip.html — TIDAK perlu mengubah index.html ini. Script/logic halaman
+  Arsip sepenuhnya berada di dalam arsip.html itu sendiri (terpisah dari
+  script index.html), namun menu-nya tetap tergabung dalam "MENU DASBOARD"
+  di sidebar (lihat id="navArsip" serta initSidebarNav()).
+-->
+<div id="pageArsip" style="display:none;">
+  <div class="topbar">
+    <h1><span>ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP</span><span>ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP &nbsp;&nbsp; • &nbsp;&nbsp; ARSIP</span></h1>
+  </div>
+
+  <div class="panel" style="padding:16px;">
+    <!--
+      Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
+      resizeArsipFrame di bawah), sama seperti pola Cek Nawala, supaya kontainer
+      selalu memanjang penuh sampai ke bagian bawah layar.
+    -->
+    <div id="arsipWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
+      <iframe
+        id="arsipFrame"
+        src="arsip.html"
+        title="Arsip"
+        style="width:100%; height:100%; border:0; display:block; background:transparent;">
+      </iframe>
+    </div>
+  </div>
+</div>
+
+<!--
   Halaman "DATA PENTING" — kontennya berasal dari file TERPISAH
   "harian-dashboard.html" yang ditampilkan lewat iframe di dalam
-  dashboard (pola sama seperti menu "CEK NAWALA"). Untuk
+  dashboard (pola sama seperti menu "ARSIP" / "CEK NAWALA"). Untuk
   mengubah isi halaman ini, cukup edit file harian-dashboard.html —
   TIDAK perlu mengubah index.html ini.
 -->
@@ -2393,7 +1654,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeDataPentingFrame di bawah), sama seperti pola Cek Nawala, supaya kontainer
+      resizeDataPentingFrame di bawah), sama seperti pola Arsip, supaya kontainer
       selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="dataPentingWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2410,7 +1671,7 @@ try{
 <!--
   Halaman "GENERATE PASSWORD" — kontennya berasal dari file TERPISAH
   "generate-password.html" yang ditampilkan lewat iframe di dalam
-  dashboard (pola sama seperti menu "DATA PENTING"). Untuk
+  dashboard (pola sama seperti menu "ARSIP" / "DATA PENTING"). Untuk
   mengubah isi/tampilan generator password, cukup edit file
   generate-password.html — TIDAK perlu mengubah index.html ini.
 -->
@@ -2422,7 +1683,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeGeneratePasswordFrame di bawah), sama seperti pola Data Penting,
+      resizeGeneratePasswordFrame di bawah), sama seperti pola Arsip/Data Penting,
       supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="generatePasswordWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2439,7 +1700,7 @@ try{
 <!--
   Halaman "KEEP" — kontennya berasal dari file TERPISAH "keep.html"
   yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti
-  menu "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah
+  menu "ARSIP" / "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah
   isi halaman ini, cukup edit file keep.html — TIDAK perlu mengubah
   index.html ini.
 -->
@@ -2451,7 +1712,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeKeepFrame di bawah), sama seperti pola Data Penting/Generate
+      resizeKeepFrame di bawah), sama seperti pola Arsip/Data Penting/Generate
       Password, supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="keepWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2464,600 +1725,6 @@ try{
     </div>
   </div>
 </div>
-
-<div id="dsToastNotif" class="ds-toast-notif"></div>
-
-<script>
-(function(){
-    // -----------------------------------------------------------------
-    // Halaman "DATA SCREENSHOT": tabel data rekening & tautan screenshot.
-    // Semua fungsi diberi prefix "ds" / diekspos lewat window.dsXxx
-    // (dibutuhkan karena dipanggil dari atribut onclick/onblur/onchange di
-    // HTML) supaya tidak bentrok dengan script menu lain di dashboard ini.
-    //
-    // Penyimpanan data: Firebase Realtime Database, path "dataScreenshot",
-    // memakai instance Firebase yang SAMA dengan menu "Result & Jadwal
-    // Pasaran" (firebaseConfig & firebase.initializeApp sudah dijalankan
-    // di sana, di sini kita cukup panggil firebase.database() lagi).
-    // Data disinkron real-time lewat listener child_added/child_changed/
-    // child_removed, dan baris yang timestamp-nya sudah lebih dari 21 hari
-    // (3 minggu) otomatis dihapus dari Firebase saat menu ini dibuka.
-    //
-    // PENTING (alur baru): tidak ada lagi paste/upload gambar ke aplikasi
-    // ini sama sekali. Kolom SCREENSHOT cuma berisi tombol untuk buka
-    // imgbb.com secara manual, lalu kolom itu berubah jadi input untuk
-    // menempel tautan hasil upload. TAUTAN inilah yang memicu baris baru
-    // tersimpan ke Firebase — NOMOR REKENING & JENIS bersifat opsional,
-    // boleh dikosongkan saat itu dan tetap bisa diisi/diubah kapan pun
-    // sesudahnya langsung pada baris yang sudah tersimpan (setiap
-    // perubahan pada baris yang sudah tersimpan langsung disinkronkan ke
-    // Firebase, lihat dsHandleRekBlur / dsHandleJenisChange).
-    // -----------------------------------------------------------------
-    const dsBankList = ["DANA", "OVO", "GOPAY", "LINKAJA", "BCA", "BRI", "BNI", "MANDIRI", "JAGO", "MAYBANK", "BSI", "CIMB", "DANAMON", "SEABANK"];
-    const DS_FB_PATH = 'dataScreenshot';
-    const DS_EXPIRY_MS = 21 * 24 * 60 * 60 * 1000; // 3 minggu
-
-    let dsDB = null;
-
-    // Kunci tanggal (format yyyy-mm-dd) yang dipakai untuk mendeteksi
-    // pergantian hari secara otomatis selagi halaman tetap terbuka
-    // (tanpa perlu reload), lihat dsCheckDayChange() di bawah.
-    let dsCurrentDateKey = null;
-
-    function dsGetDateKey() {
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-        dsCurrentDateKey = dsGetDateKey();
-        const searchDateEl = document.getElementById('dsSearchDate');
-        if (searchDateEl) searchDateEl.value = dsCurrentDateKey;
-
-        dsInitFirebase();
-        dsFilterTable();
-
-        // Cek pergantian hari tiap 30 detik. Kalau tanggal sistem sudah
-        // berganti (mis. lewat tengah malam) sementara menu ini masih
-        // terbuka, data tanggal sebelumnya (yang sudah tersimpan otomatis
-        // di Firebase) akan otomatis disembunyikan dari tampilan tanpa
-        // perlu reload halaman.
-        setInterval(dsCheckDayChange, 30000);
-    });
-
-    // Dipanggil berkala untuk mendeteksi pergantian hari. Saat hari
-    // berganti: (1) kolom "cari tanggal" otomatis diarahkan ke hari yang
-    // baru sehingga tabel hanya menampilkan baris draft kosong (data hari
-    // sebelumnya tetap tersimpan di Firebase, hanya disembunyikan dari
-    // tampilan), (2) tanggal pada baris draft ikut diperbarui supaya
-    // entri baru tercatat dengan tanggal yang benar, dan (3) pengguna
-    // diberi tahu lewat toast bahwa untuk melihat data lama tinggal atur
-    // ulang tanggal pencarian.
-    function dsCheckDayChange() {
-        const newKey = dsGetDateKey();
-        if (newKey === dsCurrentDateKey) return;
-
-        dsCurrentDateKey = newKey;
-
-        const searchDateEl = document.getElementById('dsSearchDate');
-        if (searchDateEl) searchDateEl.value = newKey;
-
-        const draft = dsGetDraftRow();
-        if (draft) {
-            const dateInput = draft.querySelector('.ds-row-date');
-            if (dateInput) dateInput.value = dsGetFormattedDate();
-        }
-
-        dsFilterTable();
-
-        dsShowToast('📅 Tanggal sudah berganti ke hari baru. Data tanggal sebelumnya tersimpan otomatis dan disembunyikan dari tampilan. Atur tanggal pencarian di atas untuk melihat data yang sudah tersimpan.', 8000);
-    }
-
-    // Inisialisasi koneksi ke Firebase Realtime Database & pasang listener
-    // real-time untuk path "dataScreenshot". Dipanggil sekali saat halaman
-    // dimuat (firebase.initializeApp() sendiri sudah dipanggil sekali di
-    // blok script menu "Result & Jadwal Pasaran", jadi TIDAK dipanggil lagi
-    // di sini supaya tidak error "Firebase App named '[DEFAULT]' already
-    // exists").
-    let dsInitRetryCount = 0;
-    const DS_INIT_MAX_RETRY = 10;
-
-    function dsInitFirebase() {
-        if (typeof firebase === 'undefined') {
-            console.error('[Firebase] SDK belum dimuat untuk DATA SCREENSHOT.');
-            dsEnsureDraftRow();
-            dsScheduleInitRetry('SDK Firebase belum termuat (cek koneksi internet / ad-blocker)');
-            return;
-        }
-
-        try {
-            dsDB = firebase.database();
-        } catch (e) {
-            console.error('[Firebase] Gagal menghubungkan DATA SCREENSHOT ke Firebase:', e);
-            dsDB = null;
-            dsEnsureDraftRow();
-            dsScheduleInitRetry(e && e.message ? e.message : String(e));
-            return;
-        }
-
-        dsInitRetryCount = 0;
-        dsCleanupExpired();
-
-        const ref = dsDB.ref(DS_FB_PATH).orderByChild('timestamp');
-        ref.on('child_added', (snap) => dsUpsertRowFromSnapshot(snap.key, snap.val()));
-        ref.on('child_changed', (snap) => dsUpsertRowFromSnapshot(snap.key, snap.val()));
-        ref.on('child_removed', (snap) => dsRemoveRowByKey(snap.key));
-
-        dsEnsureDraftRow();
-    }
-
-    // Jika koneksi Firebase gagal saat menu ini pertama dibuka (mis.
-    // internet lambat/putus sesaat), JANGAN menyerah — coba lagi otomatis
-    // tiap beberapa detik sampai berhasil, tanpa perlu user reload manual.
-    function dsScheduleInitRetry(reason) {
-        if (dsDB) return; // sudah tersambung lewat jalur lain, tidak perlu retry
-        dsInitRetryCount++;
-        if (dsInitRetryCount === 1) {
-            dsShowToast('⚠ Firebase belum terhubung (' + reason + '). Mencoba menyambung ulang otomatis...', 6000);
-        }
-        if (dsInitRetryCount > DS_INIT_MAX_RETRY) {
-            dsShowToast('⚠ Masih gagal terhubung ke Firebase setelah beberapa kali percobaan. Cek koneksi internet Anda, lalu muat ulang halaman.', 10000);
-            return;
-        }
-        setTimeout(dsInitFirebase, 3000);
-    }
-
-    // Hapus dari Firebase baris-baris yang timestamp-nya sudah lebih dari
-    // 3 minggu (21 hari). Dipanggil sekali tiap kali menu DATA SCREENSHOT
-    // dibuka; siapapun yang membuka menu ini akan otomatis memicu
-    // pembersihan data kadaluarsa untuk semua pengguna (real-time).
-    function dsCleanupExpired() {
-        if (!dsDB) return;
-        const cutoff = Date.now() - DS_EXPIRY_MS;
-        dsDB.ref(DS_FB_PATH).orderByChild('timestamp').endAt(cutoff).once('value').then((snapshot) => {
-            snapshot.forEach((child) => { child.ref.remove(); });
-        }).catch((err) => {
-            console.error('[Firebase] Gagal membersihkan data DATA SCREENSHOT yang kadaluarsa:', err);
-        });
-    }
-
-    // Pastikan selalu ada satu baris "draft" (kosong, belum tersimpan) di
-    // baris paling bawah tabel untuk input data baru. Baris draft TIDAK
-    // punya data-fb-key karena belum tersimpan ke Firebase — baris ini
-    // baru benar-benar tersimpan begitu tautan screenshot-nya ditempel
-    // (lihat dsLockLinkInput / dsSaveNewRow).
-    function dsEnsureDraftRow() {
-        const tbody = document.getElementById('dsTableBody');
-        if (!tbody) return;
-        const hasDraft = Array.from(tbody.children).some(r => !r.dataset.fbKey);
-        if (!hasDraft) {
-            dsAddRow(dsGetFormattedDate(), "NO REKENING", "-", false, null, "");
-        }
-    }
-
-    function dsGetDraftRow() {
-        const tbody = document.getElementById('dsTableBody');
-        if (!tbody) return null;
-        return Array.from(tbody.children).find(r => !r.dataset.fbKey) || null;
-    }
-
-    // Buat/perbarui baris tabel sesuai data terbaru dari Firebase untuk
-    // key tertentu (dipanggil dari listener child_added & child_changed —
-    // termasuk saat NOMOR REKENING/JENIS pada baris ini diedit belakangan,
-    // lihat dsHandleRekBlur/dsHandleJenisChange, sehingga baris ikut
-    // ter-refresh real-time di semua perangkat/browser lain juga).
-    function dsUpsertRowFromSnapshot(key, data) {
-        if (!data) return;
-        const tbody = document.getElementById('dsTableBody');
-        if (!tbody) return;
-        const existing = tbody.querySelector(`tr[data-fb-key="${CSS.escape(key)}"]`);
-        const built = dsAddRow(data.date, data.rek, data.jenis, true, data.timestamp, data.link || "", key, false);
-        if (existing) {
-            existing.replaceWith(built);
-        } else {
-            const draft = dsGetDraftRow();
-            if (draft) {
-                tbody.insertBefore(built, draft);
-            } else {
-                tbody.appendChild(built);
-            }
-        }
-        dsEnsureDraftRow();
-
-        // PENTING: baris yang baru dibuat/diperbarui dari Firebase belum
-        // dicocokkan dengan filter tanggal/pencarian yang sedang aktif
-        // (style.display bawaannya selalu tampil). Tanpa baris ini, data
-        // tanggal lain tetap muncul walau kolom "cari tanggal" sudah
-        // diarahkan ke hari ini. Jalankan ulang filter supaya baris ini
-        // langsung disembunyikan/ditampilkan sesuai tanggal yang dipilih.
-        dsFilterTable();
-    }
-
-    // Hapus baris tabel sesuai key yang sudah dihapus dari Firebase
-    // (dipanggil dari listener child_removed, mis. karena kadaluarsa 3
-    // minggu atau dihapus dari perangkat lain).
-    function dsRemoveRowByKey(key) {
-        const tbody = document.getElementById('dsTableBody');
-        if (!tbody) return;
-        const existing = tbody.querySelector(`tr[data-fb-key="${CSS.escape(key)}"]`);
-        if (existing) existing.remove();
-        dsEnsureDraftRow();
-    }
-
-    function dsToggleInfo(event) {
-        event.stopPropagation();
-        const popup = document.getElementById('dsInfoPopup');
-        popup.classList.toggle('show');
-    }
-
-    document.addEventListener('click', function(event) {
-        const popup = document.getElementById('dsInfoPopup');
-        if (popup && !event.target.closest('.info-container') && popup.classList.contains('show')) {
-            popup.classList.remove('show');
-        }
-
-        // Klik pada kolom SCREENSHOT yang sudah terkunci (readonly): langsung
-        // seleksi seluruh teksnya supaya Ctrl+C bisa langsung dipakai, dan
-        // sekaligus salin otomatis ke clipboard sebagai kemudahan tambahan.
-        const linkInput = event.target.closest && event.target.closest('.ds-row-link[readonly]');
-        if (linkInput) {
-            linkInput.focus();
-            linkInput.select();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(linkInput.value).then(() => {
-                    dsShowToast('✓ Tautan disalin ke clipboard. Tekan Ctrl+C jika ingin menyalin ulang.', 3000);
-                }).catch(() => {
-                    // Clipboard API gagal (mis. browser tidak mendukung), teks
-                    // tetap sudah terseleksi sehingga Ctrl+C manual tetap bisa.
-                });
-            }
-        }
-    });
-
-    function dsGetFormattedDate() {
-        const today = new Date();
-        const dd = String(today.getDate()).padStart(2, '0');
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const yyyy = today.getFullYear();
-        return `${dd}/${mm}/${yyyy}`;
-    }
-
-    function dsClearPlaceholder(input) {
-        if (input.value === "NO REKENING") {
-            input.value = "";
-            input.classList.remove("samar");
-        }
-    }
-
-    function dsRestorePlaceholder(input) {
-        if (input.value.trim() === "") {
-            input.value = "NO REKENING";
-            input.classList.add("samar");
-        }
-    }
-
-    // Dipanggil saat kolom NOMOR REKENING kehilangan fokus, di baris draft
-    // MAUPUN baris yang sudah tersimpan. Kalau barisnya sudah tersimpan
-    // (punya fbKey), perubahan langsung disinkronkan ke Firebase — inilah
-    // yang memungkinkan NOMOR REKENING diisi/diubah belakangan kapan saja.
-    function dsHandleRekBlur(input) {
-        dsRestorePlaceholder(input);
-        const row = input.closest('tr');
-        if (!row) return;
-        const key = row.dataset.fbKey;
-        if (key && dsDB) {
-            dsDB.ref(`${DS_FB_PATH}/${key}`).update({ rek: input.value }).catch((err) => {
-                console.error('[Firebase] Gagal memperbarui nomor rekening:', err);
-                dsShowToast('⚠ Gagal menyimpan perubahan nomor rekening: ' + (err && err.message ? err.message : String(err)), 6000);
-            });
-        }
-    }
-
-    // Sama seperti dsHandleRekBlur, tapi untuk kolom JENIS (select) —
-    // dipicu tiap kali pilihannya berubah.
-    function dsHandleJenisChange(select) {
-        const row = select.closest('tr');
-        if (!row) return;
-        const key = row.dataset.fbKey;
-        if (key && dsDB) {
-            dsDB.ref(`${DS_FB_PATH}/${key}`).update({ jenis: select.value }).catch((err) => {
-                console.error('[Firebase] Gagal memperbarui jenis:', err);
-                dsShowToast('⚠ Gagal menyimpan perubahan jenis: ' + (err && err.message ? err.message : String(err)), 6000);
-            });
-        }
-    }
-
-    function dsFilterTable() {
-        const input = document.getElementById('dsSearchInput');
-        const filter = input.value.toUpperCase();
-
-        const dateInput = document.getElementById('dsSearchDate');
-        const dateRaw = dateInput.value; // format: yyyy-mm-dd
-        let dateFilter = "";
-        if (dateRaw) {
-            const parts = dateRaw.split('-');
-            dateFilter = `${parts[2]}/${parts[1]}/${parts[0]}`; // ubah ke dd/mm/yyyy
-        }
-
-        const tbody = document.getElementById('dsTableBody');
-        const rows = tbody.getElementsByTagName('tr');
-
-        for (let i = 0; i < rows.length; i++) {
-            const rekInput = rows[i].querySelector('.ds-row-rek');
-            const jenisSelect = rows[i].querySelector('.ds-row-jenis');
-            const dateEl = rows[i].querySelector('.ds-row-date');
-
-            // Baris draft (belum tersimpan ke Firebase, tidak punya
-            // data-fb-key) selalu ditampilkan apa pun filternya, supaya
-            // selalu ada tempat untuk entri baru.
-            const isDraftRow = !rows[i].dataset.fbKey;
-            if (isDraftRow) {
-                rows[i].style.display = "";
-                continue;
-            }
-
-            if (rekInput && jenisSelect) {
-                const rekValue = rekInput.value || "";
-                const jenisValue = jenisSelect.value || "";
-                const rowDateValue = dateEl ? dateEl.value : "";
-
-                const matchesText = rekValue.toUpperCase().indexOf(filter) > -1 || jenisValue.toUpperCase().indexOf(filter) > -1;
-                const matchesDate = !dateFilter || rowDateValue === dateFilter;
-
-                if (matchesText && matchesDate) {
-                    rows[i].style.display = "";
-                } else {
-                    rows[i].style.display = "none";
-                }
-            }
-        }
-    }
-
-    function dsEscapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = str || "";
-        return div.innerHTML;
-    }
-
-    const dsOpenLinkIconSvg = `<svg viewBox="0 0 24 24"><path d="M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7zM5 5h5V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-5h-2v5H5V5z"/></svg>`;
-
-    // Membangun isi kolom "SCREENSHOT". State-nya cuma dua, berlaku sama
-    // baik untuk baris draft (belum tersimpan) maupun baris yang sudah
-    // tersimpan:
-    // 1) Sudah ada tautan tersimpan → tampilkan tautannya (readonly) +
-    //    tombol buka tautan.
-    // 2) Belum ada tautan → tampilkan tombol untuk buka imgbb.com; setelah
-    //    diklik, tombol ini berubah jadi input untuk menempel tautan hasil
-    //    upload (lihat dsHandleOpenUploadSite / dsBuildEditableLinkInputHtml).
-    function dsBuildScreenshotCellHtml(linkVal) {
-        if (linkVal) {
-            return `
-                <input type="text" class="ds-row-link locked" value="${dsEscapeHtml(linkVal)}" readonly title="Tautan tersimpan (tidak dapat diubah)">
-                <button type="button" class="ds-open-link-btn" onclick="dsOpenSavedLink(this)" title="Buka tautan">
-                    ${dsOpenLinkIconSvg}
-                </button>`;
-        }
-        return `
-            <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsHandleOpenUploadSite(this)" title="Buka imgbb.com untuk upload screenshot">
-                ${dsOpenLinkIconSvg}
-            </button>`;
-    }
-
-    function dsBuildEditableLinkInputHtml() {
-        return `
-            <input type="text" class="ds-row-link" placeholder="Tempel tautan di sini" onblur="dsLockLinkInput(this)" onkeydown="if(event.key==='Enter'){this.blur();}" title="Tempel tautan hasil unggah dari imgbb.com">
-            <button type="button" class="ds-open-link-btn" onclick="dsOpenSavedLink(this)" title="Belum ada tautan? Klik untuk kembali ke imgbb.com">
-                ${dsOpenLinkIconSvg}
-            </button>`;
-    }
-
-    // fbKey: kunci Firebase (push key) baris ini, null jika baris "draft"
-    // (belum tersimpan). append: jika false, baris dibuat TAPI TIDAK
-    // langsung ditambahkan ke tbody (dipakai saat merender ulang baris
-    // dari data Firebase, karena posisinya perlu disisipkan manual sebelum
-    // baris draft, bukan selalu di paling bawah).
-    //
-    // NOMOR REKENING & JENIS SENGAJA SELALU BISA DIEDIT (tidak ada atribut
-    // disabled) baik pada baris draft maupun baris yang sudah tersimpan —
-    // keduanya opsional dan boleh diisi/diubah kapan saja. Hanya TANGGAL
-    // yang dikunci begitu baris tersimpan.
-    function dsAddRow(dateVal = null, rekVal = "NO REKENING", jenisVal = "-", isLocked = false, timestamp = null, linkVal = "", fbKey = null, append = true) {
-        const newRow = document.createElement('tr');
-        if (timestamp) {
-            newRow.dataset.timestamp = timestamp;
-        }
-        if (fbKey) {
-            newRow.dataset.fbKey = fbKey;
-        }
-
-        let optionsHtml = '';
-        dsBankList.forEach(bank => {
-            const sel = (bank === jenisVal) ? ' selected' : '';
-            optionsHtml += `<option value="${bank}"${sel}>${bank}</option>`;
-        });
-
-        const isSamar = (rekVal === "NO REKENING") ? ' samar' : '';
-        const dateStr = dateVal !== null ? dateVal : dsGetFormattedDate();
-
-        newRow.innerHTML = `
-            <td><input type="text" class="ds-row-date" value="${dateStr}" ${isLocked ? 'disabled' : 'readonly'}></td>
-            <td><input type="text" class="ds-row-rek${isSamar}" value="${rekVal}" onfocus="dsClearPlaceholder(this)" onblur="dsHandleRekBlur(this)" title="Opsional — boleh dikosongkan atau diisi belakangan"></td>
-            <td>
-                <select class="ds-row-jenis" onchange="dsHandleJenisChange(this)">
-                    <option value="-" ${jenisVal === '-' ? 'selected' : ''}>-</option>
-                    ${optionsHtml}
-                </select>
-            </td>
-            <td>
-                <div class="ds-screenshot-cell">
-                    ${dsBuildScreenshotCellHtml(linkVal)}
-                </div>
-            </td>
-        `;
-        if (append) {
-            const tbody = document.getElementById('dsTableBody');
-            tbody.appendChild(newRow);
-        }
-        return newRow;
-    }
-
-    let dsToastTimer = null;
-    function dsShowToast(message, duration = 6000) {
-        const toast = document.getElementById('dsToastNotif');
-        toast.innerHTML = message;
-        toast.classList.add('show');
-        clearTimeout(dsToastTimer);
-        dsToastTimer = setTimeout(() => {
-            toast.classList.remove('show');
-        }, duration);
-    }
-
-    // Buka imgbb.com di tab baru & beri instruksi lanjutan. Tidak ada lagi
-    // proses menyalin gambar ke clipboard di sini — screenshot tidak
-    // pernah ditempel/disimpan di aplikasi ini, jadi pengguna upload
-    // filenya sendiri secara manual langsung di imgbb.com.
-    function dsOpenUploadSite() {
-        window.open('https://imgbb.com/', '_blank', 'noopener');
-        dsShowToast("<b>Langkah selanjutnya:</b> di tab imgbb.com, klik UNGGAH lalu klik SALIN pada tautan yang muncul. Setelah tersalin, tutup tab tersebut lalu kembali ke sini dan tempel tautannya di kolom SCREENSHOT pada baris ini.", 60000);
-    }
-
-    // Dipanggil saat tombol (ikon) di kolom SCREENSHOT diklik, sebelum ada
-    // tautan sama sekali. Membuka imgbb.com sekaligus mengubah kolom itu
-    // jadi input untuk menempel tautan hasil upload.
-    function dsHandleOpenUploadSite(btn) {
-        const row = btn.closest('tr');
-        dsOpenUploadSite();
-
-        const screenshotCell = row.querySelector('.ds-screenshot-cell');
-        screenshotCell.innerHTML = dsBuildEditableLinkInputHtml();
-
-        const newInput = screenshotCell.querySelector('.ds-row-link');
-        if (newInput) {
-            newInput.focus();
-        }
-    }
-
-    // Dipanggil saat input tautan kehilangan fokus (atau Enter ditekan).
-    // Kalau barisnya SUDAH tersimpan sebelumnya (punya fbKey), cukup
-    // perbarui field "link"-nya saja. Kalau baris ini masih "draft" (belum
-    // pernah tersimpan), tautan inilah yang MEMICU baris baru benar-benar
-    // tersimpan ke Firebase — lihat dsSaveNewRow().
-    function dsLockLinkInput(input) {
-        const val = input.value.trim();
-        if (!val) {
-            return;
-        }
-
-        const row = input.closest('tr');
-        if (!row) return;
-
-        input.readOnly = true;
-        input.classList.add('locked');
-
-        const existingKey = row.dataset.fbKey;
-        if (existingKey) {
-            if (dsDB) {
-                dsDB.ref(`${DS_FB_PATH}/${existingKey}`).update({ link: val }).catch((err) => {
-                    console.error('[Firebase] Gagal menyimpan tautan:', err);
-                    dsShowToast('⚠ Gagal menyimpan tautan ke Firebase: ' + (err && err.message ? err.message : String(err)));
-                });
-            }
-            return;
-        }
-
-        dsSaveNewRow(row, val);
-    }
-
-    // Menyimpan baris draft ke Firebase untuk PERTAMA KALINYA, dipicu
-    // begitu tautan screenshot-nya ditempel. NOMOR REKENING & JENIS
-    // diikutsertakan apa adanya (boleh masih "NO REKENING" / "-" — tidak
-    // wajib diisi lebih dulu) dan tetap bisa diisi/diubah belakangan
-    // langsung pada baris yang sudah tersimpan ini (lihat dsHandleRekBlur
-    // / dsHandleJenisChange).
-    function dsSaveNewRow(row, linkVal) {
-        if (!dsDB) {
-            dsShowToast('⚠ Firebase belum terhubung. Data BELUM tersimpan — coba lagi sebentar setelah koneksi pulih (jangan tutup/reload halaman dulu).', 8000);
-            return;
-        }
-        if (row.dataset.dsSaving === "1") {
-            return;
-        }
-
-        const rekInput = row.querySelector('.ds-row-rek');
-        const jenisSelect = row.querySelector('.ds-row-jenis');
-        const dateInput = row.querySelector('.ds-row-date');
-
-        row.dataset.dsSaving = "1";
-
-        const dataToSave = {
-            date: dateInput.value,
-            rek: rekInput.value,
-            jenis: jenisSelect.value,
-            link: linkVal,
-            timestamp: Date.now()
-        };
-
-        dsDB.ref(DS_FB_PATH).push(dataToSave).then(() => {
-            // Baris "terkunci" (locked) untuk entri ini akan otomatis
-            // muncul di atas baris draft lewat listener child_added
-            // (real-time). Baris draft ini sendiri BARU direset ke
-            // kondisi kosong SETELAH Firebase benar-benar mengonfirmasi
-            // data tersimpan — supaya tidak ada data yang hilang kalau
-            // penyimpanan gagal di tengah jalan.
-            delete row.dataset.dsSaving;
-            dsResetDraftRow(row);
-        }).catch((err) => {
-            console.error('[Firebase] Gagal menyimpan data:', err);
-            delete row.dataset.dsSaving;
-            dsShowToast('⚠ Gagal menyimpan ke Firebase: ' + (err && err.message ? err.message : String(err)) + ' — silakan tempel ulang tautannya.', 8000);
-        });
-    }
-
-    function dsResetDraftRow(row) {
-        const rekInput = row.querySelector('.ds-row-rek');
-        const jenisSelect = row.querySelector('.ds-row-jenis');
-        const dateInput = row.querySelector('.ds-row-date');
-        const screenshotCell = row.querySelector('.ds-screenshot-cell');
-
-        rekInput.value = "NO REKENING";
-        rekInput.classList.add('samar');
-        jenisSelect.value = "-";
-        dateInput.value = dsGetFormattedDate();
-        screenshotCell.innerHTML = dsBuildScreenshotCellHtml("");
-    }
-
-    function dsOpenSavedLink(btn) {
-        const row = btn.closest('tr');
-        const linkInput = row.querySelector('.ds-row-link');
-        const url = linkInput.value.trim();
-
-        if (!url) {
-            dsOpenUploadSite();
-            linkInput.focus();
-            return;
-        }
-
-        const finalUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-        window.open(finalUrl, '_blank', 'noopener');
-    }
-
-    // Fungsi-fungsi berikut dipanggil lewat atribut onclick/onblur/
-    // onfocus/onchange di HTML, jadi perlu diekspos ke scope global
-    // (window) supaya tetap bisa dipanggil dari luar IIFE ini.
-    window.dsToggleInfo = dsToggleInfo;
-    window.dsFilterTable = dsFilterTable;
-    window.dsClearPlaceholder = dsClearPlaceholder;
-    window.dsRestorePlaceholder = dsRestorePlaceholder;
-    window.dsHandleRekBlur = dsHandleRekBlur;
-    window.dsHandleJenisChange = dsHandleJenisChange;
-    window.dsLockLinkInput = dsLockLinkInput;
-    window.dsOpenSavedLink = dsOpenSavedLink;
-    window.dsHandleOpenUploadSite = dsHandleOpenUploadSite;
-})();
-</script>
 
 <script>
 (function(){
@@ -3138,8 +1805,45 @@ try{
 
 <script>
 (function(){
+  // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "Arsip"
+  // (arsip.html), mengikuti pola yang sama seperti resizeCekNawalaFrame,
+  // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
+  function resizeArsipFrame(){
+    var wrap = document.getElementById('arsipWrap');
+    var page = document.getElementById('pageArsip');
+    if (!wrap || !page || page.style.display === 'none') return;
+    var top = wrap.getBoundingClientRect().top;
+    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
+    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
+    if (target < 420) target = 420;
+    wrap.style.height = target + 'px';
+  }
+  window.addEventListener('resize', resizeArsipFrame);
+  window.addEventListener('load', resizeArsipFrame);
+  // Dipanggil juga tiap kali menu "ARSIP" diklik di sidebar
+  var navArsipEl = document.getElementById('navArsip');
+  if (navArsipEl){
+    navArsipEl.addEventListener('click', function(){
+      setTimeout(resizeArsipFrame, 0);
+    });
+  }
+  // Jalankan sekali saat load, untuk kasus halaman Arsip aktif dari awal
+  setTimeout(resizeArsipFrame, 0);
+})();
+</script>
+
+<script>
+(function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "Data Penting"
-  // (harian-dashboard.html), mengikuti pola yang sama seperti resizeCekNawalaFrame,
+  // (harian-dashboard.html), mengikuti pola yang sama seperti resizeArsipFrame,
   // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeDataPentingFrame(){
     var wrap = document.getElementById('dataPentingWrap');
@@ -3177,7 +1881,7 @@ try{
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "Prediksi" (prediksi.html), mengikuti pola yang sama seperti
-  // resizeGeneratePasswordFrame, supaya kontainer
+  // resizeArsipFrame / resizeGeneratePasswordFrame, supaya kontainer
   // iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizePrediksiFrame(){
     var wrap = document.getElementById('prediksiWrap');
@@ -3250,7 +1954,7 @@ try{
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "Generate Password" (generate-password.html), mengikuti pola yang
-  // sama seperti resizeDataPentingFrame, supaya
+  // sama seperti resizeArsipFrame / resizeDataPentingFrame, supaya
   // kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeGeneratePasswordFrame(){
     var wrap = document.getElementById('generatePasswordWrap');
@@ -3320,8 +2024,44 @@ try{
 <script>
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
+  // "Data Screenshot" (data-screenshot.html), mengikuti pola yang sama seperti
+  // resizeCaraBettingFrame, supaya kontainer iframe selalu memenuhi sisa layar
+  // dan jendela utama tidak memunculkan scrollbar.
+  function resizeDataScreenshotFrame(){
+    var wrap = document.getElementById('dataScreenshotWrap');
+    var page = document.getElementById('pageDataScreenshot');
+    if (!wrap || !page || page.style.display === 'none') return;
+    var top = wrap.getBoundingClientRect().top;
+    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
+    while (n && n !== mc){
+      var cs = getComputedStyle(n);
+      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
+      extra += (parseFloat(cs.marginBottom)||0);
+      n = n.parentElement;
+    }
+    var target = window.innerHeight - top - extra - 2;
+    if (target < 420) target = 420;
+    wrap.style.height = target + 'px';
+  }
+  window.addEventListener('resize', resizeDataScreenshotFrame);
+  window.addEventListener('load', resizeDataScreenshotFrame);
+  // Dipanggil juga tiap kali menu "DATA SCREENSHOT" diklik di sidebar
+  var navDataScreenshotEl = document.getElementById('navDataScreenshot');
+  if (navDataScreenshotEl){
+    navDataScreenshotEl.addEventListener('click', function(){
+      setTimeout(resizeDataScreenshotFrame, 0);
+    });
+  }
+  // Jalankan sekali saat load, untuk kasus halaman ini aktif dari awal
+  setTimeout(resizeDataScreenshotFrame, 0);
+})();
+</script>
+
+<script>
+(function(){
+  // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "KEEP" (keep.html), mengikuti pola yang sama seperti
-  // resizeDataPentingFrame / resizeGeneratePasswordFrame,
+  // resizeArsipFrame / resizeDataPentingFrame / resizeGeneratePasswordFrame,
   // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeKeepFrame(){
     var wrap = document.getElementById('keepWrap');
@@ -3423,6 +2163,7 @@ try{
       cekNawala: document.getElementById("navCekNawala"),
       dataScreenshot: document.getElementById("navDataScreenshot"),
       caraBetting: document.getElementById("navCaraBetting"),
+      arsip: document.getElementById("navArsip"),
       dataPenting: document.getElementById("navDataPenting"),
       generatePassword: document.getElementById("navGeneratePassword"),
       keep: document.getElementById("navKeep")
@@ -3437,6 +2178,7 @@ try{
       cekNawala: document.getElementById("pageCekNawala"),
       dataScreenshot: document.getElementById("pageDataScreenshot"),
       caraBetting: document.getElementById("pageCaraBetting"),
+      arsip: document.getElementById("pageArsip"),
       dataPenting: document.getElementById("pageDataPenting"),
       generatePassword: document.getElementById("pageGeneratePassword"),
       keep: document.getElementById("pageKeep")
@@ -3464,6 +2206,7 @@ try{
     navs.cekNawala.addEventListener("click", function(){ showPage("cekNawala"); });
     navs.dataScreenshot.addEventListener("click", function(){ showPage("dataScreenshot"); });
     navs.caraBetting.addEventListener("click", function(){ showPage("caraBetting"); });
+    navs.arsip.addEventListener("click", function(){ showPage("arsip"); });
     navs.dataPenting.addEventListener("click", function(){ showPage("dataPenting"); });
     navs.generatePassword.addEventListener("click", function(){ showPage("generatePassword"); });
     navs.keep.addEventListener("click", function(){ showPage("keep"); });
@@ -3480,299 +2223,6 @@ try{
 })();
 </script>
 
-
-<script>
-(function(){
-  // Search sidebar: mencari nama menu DAN isi tiap halaman menu, tanpa harus
-  // masuk ke menu satu per satu. Isi halaman iframe (file terpisah) ikut dicari
-  // selama file-nya satu origin dengan index.html (di-host di domain yang sama).
-  var input = document.getElementById('menuSearchInput');
-  var box = document.getElementById('menuSearch');
-  var clearBtn = document.getElementById('menuSearchClear');
-  var out = document.getElementById('menuSearchResults');
-  if (!input || !out) return;
-  var timer = null;
-
-  function menus(){ return window.AG_MENUS || []; }
-
-  var SKIP = {SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1};
-
-  // Baca teks dari DOM yang sedang tampil (bukan salinan), termasuk isi
-  // input/textarea, elemen contenteditable, shadow DOM, dan iframe satu origin.
-  function collect(root, parts, depth){
-    if (!root || depth > 4) return;
-    var kids = root.childNodes || [];
-    for (var i = 0; i < kids.length; i++){
-      var n = kids[i];
-      if (n.nodeType === 3){ var t = n.nodeValue; if (t && t.trim()) parts.push(t); continue; }
-      if (n.nodeType !== 1 || SKIP[n.tagName]) continue;
-      var tag = n.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA'){
-        var type = (n.getAttribute('type') || 'text').toLowerCase();
-        if (tag === 'TEXTAREA' || /^(text|search|url|email|tel)$/.test(type)){
-          if (n.value) parts.push(n.value);
-        }
-        continue;
-      }
-      if (n.title) parts.push(n.title);
-      if (n.getAttribute && n.getAttribute('aria-label')) parts.push(n.getAttribute('aria-label'));
-      if (tag === 'IFRAME'){
-        try { var d = n.contentDocument; if (d && d.body) collect(d.body, parts, depth + 1); } catch (e) {}
-        continue;
-      }
-      if (n.shadowRoot) collect(n.shadowRoot, parts, depth + 1);
-      collect(n, parts, depth);
-    }
-  }
-
-  function pageText(page){
-    var parts = [];
-    try { collect(page, parts, 0); } catch (e) {}
-    return parts.join(' ').replace(/\s+/g, ' ').trim();
-  }
-
-  function isPermHidden(el){
-    // disembunyikan oleh pengaturan akses staff (display:none!important) -> jangan dicari
-    var had = el.classList.contains('sr-hide');
-    if (had) el.classList.remove('sr-hide');
-    var hidden = getComputedStyle(el).display === 'none';
-    if (had) el.classList.add('sr-hide');
-    return hidden;
-  }
-
-  function snippet(text, q){
-    var low = text.toLowerCase(), i = low.indexOf(q);
-    if (i < 0) return null;
-    var st = Math.max(0, i - 28), en = Math.min(text.length, i + q.length + 42);
-    var frag = document.createDocumentFragment();
-    if (st > 0) frag.appendChild(document.createTextNode('…'));
-    frag.appendChild(document.createTextNode(text.slice(st, i)));
-    var m = document.createElement('mark'); m.textContent = text.slice(i, i + q.length); frag.appendChild(m);
-    frag.appendChild(document.createTextNode(text.slice(i + q.length, en)));
-    if (en < text.length) frag.appendChild(document.createTextNode('…'));
-    return frag;
-  }
-
-  function count(text, q){
-    var low = text.toLowerCase(), n = 0, p = 0;
-    while ((p = low.indexOf(q, p)) > -1){ n++; p += q.length; }
-    return n;
-  }
-
-  function hl(text, tokens){
-    var frag = document.createDocumentFragment();
-    var re = new RegExp('(' + tokens.map(function(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'ig');
-    String(text).split(re).forEach(function(part, i){
-      if (i % 2){ var m = document.createElement('mark'); m.textContent = part; frag.appendChild(m); }
-      else if (part) frag.appendChild(document.createTextNode(part));
-    });
-    return frag;
-  }
-
-  // PK HARIAN: kata kunci dari pencarian sidebar (mis. "1. SBO (SBOBET)") juga diisikan ke kolom
-  // "Cari data" di dalam harian-dashboard.html, jadi tulisannya sama di kedua tempat dan hasilnya langsung terfilter.
-  function fillHarianSearch(q){
-    if (!q) return;
-    var fr = document.getElementById('dataPentingFrame') || document.querySelector('#pageDataPenting iframe');
-    var applied = false;
-    function put(){
-      try { fr.contentWindow.postMessage({ type: 'harianSearch', q: q }, '*'); } catch (e) {}
-      var d; try { d = fr.contentDocument; } catch (e) { return; }
-      if (!d || !d.body) return;
-      var els = d.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
-      var box = null;
-      for (var i = 0; i < els.length; i++){
-        var ph = (els[i].getAttribute('placeholder') || '') + ' ' + (els[i].id || '') + ' ' + (els[i].getAttribute('aria-label') || '');
-        if (/cari|search|telusuri/i.test(ph)){ box = els[i]; break; }
-      }
-      if (!box) box = els[0];
-      if (!box) return;
-      if (applied && box.value !== '') return;   // sudah terisi: jangan timpa ketikan pengguna
-      applied = true;
-      if (box.value === q) return;
-      box.value = q;
-      ['input', 'keyup', 'change'].forEach(function(t){ box.dispatchEvent(new Event(t, { bubbles: true })); });
-    }
-    [80, 600, 1600, 3500].forEach(function(ms){ setTimeout(put, ms); });   // iframe bisa belum siap saat menu baru dibuka
-  }
-
-  function snippetRow(m, nav, text, n, q){
-    var row = document.createElement('div'); row.className = 'ms-hit';
-    var t = document.createElement('div'); t.className = 'ms-title';
-    t.textContent = m[3] + (n > 1 ? ' · ' + n + ' cocok' : '');
-    var sn = document.createElement('div'); sn.className = 'ms-snip';
-    sn.appendChild(snippet(text, q));
-    row.appendChild(t); row.appendChild(sn);
-    row.addEventListener('click', function(){
-      nav.click();   // untuk PK HARIAN, listener di nav sudah mengisi kolom "Cari data"
-    });
-    return row;
-  }
-
-  // ---- Keep: minta catatan yang cocok langsung dari keep.html (semua folder) ----
-  var keepReq = 0;
-  function askKeep(q, cb){
-    var fr = document.getElementById('keepFrame');
-    if (!fr || !fr.contentWindow){ cb(null); return; }
-    var id = ++keepReq, done = false;
-    function onMsg(e){
-      var d = e.data;
-      if (!d || d.type !== 'keepSearchResult' || d.reqId !== id) return;
-      done = true; window.removeEventListener('message', onMsg); cb(d.results || []);
-    }
-    window.addEventListener('message', onMsg);
-    try { fr.contentWindow.postMessage({ type: 'keepSearch', q: q, reqId: id }, '*'); } catch (e) {}
-    setTimeout(function(){
-      if (!done){ window.removeEventListener('message', onMsg); cb(null); }
-    }, 1500);
-  }
-
-  // Buka Keep dengan hasil pencarian: kalau semua hasil ada di SATU folder -> masuk folder itu;
-  // kalau tersebar di beberapa folder -> tampilan "Utama". Kata kunci diisikan ke kolom "Telusuri catatan…"
-  // Keep dan hanya kartu yang cocok yang ditampil (ditangani keep.html lewat pesan 'keepShowSearch').
-  function openKeepSearch(nav, q, list){
-    var names = [];
-    list.forEach(function(r){ var f = r.folder || 'Utama'; if (names.indexOf(f) < 0) names.push(f); });
-    var msg = { type: 'keepShowSearch', q: q, folder: names.length === 1 ? names[0] : null, folders: names };
-    nav.click();
-    var fr = document.getElementById('keepFrame');
-    [60, 700].forEach(function(ms){   // diulang sekali: iframe bisa belum siap saat menu baru dibuka
-      setTimeout(function(){ try { fr.contentWindow.postMessage(msg, '*'); } catch (e) {} }, ms);
-    });
-  }
-
-  function openKeepNote(nav, id){
-    nav.click();
-    var fr = document.getElementById('keepFrame');
-    setTimeout(function(){
-      try { fr.contentWindow.postMessage({ type: 'keepOpen', id: id }, '*'); } catch (e) {}
-    }, 60);
-  }
-
-  function renderKeep(holder, list, tokens, nav){
-    var MAX = 20;
-    var h = document.createElement('div'); h.className = 'ms-group';
-    h.textContent = 'KEEP · ' + list.length + ' catatan';
-    h.classList.add('ms-keepgo'); h.style.cursor = 'pointer'; h.title = 'Buka di Keep';
-    var qStr = tokens.join(' ');
-    h.addEventListener('click', function(){ openKeepSearch(nav, qStr, list); });
-    holder.appendChild(h);
-    list.slice(0, MAX).forEach(function(r){
-      var card = document.createElement('div'); card.className = 'ms-note';
-      if (r.title){
-        var t = document.createElement('div'); t.className = 'ms-ntitle';
-        t.appendChild(hl(r.title, tokens)); card.appendChild(t);
-      }
-      if (r.thumb){
-        var im = document.createElement('img');
-        im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
-        if (r.full && r.full !== r.thumb) im.dataset.fb = r.full;
-        im.addEventListener('error', function(){
-          if (im.dataset.fb){ var f = im.dataset.fb; im.dataset.fb = ''; im.src = f; }
-          else im.style.display = 'none';
-        });
-        im.src = r.thumb;
-        card.appendChild(im);
-      }
-      if (r.text){
-        var x = document.createElement('div'); x.className = 'ms-ntext';
-        x.appendChild(hl(r.text.length > 90 ? r.text.slice(0, 90) + '…' : r.text, tokens)); card.appendChild(x);
-      }
-      var meta = document.createElement('div'); meta.className = 'ms-nmeta';
-      meta.textContent = 'Folder: ' + r.folder; card.appendChild(meta);
-      card.addEventListener('click', function(){ openKeepSearch(nav, qStr, list); });
-      holder.appendChild(card);
-    });
-    if (list.length > MAX){
-      var more = document.createElement('div'); more.className = 'ms-empty';
-      more.textContent = '+' + (list.length - MAX) + ' catatan lain — persingkat kata kunci.';
-      holder.appendChild(more);
-    }
-  }
-
-  var runId = 0;
-  function run(){
-    var q = input.value.trim().toLowerCase(), my = ++runId;
-    var tokens = q.split(/\s+/).filter(Boolean);
-    box.classList.toggle('has-text', input.value.length > 0);
-    out.textContent = '';
-    menus().forEach(function(m){
-      var nav = document.getElementById(m[1]);
-      if (nav) nav.classList.remove('sr-hide');
-    });
-    if (!q) return;
-
-    var anyNav = false, pending = 0;
-    function finish(){
-      if (pending === 0 && !anyNav && !out.querySelector('.ms-empty')){
-        var e = document.createElement('div'); e.className = 'ms-empty'; e.textContent = 'Tidak ada hasil.';
-        out.appendChild(e);
-      }
-    }
-
-    menus().forEach(function(m){
-      var nav = document.getElementById(m[1]), page = document.getElementById(m[2]);
-      if (!nav || !page) return;
-      if (isPermHidden(nav)) return;
-      var labelHit = String(m[3]).toLowerCase().indexOf(q) > -1;
-
-      if (m[0] === 'keep'){
-        var holder = document.createElement('div'); holder.className = 'ms-keep'; out.appendChild(holder);
-        if (labelHit) anyNav = true; else nav.classList.add('sr-hide');
-        pending++;
-        askKeep(q, function(res){
-          if (my !== runId) return;
-          pending--;
-          if (res === null){
-            var text = pageText(page), n = count(text, q);
-            if (n){ nav.classList.remove('sr-hide'); anyNav = true; holder.appendChild(snippetRow(m, nav, text, n, q)); }
-          } else if (res.length){
-            nav.classList.remove('sr-hide'); anyNav = true; renderKeep(holder, res, tokens, nav);
-          }
-          finish();
-        });
-        return;
-      }
-
-      var text = pageText(page);
-      var n = count(text, q);
-      if (!labelHit && !n){ nav.classList.add('sr-hide'); return; }
-      anyNav = true;
-      if (n) out.appendChild(snippetRow(m, nav, text, n, q));
-    });
-    finish();
-  }
-
-  // Klik menu PK HARIAN langsung di sidebar (bukan baris hasil) juga mengisi kolom "Cari data" dengan kata kunci aktif
-  var navHarian = document.getElementById('navDataPenting');
-  if (navHarian) navHarian.addEventListener('click', function(){
-    var q = input.value.trim();
-    if (q) fillHarianSearch(q);
-  });
-
-  input.addEventListener('input', function(){
-    clearTimeout(timer); timer = setTimeout(run, 150);
-  });
-  input.addEventListener('keydown', function(e){
-    if (e.key === 'Escape'){ input.value = ''; run(); }
-    if (e.key === 'Enter'){
-      var first = out.querySelector('.ms-hit') || out.querySelector('.ms-keepgo');
-      if (first) first.click();
-    }
-  });
-  clearBtn.addEventListener('click', function(){ input.value = ''; run(); input.focus(); });
-
-  // Isi iframe (mis. catatan Keep) biasanya baru tampil beberapa saat setelah
-  // dimuat/login, jadi pencarian yang sedang aktif diulang setelah itu.
-  Array.prototype.forEach.call(document.querySelectorAll('iframe'), function(fr){
-    fr.addEventListener('load', function(){
-      [800, 2500, 6000].forEach(function(ms){
-        setTimeout(function(){ if (input.value.trim()) run(); }, ms);
-      });
-    });
-  });
-})();
-</script>
 
 </body>
 </html>
