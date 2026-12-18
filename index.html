@@ -819,10 +819,9 @@ try{
     & tautan screenshot (bukti taruhan/hasil, dll). Halamannya ada di file
     TERPISAH data-screenshot.html yang ditampilkan lewat iframe (lihat
     <div id="pageDataScreenshot"> di bawah). Data teks (tanggal/rekening/
-    jenis/tautan) disimpan real-time di Firebase Realtime Database (path
-    "dataScreenshot") dan otomatis terhapus setelah 3 minggu. Gambar
-    screenshot TIDAK disimpan di aplikasi — upload manual ke imgbb.com lalu
-    tempel tautannya.
+    jenis/gambar) disimpan di Appwrite (Database + Storage). Gambar
+    screenshot dikompres otomatis jadi WebP sebelum diunggah, dan data
+    beserta gambarnya otomatis terhapus setelah 3 minggu.
   -->
   <div class="nav-item" id="navDataScreenshot">
     <span class="icon">
@@ -1691,7 +1690,7 @@ try{
           try {
             var url = typeof input === 'string' ? input : ((input && input.url) || '');
             var meth = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-            if (meth !== 'GET' && meth !== 'HEAD' && meth !== 'OPTIONS' && /supabase/i.test(url) && !/\/auth\/v1\//.test(url)){
+            if (meth !== 'GET' && meth !== 'HEAD' && meth !== 'OPTIONS' && /supabase|appwrite/i.test(url) && !/\/auth\/v1\//.test(url) && !/\/v1\/account/.test(url)){
               var pth = url.replace(/^https?:\/\/[^\/]+/, '').split('?')[0];
               var aksi = /\/storage\//.test(pth) ? (meth === 'DELETE' ? 'Hapus file' : 'Unggah file') : (meth === 'DELETE' ? 'Hapus data' : (meth === 'POST' ? 'Tambah data' : 'Ubah data'));
               writeLog(m, aksi, pth.slice(0, 80));
@@ -1848,7 +1847,7 @@ try{
   "data-screenshot.html" yang ditampilkan lewat iframe di dalam dashboard (pola
   sama seperti menu "CARA BETTING TOGEL PNG" / "CEK NAWALA" / "KEEP"). Untuk
   mengubah tampilan, isi tabel, atau logika menu ini (termasuk data rekening &
-  tautan screenshot di Firebase path "dataScreenshot"), cukup edit file
+  gambar screenshot di Appwrite), cukup edit file
   data-screenshot.html — TIDAK perlu mengubah index.html ini.
 -->
 <div id="pageDataScreenshot" style="display:none;">
