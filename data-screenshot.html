@@ -83,7 +83,7 @@
   margin: 0;
   padding: 40px 20px;
   color: var(--ds-text-primary);
-  min-height: 100vh;
+  min-height: 100vh; /* kini berdiri sendiri di dalam iframe: tinggi minimum = tinggi iframe (topbar ada di index.html) */
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -154,7 +154,7 @@
 .ds-scope h2 {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: clamp(20px, calc(2.2 * var(--ds-vw, 1vw)), 28px);
+  font-size: clamp(20px, calc(2.2 * var(--ds-vw, 1vw)), 28px); /* 1vw = 1% lebar jendela dashboard, lihat script penyelaras di bawah */
   background: var(--ds-gold-gradient);
   -webkit-background-clip: text;
   background-clip: text;
@@ -348,12 +348,15 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 .ds-scope select {
+    /* Hilangkan ikon panah bawaan browser pada dropdown JENIS */
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
     background-image: none;
 }
 .ds-scope select option {
+    /* Beri warna latar gelap & teks terang supaya nama-nama bank pada
+       daftar pilihan tetap terbaca jelas (bukan putih di atas putih). */
     background-color: var(--ds-surface-alt);
     color: var(--ds-text-primary);
 }
@@ -437,8 +440,13 @@
 .ds-scope .ds-copy-open-btn:hover { background: var(--ds-teal); border-color: var(--ds-teal); }
 .ds-scope .ds-copy-open-btn:hover svg { fill: #0f1016; }
 
+/* Dulu: @media (max-width: 720px) mengikuti lebar jendela dashboard. Kini class
+   "ds-narrow" dipasang di <html> oleh script penyelaras saat jendela dashboard <= 720px. */
 .ds-narrow .ds-scope .container { padding: 24px 18px 30px; }
 
+/* Toast & modal untuk halaman DATA SCREENSHOT — sengaja TIDAK di-scope di
+   dalam ".ds-scope" karena posisinya "position:fixed" menutupi seluruh
+   layar/viewport, jadi elemennya berada di luar div ".container". */
 .ds-toast-notif {
     position: fixed;
     bottom: 24px;
@@ -465,6 +473,43 @@
 }
 .ds-toast-notif b { color: #f6e7a8; }
 
+/* Kotak input gambar (baris draft) + tombol imgbb di sebelah kanannya */
+.ds-scope .ds-drop-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px dashed var(--ds-border);
+  border-radius: 6px;
+  background: rgba(255,255,255,0.03);
+  color: var(--ds-text-muted);
+  font-size: 12px;
+  font-style: italic;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.ds-scope .ds-drop-input:hover,
+.ds-scope .ds-drop-input:focus {
+  border-color: var(--ds-gold);
+  background: rgba(217,180,90,0.06);
+}
+.ds-scope .ds-drop-input.ds-busy {
+  cursor: default;
+  color: var(--ds-gold);
+  font-style: normal;
+  border-style: solid;
+}
+.ds-scope .container.ds-drop-active .ds-drop-input {
+  border-color: var(--ds-gold);
+  background: rgba(217,180,90,0.10);
+}
+
+/* ===== Gambar di kolom SCREENSHOT (Appwrite Storage) ===== */
 .ds-scope .ds-thumb {
   height: 38px;
   width: auto;
@@ -490,7 +535,12 @@
 }
 </style>
 
-<!-- 2) ATURAN DASAR -->
+<!--
+  2) ATURAN DASAR — dulu menu ini otomatis ikut aturan global index.html
+  (reset margin/padding, font dasar, teks tebal). Karena kini berdiri sendiri
+  di dalam iframe, aturan itu dipasang di sini supaya tampilannya TETAP SAMA.
+  Jangan dihapus kecuali ingin mengubah gaya dasar halaman ini.
+-->
 <style>
   * {
     box-sizing: border-box;
@@ -518,7 +568,7 @@
                     <div id="dsInfoPopup" class="info-popup">
                         <b>Informasi Penggunaan:</b>
                         <ul>
-                            <li>Klik ikon di kolom SCREENSHOT untuk memilih gambar, atau tempel (Ctrl+V) / seret gambar ke halaman ini. Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
+                            <li>Klik kotak di kolom SCREENSHOT untuk memilih gambar, atau tempel (Ctrl+V) / seret gambar ke halaman ini (ikon di sebelah kanannya membuka imgbb.com di tab baru). Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
                             <li>NOMOR REKENING dan JENIS tidak wajib diisi. Boleh dikosongkan dulu, dan bisa diisi/diubah belakangan langsung pada baris yang sudah tersimpan.</li>
                             <li>Data (beserta gambarnya) yang sudah di input akan terhapus secara otomatis jika sudah 3 x 24 (selama 3 minggu).</li>
                             <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), atur dulu tanggal atau dapat gunakan menu cari.</li>
@@ -558,30 +608,64 @@
 
 <div id="dsToastNotif" class="ds-toast-notif"></div>
 
-<!-- 4) APPWRITE SDK -->
+<!--
+  4) APPWRITE SDK — versi dipin (jangan pakai "latest"). Penyimpanan data
+  (Database/Table) dan gambar (Storage Bucket) ada di Appwrite; ID-nya
+  diatur di bagian atas script logika di bawah.
+-->
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.5.0/dist/iife/sdk.js"></script>
 
-<!-- 5) LOGIKA MENU -->
+<!-- 5) LOGIKA MENU (Appwrite: data di Table, gambar di Storage, dikompres ke WebP sebelum diunggah) -->
 <script>
 (function(){
+    // -----------------------------------------------------------------
+    // Halaman "DATA SCREENSHOT": tabel data rekening & gambar screenshot.
+    // Semua fungsi diberi prefix "ds" / diekspos lewat window.dsXxx
+    // (dibutuhkan karena dipanggil dari atribut onclick/onblur/onchange di
+    // HTML) supaya tidak bentrok dengan script menu lain di dashboard ini.
+    //
+    // PENYIMPANAN: Appwrite (bukan Firebase lagi).
+    //   - Data teks (tanggal, rekening, jenis, id file, ukuran, timestamp)
+    //     -> Appwrite Database (TablesDB), 1 tabel.
+    //   - Gambar screenshot -> Appwrite Storage, 1 bucket.
+    //
+    // ALUR: gambar dipilih / ditempel (Ctrl+V) / diseret ke halaman ->
+    //   dikompres otomatis jadi WebP di browser (dsCompressToWebp) ->
+    //   diunggah ke bucket -> baris baru tersimpan di tabel. NOMOR REKENING
+    //   & JENIS bersifat opsional, bisa diisi/diubah belakangan pada baris
+    //   yang sudah tersimpan (lihat dsHandleRekBlur / dsHandleJenisChange).
+    //
+    // Sinkronisasi antar-perangkat: Appwrite Realtime (instan) + polling
+    // cadangan berkala. Baris yang timestamp-nya lebih dari 21 hari (3
+    // minggu) otomatis dihapus BESERTA file gambarnya di bucket saat menu
+    // ini dibuka / saat hari berganti.
+    // -----------------------------------------------------------------
+
     // =================== KONFIGURASI APPWRITE ===================
-    // Sesuaikan APPWRITE_TABLE_ID dan APPWRITE_BUCKET_ID jika di Console berbeda.
+    // Ganti ID di bawah kalau di Appwrite Console Anda memakai ID lain.
     const APPWRITE_ENDPOINT    = 'https://sgp.cloud.appwrite.io/v1';
     const APPWRITE_PROJECT_ID  = '6b23f4e6003729efeaf8';
-    const APPWRITE_DATABASE_ID = '6b23f63a00321aa1cfcf'; // ID Database: datapenting888
-    const APPWRITE_TABLE_ID    = 'screenshot_rows';      // ID Table / Collection di dalam database
-    const APPWRITE_BUCKET_ID   = 'screenshot_files';     // ID Bucket Storage
+    const APPWRITE_DATABASE_ID = 'data_screenshot';   // ID Database
+    const APPWRITE_TABLE_ID    = 'screenshot_rows';   // ID Table (kolom: lihat panduan)
+    const APPWRITE_BUCKET_ID   = 'screenshot_files';  // ID Bucket Storage
 
     // =================== KONFIGURASI KOMPRESI GAMBAR ===================
+    // Kualitas WebP 0-1. 0.82 = hampir tak terlihat bedanya dengan gambar asli
+    // (teks pada screenshot tetap tajam) tapi ukuran file jauh lebih kecil.
+    // Naikkan (mis. 0.9) kalau ingin lebih mendekati asli, turunkan kalau
+    // ingin file lebih kecil lagi.
     const DS_WEBP_QUALITY = 0.82;
+    // Sisi terpanjang gambar dibatasi segini (piksel). Screenshot HP/PC
+    // normal jauh di bawah ini, jadi tidak ikut diperkecil sama sekali.
     const DS_MAX_DIMENSION = 4096;
+    // Batas ukuran file ASLI sebelum dikompres.
     const DS_MAX_SOURCE_BYTES = 30 * 1024 * 1024;
 
-    const DS_EXPIRY_MS = 21 * 24 * 60 * 60 * 1000;
-    const DS_PAGE_LIMIT = 100;
-    const DS_POLL_WITH_REALTIME_MS = 60 * 1000;
-    const DS_POLL_FALLBACK_MS = 15 * 1000;
-    const DS_RECENT_PROTECT_MS = 30 * 1000;
+    const DS_EXPIRY_MS = 21 * 24 * 60 * 60 * 1000;   // 3 minggu
+    const DS_PAGE_LIMIT = 100;                       // baris per halaman saat membaca tabel
+    const DS_POLL_WITH_REALTIME_MS = 60 * 1000;      // polling cadangan jika Realtime aktif
+    const DS_POLL_FALLBACK_MS = 15 * 1000;           // polling jika Realtime tidak aktif
+    const DS_RECENT_PROTECT_MS = 30 * 1000;          // baris yang baru dibuat tidak dihapus sync lama
 
     const dsBankList = ["DANA", "OVO", "GOPAY", "LINKAJA", "BCA", "BRI", "BNI", "MANDIRI", "JAGO", "MAYBANK", "BSI", "CIMB", "DANAMON", "SEABANK"];
 
@@ -594,9 +678,12 @@
     let dsRealtimeOk = false;
     let dsPollTimer = null;
     let dsSyncInFlight = false;
-    let dsBusy = false;
-    const dsRecentIds = new Map();
+    let dsBusy = false;                  // true selama kompres + unggah berjalan
+    const dsRecentIds = new Map();       // rowId -> waktu dibuat lokal
 
+    // Kunci tanggal (format yyyy-mm-dd) yang dipakai untuk mendeteksi
+    // pergantian hari secara otomatis selagi halaman tetap terbuka
+    // (tanpa perlu reload), lihat dsCheckDayChange() di bawah.
     let dsCurrentDateKey = null;
 
     function dsGetDateKey() {
@@ -615,9 +702,22 @@
         dsInitAppwrite();
         dsFilterTable();
 
+        // Cek pergantian hari tiap 30 detik. Kalau tanggal sistem sudah
+        // berganti (mis. lewat tengah malam) sementara menu ini masih
+        // terbuka, data tanggal sebelumnya (yang sudah tersimpan otomatis
+        // di Appwrite) akan otomatis disembunyikan dari tampilan tanpa
+        // perlu reload halaman.
         setInterval(dsCheckDayChange, 30000);
     });
 
+    // Dipanggil berkala untuk mendeteksi pergantian hari. Saat hari
+    // berganti: (1) kolom "cari tanggal" otomatis diarahkan ke hari yang
+    // baru sehingga tabel hanya menampilkan baris draft kosong (data hari
+    // sebelumnya tetap tersimpan di Appwrite, hanya disembunyikan dari
+    // tampilan), (2) tanggal pada baris draft ikut diperbarui supaya
+    // entri baru tercatat dengan tanggal yang benar, dan (3) pengguna
+    // diberi tahu lewat toast bahwa untuk melihat data lama tinggal atur
+    // ulang tanggal pencarian.
     function dsCheckDayChange() {
         const newKey = dsGetDateKey();
         if (newKey === dsCurrentDateKey) return;
@@ -680,6 +780,8 @@
         dsSchedulePolling();
     }
 
+    // Jika koneksi Appwrite gagal saat menu ini pertama dibuka (mis.
+    // SDK belum selesai dimuat), coba lagi otomatis beberapa kali.
     function dsScheduleInitRetry(reason) {
         if (dsIsReady) return;
         dsInitRetryCount++;
@@ -693,6 +795,7 @@
         setTimeout(dsInitAppwrite, 3000);
     }
 
+    // Realtime: perubahan dari perangkat lain muncul seketika tanpa menunggu polling.
     async function dsStartRealtime() {
         try {
             const { Realtime, Channel } = Appwrite;
@@ -723,6 +826,8 @@
         }
     }
 
+    // Polling cadangan (jaga-jaga Realtime terputus). Dijalankan lebih
+    // jarang kalau Realtime aktif, supaya hemat kuota request Appwrite.
     function dsSchedulePolling() {
         clearTimeout(dsPollTimer);
         dsPollTimer = setTimeout(async () => {
@@ -753,6 +858,8 @@
         return all;
     }
 
+    // Hapus baris yang timestamp-nya sudah lebih dari 21 hari, TERMASUK
+    // file gambarnya di bucket (supaya storage tidak terus menumpuk).
     async function dsCleanupExpired() {
         if (!dsIsReady) return;
         const cutoff = Date.now() - DS_EXPIRY_MS;
@@ -764,6 +871,7 @@
                     try {
                         await dsStorage.deleteFile({ bucketId: APPWRITE_BUCKET_ID, fileId: r.fileId });
                     } catch (e) {
+                        // 404 = file sudah tidak ada, abaikan; error lain cukup dicatat.
                         if (!e || e.code !== 404) console.warn('[Appwrite] Gagal menghapus file kadaluarsa:', e);
                     }
                 }
@@ -778,6 +886,9 @@
         }
     }
 
+    // Samakan tabel di layar dengan isi database. Baris yang tidak berubah
+    // TIDAK dirender ulang (supaya gambar tidak berkedip & ketikan yang
+    // sedang berjalan tidak terganggu).
     async function dsSyncRows(showErrors) {
         if (!dsIsReady || dsSyncInFlight) return;
         dsSyncInFlight = true;
@@ -812,6 +923,9 @@
         }
     }
 
+    // Baris draft = baris kosong untuk entri baru. Tidak punya
+    // data-row-id karena belum tersimpan ke Appwrite — baris ini
+    // selalu ada di paling bawah tabel.
     function dsEnsureDraftRow() {
         const tbody = document.getElementById('dsTableBody');
         if (!tbody) return;
@@ -831,6 +945,8 @@
         return [d.date, d.rek, d.jenis, d.fileId, d.size, d.timestamp].join('|');
     }
 
+    // Buat/perbarui baris tabel sesuai data terbaru dari Appwrite untuk
+    // id tertentu (dipanggil dari sync, realtime, dan setelah simpan).
     function dsUpsertRowFromData(id, data) {
         if (!data) return;
         const tbody = document.getElementById('dsTableBody');
@@ -840,8 +956,12 @@
         const existing = tbody.querySelector(`tr[data-row-id="${CSS.escape(id)}"]`);
 
         if (existing) {
-            if (existing.dataset.sig === sig) return;
+            if (existing.dataset.sig === sig) return;                       // tidak ada perubahan
 
+            // Gambarnya sama (cuma rekening/jenis/tanggal yang berubah, mis. hasil
+            // edit sendiri yang dipantulkan Realtime, atau diedit dari perangkat
+            // lain): perbarui nilainya DI TEMPAT tanpa membuat ulang baris, supaya
+            // thumbnail tidak berkedip dan fokus/ketikan yang sedang berjalan aman.
             const curFileEl = existing.querySelector('[data-file-id]');
             if ((curFileEl ? curFileEl.dataset.fileId : '') === (data.fileId || '')) {
                 const rekEl = existing.querySelector('.ds-row-rek');
@@ -858,7 +978,7 @@
                 dsFilterTable();
                 return;
             }
-            if (existing.contains(document.activeElement)) return;
+            if (existing.contains(document.activeElement)) return;          // jangan ganggu yang sedang diedit
         }
 
         const built = dsAddRow(data.date, data.rek, data.jenis, true, data.timestamp, data.fileId || "", data.size || 0, id, false);
@@ -875,9 +995,16 @@
             }
         }
         dsEnsureDraftRow();
+
+        // PENTING: baris yang baru dibuat/diperbarui belum dicocokkan
+        // dengan filter tanggal/pencarian yang sedang aktif. Jalankan
+        // ulang filter supaya baris ini langsung disembunyikan/ditampilkan
+        // sesuai tanggal yang dipilih.
         dsFilterTable();
     }
 
+    // Hapus baris tabel sesuai id yang sudah dihapus dari Appwrite
+    // (mis. karena kadaluarsa 3 minggu atau dihapus dari perangkat lain).
     function dsRemoveRowById(id) {
         const tbody = document.getElementById('dsTableBody');
         if (!tbody) return;
@@ -924,12 +1051,18 @@
         }
     }
 
+    // Setelah update ke Appwrite berhasil, catat "tanda tangan" baru pada
+    // baris agar echo dari Realtime/sync tidak merender ulang baris ini.
     function dsMarkRowSynced(row, saved) {
         if (row && saved && saved.$id && row.isConnected) {
             row.dataset.sig = dsRowSignature(saved);
         }
     }
 
+    // Dipanggil saat kolom NOMOR REKENING kehilangan fokus, di baris draft
+    // MAUPUN baris yang sudah tersimpan. Kalau barisnya sudah tersimpan
+    // (punya row-id), perubahan langsung disinkronkan ke Appwrite — inilah
+    // yang memungkinkan NOMOR REKENING diisi/diubah belakangan kapan saja.
     function dsHandleRekBlur(input) {
         dsRestorePlaceholder(input);
         const row = input.closest('tr');
@@ -948,6 +1081,8 @@
         }
     }
 
+    // Sama seperti dsHandleRekBlur, tapi untuk kolom JENIS (select) —
+    // dipicu tiap kali pilihannya berubah.
     function dsHandleJenisChange(select) {
         const row = select.closest('tr');
         if (!row) return;
@@ -970,11 +1105,11 @@
         const filter = input.value.toUpperCase();
 
         const dateInput = document.getElementById('dsSearchDate');
-        const dateRaw = dateInput.value;
+        const dateRaw = dateInput.value; // format: yyyy-mm-dd
         let dateFilter = "";
         if (dateRaw) {
             const parts = dateRaw.split('-');
-            dateFilter = `${parts[2]}/${parts[1]}/${parts[0]}`;
+            dateFilter = `${parts[2]}/${parts[1]}/${parts[0]}`; // ubah ke dd/mm/yyyy
         }
 
         const tbody = document.getElementById('dsTableBody');
@@ -985,6 +1120,9 @@
             const jenisSelect = rows[i].querySelector('.ds-row-jenis');
             const dateEl = rows[i].querySelector('.ds-row-date');
 
+            // Baris draft (belum tersimpan ke Appwrite, tidak punya
+            // data-row-id) selalu ditampilkan apa pun filternya, supaya
+            // selalu ada tempat untuk entri baru.
             const isDraftRow = !rows[i].dataset.rowId;
             if (isDraftRow) {
                 rows[i].style.display = "";
@@ -1014,6 +1152,8 @@
         return div.innerHTML;
     }
 
+    // Untuk nilai di dalam atribut HTML (value="...", title="...") — tanda
+    // kutip juga harus di-escape.
     function dsEscapeAttr(str) {
         return String(str == null ? "" : str)
             .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -1026,6 +1166,7 @@
     const dsOpenLinkIconSvg = `<svg viewBox="0 0 24 24"><path d="M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7zM5 5h5V3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-5h-2v5H5V5z"/></svg>`;
     const dsUploadIconSvg = `<svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>`;
 
+    // URL untuk menampilkan/membuka file gambar di bucket Appwrite.
     function dsFileUrl(fileId) {
         return `${APPWRITE_ENDPOINT}/storage/buckets/${encodeURIComponent(APPWRITE_BUCKET_ID)}/files/${encodeURIComponent(fileId)}/view?project=${encodeURIComponent(APPWRITE_PROJECT_ID)}`;
     }
@@ -1037,6 +1178,10 @@
         return (bytes / 1024 / 1024).toFixed(2) + ' MB';
     }
 
+    // Isi kolom "SCREENSHOT". State-nya dua:
+    // 1) Sudah ada gambar tersimpan → thumbnail + info ukuran + tombol buka.
+    // 2) Belum ada gambar (baris draft) → tombol unggah (klik untuk pilih
+    //    gambar; atau tempel Ctrl+V / seret gambar ke halaman).
     function dsBuildScreenshotCellHtml(fileId, size) {
         if (fileId) {
             const url = dsEscapeAttr(dsFileUrl(fileId));
@@ -1048,15 +1193,26 @@
                 </button>`;
         }
         return `
-            <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsPickImage(this)" title="Klik untuk pilih gambar — atau tempel (Ctrl+V) / seret gambar ke halaman ini">
-                ${dsUploadIconSvg}
+            <button type="button" class="ds-drop-input" onclick="dsPickImage(this)" title="Klik untuk pilih gambar — atau tempel (Ctrl+V) / seret gambar ke halaman ini">Klik / tempel / seret gambar</button>
+            <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsOpenImgbb()" title="Buka imgbb.com di tab baru">
+                ${dsOpenLinkIconSvg}
             </button>`;
     }
 
     function dsBuildStatusHtml(text) {
-        return `<span class="ds-file-meta ds-status">${dsEscapeHtml(text)}</span>`;
+        return `<div class="ds-drop-input ds-busy">${dsEscapeHtml(text)}</div>`;
     }
 
+    // fileId/size: gambar di Appwrite Storage ("" jika baris draft).
+    // rowId: id baris di Appwrite, null jika baris "draft" (belum
+    // tersimpan). append: jika false, baris dibuat TAPI TIDAK langsung
+    // ditambahkan ke tbody (posisinya perlu disisipkan manual sebelum
+    // baris draft, bukan selalu di paling bawah).
+    //
+    // NOMOR REKENING & JENIS SENGAJA SELALU BISA DIEDIT (tidak ada atribut
+    // disabled) baik pada baris draft maupun baris yang sudah tersimpan —
+    // keduanya opsional dan boleh diisi/diubah kapan saja. Hanya TANGGAL
+    // yang dikunci begitu baris tersimpan.
     function dsAddRow(dateVal = null, rekVal = "NO REKENING", jenisVal = "-", isLocked = false, timestamp = null, fileId = "", size = 0, rowId = null, append = true) {
         const newRow = document.createElement('tr');
         if (timestamp) {
@@ -1102,6 +1258,9 @@
     // =================================================================
     let dsToastTimer = null;
 
+    // Halaman ini tampil di dalam iframe, tapi toast dulunya muncul di tengah-bawah
+    // JENDELA dashboard. Fungsi ini menggeser posisinya supaya tetap sama
+    // (kalau file dibuka langsung tanpa iframe / lintas-origin: pakai posisi bawaan CSS).
     function dsPositionToast(toast) {
         try {
             const fe = window.frameElement;
@@ -1112,7 +1271,7 @@
             toast.style.bottom = (24 + r.bottom - ph) + 'px';
             toast.style.width = 'max-content';
             toast.style.maxWidth = Math.min(420, pw / 2) + 'px';
-        } catch (e) {}
+        } catch (e) { /* posisi bawaan CSS */ }
     }
 
     function dsShowToast(message, duration = 6000) {
@@ -1126,6 +1285,7 @@
         }, duration);
     }
 
+    // Pesan error yang mudah dipahami untuk kasus Appwrite yang paling sering.
     function dsErrorMessage(err) {
         const msg = err && err.message ? err.message : String(err);
         const code = err && err.code;
@@ -1147,9 +1307,14 @@
     // =================================================================
     //  KOMPRES GAMBAR -> WEBP
     // =================================================================
+    // Mengubah gambar apa pun (PNG/JPG/BMP/WebP/...) jadi WebP yang
+    // sekecil mungkin TANPA mengubah ukuran piksel (kecuali sisi terpanjang
+    // > DS_MAX_DIMENSION) dan dengan kualitas visual yang tetap terjaga
+    // (DS_WEBP_QUALITY). Kalau browser tidak bisa membuat WebP, proses
+    // dibatalkan (tidak mengunggah gambar mentah yang besar).
     async function dsLoadBitmap(file) {
         if (window.createImageBitmap) {
-            try { return await createImageBitmap(file); } catch (e) {}
+            try { return await createImageBitmap(file); } catch (e) { /* coba cara lain */ }
         }
         return await new Promise((resolve, reject) => {
             const url = URL.createObjectURL(file);
@@ -1190,11 +1355,14 @@
             throw new Error('Browser ini tidak bisa mengonversi gambar ke WebP. Gunakan Chrome / Edge / Firefox versi terbaru.');
         }
 
+        // Kalau hasilnya malah lebih besar dari file asli (mis. JPEG yang
+        // sudah sangat kecil), coba sekali lagi dengan kualitas sedikit lebih rendah.
         if (blob.size >= file.size && file.type !== 'image/webp') {
             const retry = await dsCanvasToWebp(canvas, Math.max(0.6, DS_WEBP_QUALITY - 0.12));
             if (retry && retry.type === 'image/webp' && retry.size < blob.size) blob = retry;
         }
 
+        // File asli sudah WebP & lebih kecil → pakai apa adanya.
         if (file.type === 'image/webp' && file.size <= blob.size && longest <= DS_MAX_DIMENSION) {
             blob = file;
         }
@@ -1206,7 +1374,7 @@
     }
 
     // =================================================================
-    //  UNGGAH GAMBAR
+    //  UNGGAH GAMBAR (pilih file / tempel / seret)
     // =================================================================
     function dsPickImage() {
         if (dsBusy) return;
@@ -1219,6 +1387,9 @@
         picker.click();
     }
 
+    // Alur lengkap untuk satu gambar: kompres -> unggah ke Storage ->
+    // simpan baris ke tabel. Selalu mengisi BARIS DRAFT (satu-satunya
+    // tempat entri baru).
     async function dsHandleImageFile(file) {
         if (dsBusy) {
             dsShowToast('⏳ Masih memproses gambar sebelumnya, tunggu sebentar...', 3000);
@@ -1277,7 +1448,7 @@
                     timestamp: Date.now()
                 }
             });
-            uploadedFileId = null;
+            uploadedFileId = null; // sukses, tidak perlu dibatalkan
 
             dsRecentIds.set(created.$id, Date.now());
             delete row.dataset.dsSaving;
@@ -1289,8 +1460,10 @@
             dsShowToast('✓ Tersimpan. ' + dsFormatBytes(file.size) + ' → ' + dsFormatBytes(webp.size) + ' (WebP' + (hemat ? ', hemat ' + hemat + '%' : '') + ')', 5000);
         } catch (err) {
             console.error('[Appwrite] Gagal menyimpan gambar:', err);
+            // Kalau gambar sudah terunggah tapi baris gagal dibuat, hapus gambarnya
+            // supaya tidak jadi file yatim di bucket.
             if (uploadedFileId) {
-                try { await dsStorage.deleteFile({ bucketId: APPWRITE_BUCKET_ID, fileId: uploadedFileId }); } catch (e) {}
+                try { await dsStorage.deleteFile({ bucketId: APPWRITE_BUCKET_ID, fileId: uploadedFileId }); } catch (e) { /* abaikan */ }
             }
             delete row.dataset.dsSaving;
             cell.innerHTML = dsBuildScreenshotCellHtml("", 0);
@@ -1313,12 +1486,18 @@
         screenshotCell.innerHTML = dsBuildScreenshotCellHtml("", 0);
     }
 
+    // Tombol di sebelah kanan kotak input: buka imgbb.com di tab baru.
+    function dsOpenImgbb() {
+        window.open('https://imgbb.com/', '_blank', 'noopener');
+    }
+
     function dsOpenFile(el) {
         const fileId = el && el.dataset ? el.dataset.fileId : '';
         if (!fileId) return;
         window.open(dsFileUrl(fileId), '_blank', 'noopener');
     }
 
+    // ---- Tempel gambar (Ctrl+V) di mana saja pada halaman ini ----
     document.addEventListener('paste', function(e) {
         const files = e.clipboardData && e.clipboardData.files;
         if (!files || !files.length) return;
@@ -1328,6 +1507,9 @@
         dsHandleImageFile(img);
     });
 
+    // ---- Seret & lepas gambar ke halaman ini ----
+    // dragover/drop selalu di-preventDefault supaya browser tidak membuka
+    // gambar yang dijatuhkan di luar area tabel.
     let dsDragDepth = 0;
     function dsHasFiles(e) {
         return e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') > -1;
@@ -1366,6 +1548,9 @@
         }
     });
 
+    // Fungsi-fungsi berikut dipanggil lewat atribut onclick/onblur/
+    // onfocus/onchange di HTML, jadi perlu diekspos ke scope global
+    // (window) supaya tetap bisa dipanggil dari luar IIFE ini.
     window.dsToggleInfo = dsToggleInfo;
     window.dsFilterTable = dsFilterTable;
     window.dsClearPlaceholder = dsClearPlaceholder;
@@ -1374,8 +1559,8 @@
     window.dsHandleJenisChange = dsHandleJenisChange;
     window.dsPickImage = dsPickImage;
     window.dsOpenFile = dsOpenFile;
+    window.dsOpenImgbb = dsOpenImgbb;
 })();
 </script>
 </body>
 </html>
-```[cite: 4, 5]
