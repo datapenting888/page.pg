@@ -642,7 +642,9 @@
     // yang sudah ada ("datapenting888").
     const APPWRITE_DATABASE_ID = '6b23f63a00321aa1cfcf';
     const APPWRITE_TABLE_ID    = 'screenshot_rows';   // ID Table (kolom: lihat panduan)
-    const APPWRITE_BUCKET_ID   = 'screenshot_files';  // ID Bucket Storage
+    // ID Bucket = kode di samping nama bucket (Storage). Akun Free hanya boleh 1 bucket,
+    // jadi dipakai bucket yang sudah ada.
+    const APPWRITE_BUCKET_ID   = '6b25c7650034530097cf';
 
     // =================== KONFIGURASI KOMPRESI GAMBAR ===================
     // Kualitas WebP 0-1. 0.82 = hampir tak terlihat bedanya dengan gambar asli
@@ -674,6 +676,7 @@
     let dsPollTimer = null;
     let dsSyncInFlight = false;
     let dsBusy = false;                  // true selama kompres + unggah berjalan
+    let dsConfigOk = false;              // true setelah Table & Bucket terbukti ada & bisa diakses
     const dsRecentIds = new Map();       // rowId -> waktu dibuat lokal
 
     // Kunci tanggal (format yyyy-mm-dd) yang dipakai untuk mendeteksi
@@ -768,8 +771,11 @@
 
         dsInitRetryCount = 0;
         dsEnsureDraftRow();
-        dsCleanupExpired().finally(() => {
-            dsSyncRows(true);
+        dsPreflight().then((okConfig) => {
+            if (!okConfig) return;
+            dsCleanupExpired().finally(() => {
+                dsSyncRows();
+            });
         });
         dsStartRealtime();
         dsSchedulePolling();
@@ -788,6 +794,38 @@
             return;
         }
         setTimeout(dsInitAppwrite, 3000);
+    }
+
+    // Cek pengaturan Appwrite (Table & Bucket) SEBELUM dipakai, supaya kalau ID
+    // belum cocok langsung kelihatan bagian mana yang salah — bukan baru ketahuan
+    // setelah gambar ditempel. Dipanggil lagi otomatis saat gambar ditempel
+    // selama pengecekan sebelumnya belum lolos (tanpa perlu muat ulang halaman).
+    async function dsPreflight() {
+        const problems = [];
+        try {
+            await dsTables.listRows({
+                databaseId: APPWRITE_DATABASE_ID,
+                tableId: APPWRITE_TABLE_ID,
+                queries: [dsQuery.limit(1)]
+            });
+        } catch (e) {
+            console.error('[Appwrite] Pengecekan Table gagal:', e);
+            problems.push('• ' + dsEscapeHtml(dsErrorMessage(e)));
+        }
+        try {
+            await dsStorage.listFiles({
+                bucketId: APPWRITE_BUCKET_ID,
+                queries: [dsQuery.limit(1)]
+            });
+        } catch (e) {
+            console.error('[Appwrite] Pengecekan Bucket gagal:', e);
+            problems.push('• ' + dsEscapeHtml(dsErrorMessage(e)));
+        }
+        dsConfigOk = problems.length === 0;
+        if (!dsConfigOk) {
+            dsShowToast('⚠ Pengaturan Appwrite belum lengkap, data BELUM bisa disimpan:<br>' + problems.join('<br>'), 20000);
+        }
+        return dsConfigOk;
     }
 
     // Realtime: perubahan dari perangkat lain muncul seketika tanpa menunggu polling.
@@ -1412,6 +1450,14 @@
         }
         const row = dsGetDraftRow();
         if (!row) return;
+
+        if (!dsConfigOk) {
+            dsBusy = true;
+            const okConfig = await dsPreflight();
+            dsBusy = false;
+            if (!okConfig) return;                 // pesan masalahnya sudah ditampilkan
+            dsSyncRows();
+        }
 
         dsBusy = true;
         row.dataset.dsSaving = "1";
