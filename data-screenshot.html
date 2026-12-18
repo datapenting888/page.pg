@@ -473,6 +473,42 @@
 }
 .ds-toast-notif b { color: #f6e7a8; }
 
+/* Kotak input gambar (baris draft) + tombol imgbb di sebelah kanannya */
+.ds-scope .ds-drop-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px dashed var(--ds-border);
+  border-radius: 6px;
+  background: rgba(255,255,255,0.03);
+  color: var(--ds-text-muted);
+  font-size: 12px;
+  font-style: italic;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.ds-scope .ds-drop-input:hover,
+.ds-scope .ds-drop-input:focus {
+  border-color: var(--ds-gold);
+  background: rgba(217,180,90,0.06);
+}
+.ds-scope .ds-drop-input.ds-busy {
+  cursor: default;
+  color: var(--ds-gold);
+  font-style: normal;
+  border-style: solid;
+}
+.ds-scope .container.ds-drop-active .ds-drop-input {
+  border-color: var(--ds-gold);
+  background: rgba(217,180,90,0.10);
+}
+
 /* ===== Gambar di kolom SCREENSHOT (Appwrite Storage) ===== */
 .ds-scope .ds-thumb {
   height: 38px;
@@ -532,7 +568,7 @@
                     <div id="dsInfoPopup" class="info-popup">
                         <b>Informasi Penggunaan:</b>
                         <ul>
-                            <li>Klik ikon di kolom SCREENSHOT untuk memilih gambar, atau tempel (Ctrl+V) / seret gambar ke halaman ini. Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
+                            <li>Klik kotak di kolom SCREENSHOT untuk memilih gambar, atau tempel (Ctrl+V) / seret gambar ke halaman ini (ikon di sebelah kanannya membuka imgbb.com di tab baru). Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
                             <li>NOMOR REKENING dan JENIS tidak wajib diisi. Boleh dikosongkan dulu, dan bisa diisi/diubah belakangan langsung pada baris yang sudah tersimpan.</li>
                             <li>Data (beserta gambarnya) yang sudah di input akan terhapus secara otomatis jika sudah 3 x 24 (selama 3 minggu).</li>
                             <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), atur dulu tanggal atau dapat gunakan menu cari.</li>
@@ -1157,13 +1193,14 @@
                 </button>`;
         }
         return `
-            <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsPickImage(this)" title="Klik untuk pilih gambar — atau tempel (Ctrl+V) / seret gambar ke halaman ini">
-                ${dsUploadIconSvg}
+            <button type="button" class="ds-drop-input" onclick="dsPickImage(this)" title="Klik untuk pilih gambar — atau tempel (Ctrl+V) / seret gambar ke halaman ini">Klik / tempel / seret gambar</button>
+            <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsOpenImgbb()" title="Buka imgbb.com di tab baru">
+                ${dsOpenLinkIconSvg}
             </button>`;
     }
 
     function dsBuildStatusHtml(text) {
-        return `<span class="ds-file-meta ds-status">${dsEscapeHtml(text)}</span>`;
+        return `<div class="ds-drop-input ds-busy">${dsEscapeHtml(text)}</div>`;
     }
 
     // fileId/size: gambar di Appwrite Storage ("" jika baris draft).
@@ -1449,6 +1486,11 @@
         screenshotCell.innerHTML = dsBuildScreenshotCellHtml("", 0);
     }
 
+    // Tombol di sebelah kanan kotak input: buka imgbb.com di tab baru.
+    function dsOpenImgbb() {
+        window.open('https://imgbb.com/', '_blank', 'noopener');
+    }
+
     function dsOpenFile(el) {
         const fileId = el && el.dataset ? el.dataset.fileId : '';
         if (!fileId) return;
@@ -1517,6 +1559,7 @@
     window.dsHandleJenisChange = dsHandleJenisChange;
     window.dsPickImage = dsPickImage;
     window.dsOpenFile = dsOpenFile;
+    window.dsOpenImgbb = dsOpenImgbb;
 })();
 </script>
 </body>
