@@ -486,7 +486,7 @@
   font-style: italic;
   font-family: 'Inter', sans-serif;
   text-align: center;
-  cursor: pointer;
+  cursor: text;
   outline: none;
   white-space: nowrap;
   overflow: hidden;
@@ -503,10 +503,6 @@
   color: var(--ds-gold);
   font-style: normal;
   border-style: solid;
-}
-.ds-scope .container.ds-drop-active .ds-drop-input {
-  border-color: var(--ds-gold);
-  background: rgba(217,180,90,0.10);
 }
 
 /* ===== Gambar di kolom SCREENSHOT (Appwrite Storage) ===== */
@@ -529,10 +525,6 @@
   white-space: nowrap;
 }
 .ds-scope .ds-file-meta.ds-status { color: var(--ds-gold, #d9b45a); }
-.ds-scope .container.ds-drop-active {
-  outline: 2px dashed var(--ds-gold, #d9b45a);
-  outline-offset: -8px;
-}
 </style>
 
 <!--
@@ -568,7 +560,7 @@
                     <div id="dsInfoPopup" class="info-popup">
                         <b>Informasi Penggunaan:</b>
                         <ul>
-                            <li>Klik kotak di kolom SCREENSHOT untuk memilih gambar, atau tempel (Ctrl+V) / seret gambar ke halaman ini (ikon di sebelah kanannya membuka imgbb.com di tab baru). Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
+                            <li>Salin gambar screenshot (Win+Shift+S / Print Screen), lalu tekan Ctrl+V di halaman ini — gambar tidak diambil dari folder (ikon di sebelah kanan kotak membuka imgbb.com di tab baru). Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
                             <li>NOMOR REKENING dan JENIS tidak wajib diisi. Boleh dikosongkan dulu, dan bisa diisi/diubah belakangan langsung pada baris yang sudah tersimpan.</li>
                             <li>Data (beserta gambarnya) yang sudah di input akan terhapus secara otomatis jika sudah 3 x 24 (selama 3 minggu).</li>
                             <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), atur dulu tanggal atau dapat gunakan menu cari.</li>
@@ -629,7 +621,7 @@
     //     -> Appwrite Database (TablesDB), 1 tabel.
     //   - Gambar screenshot -> Appwrite Storage, 1 bucket.
     //
-    // ALUR: gambar dipilih / ditempel (Ctrl+V) / diseret ke halaman ->
+    // ALUR: gambar ditempel langsung dari clipboard (Ctrl+V) ->
     //   dikompres otomatis jadi WebP di browser (dsCompressToWebp) ->
     //   diunggah ke bucket -> baris baru tersimpan di tabel. NOMOR REKENING
     //   & JENIS bersifat opsional, bisa diisi/diubah belakangan pada baris
@@ -645,7 +637,10 @@
     // Ganti ID di bawah kalau di Appwrite Console Anda memakai ID lain.
     const APPWRITE_ENDPOINT    = 'https://sgp.cloud.appwrite.io/v1';
     const APPWRITE_PROJECT_ID  = '6b23f4e6003729efeaf8';
-    const APPWRITE_DATABASE_ID = 'data_screenshot';   // ID Database
+    // ID Database = kode di bawah nama database di Appwrite Console (bukan namanya).
+    // Akun Free hanya boleh 1 database, jadi tabel menu ini dibuat DI DALAM database
+    // yang sudah ada ("datapenting888").
+    const APPWRITE_DATABASE_ID = '6b23f63a00321aa1cfcf';
     const APPWRITE_TABLE_ID    = 'screenshot_rows';   // ID Table (kolom: lihat panduan)
     const APPWRITE_BUCKET_ID   = 'screenshot_files';  // ID Bucket Storage
 
@@ -1193,7 +1188,7 @@
                 </button>`;
         }
         return `
-            <button type="button" class="ds-drop-input" onclick="dsPickImage(this)" title="Klik untuk pilih gambar — atau tempel (Ctrl+V) / seret gambar ke halaman ini">Klik / tempel / seret gambar</button>
+            <button type="button" class="ds-drop-input" onclick="dsFocusPasteBox(this)" title="Salin gambar (mis. Win+Shift+S atau Print Screen), lalu tekan Ctrl+V di halaman ini">Tempel gambar (Ctrl+V)</button>
             <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsOpenImgbb()" title="Buka imgbb.com di tab baru">
                 ${dsOpenLinkIconSvg}
             </button>`;
@@ -1289,8 +1284,18 @@
     function dsErrorMessage(err) {
         const msg = err && err.message ? err.message : String(err);
         const code = err && err.code;
+        const type = (err && err.type) || '';
+        if (type === 'database_not_found') {
+            return 'Database dengan ID "' + APPWRITE_DATABASE_ID + '" tidak ditemukan — salin ID database (bukan namanya) dari Appwrite Console ke APPWRITE_DATABASE_ID di data-screenshot.html.';
+        }
+        if (type === 'collection_not_found' || type === 'table_not_found') {
+            return 'Table dengan ID "' + APPWRITE_TABLE_ID + '" belum ada di database tersebut — buat Table dengan ID itu (atau samakan APPWRITE_TABLE_ID).';
+        }
+        if (type === 'storage_bucket_not_found') {
+            return 'Bucket dengan ID "' + APPWRITE_BUCKET_ID + '" belum ada — buat Bucket dengan ID itu (atau samakan APPWRITE_BUCKET_ID).';
+        }
         if (code === 404) {
-            return 'Database / Table / Bucket Appwrite tidak ditemukan — cek APPWRITE_DATABASE_ID, APPWRITE_TABLE_ID, dan APPWRITE_BUCKET_ID di data-screenshot.html.';
+            return 'Database / Table / Bucket Appwrite tidak ditemukan — cek APPWRITE_DATABASE_ID, APPWRITE_TABLE_ID, dan APPWRITE_BUCKET_ID di data-screenshot.html. (' + msg + ')';
         }
         if (code === 401 || code === 403) {
             return 'Akses ditolak Appwrite — atur izin (Permissions) Table dan Bucket agar peran "Any" boleh Create/Read/Update/Delete. (' + msg + ')';
@@ -1376,15 +1381,13 @@
     // =================================================================
     //  UNGGAH GAMBAR (pilih file / tempel / seret)
     // =================================================================
-    function dsPickImage() {
+    // Klik kotak = tandai kotak aktif + tampilkan petunjuk. Gambar TIDAK diambil dari
+    // folder: cukup salin gambarnya (Win+Shift+S / Print Screen / klik kanan > Copy
+    // image) lalu tekan Ctrl+V — tempel berlaku di mana saja pada halaman ini.
+    function dsFocusPasteBox(btn) {
         if (dsBusy) return;
-        const picker = document.createElement('input');
-        picker.type = 'file';
-        picker.accept = 'image/*';
-        picker.addEventListener('change', () => {
-            if (picker.files && picker.files[0]) dsHandleImageFile(picker.files[0]);
-        });
-        picker.click();
+        if (btn && btn.focus) btn.focus();
+        dsShowToast('📋 Salin gambarnya dulu, lalu tekan Ctrl+V untuk menempel di sini.', 4000);
     }
 
     // Alur lengkap untuk satu gambar: kompres -> unggah ke Storage ->
@@ -1507,45 +1510,19 @@
         dsHandleImageFile(img);
     });
 
-    // ---- Seret & lepas gambar ke halaman ini ----
-    // dragover/drop selalu di-preventDefault supaya browser tidak membuka
-    // gambar yang dijatuhkan di luar area tabel.
-    let dsDragDepth = 0;
+    // ---- Seret & lepas file TIDAK dipakai (gambar hanya lewat Ctrl+V) ----
+    // Tetap di-preventDefault supaya browser tidak berpindah halaman / membuka
+    // gambar kalau ada file yang tidak sengaja dijatuhkan ke sini.
     function dsHasFiles(e) {
         return e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') > -1;
     }
-    document.addEventListener('dragenter', function(e) {
-        if (!dsHasFiles(e)) return;
-        e.preventDefault();
-        dsDragDepth++;
-        const c = document.querySelector('.ds-scope .container');
-        if (c) c.classList.add('ds-drop-active');
-    });
     document.addEventListener('dragover', function(e) {
-        if (!dsHasFiles(e)) return;
-        e.preventDefault();
-    });
-    document.addEventListener('dragleave', function(e) {
-        if (!dsHasFiles(e)) return;
-        dsDragDepth = Math.max(0, dsDragDepth - 1);
-        if (dsDragDepth === 0) {
-            const c = document.querySelector('.ds-scope .container');
-            if (c) c.classList.remove('ds-drop-active');
-        }
+        if (dsHasFiles(e)) e.preventDefault();
     });
     document.addEventListener('drop', function(e) {
         if (!dsHasFiles(e)) return;
         e.preventDefault();
-        dsDragDepth = 0;
-        const c = document.querySelector('.ds-scope .container');
-        if (c) c.classList.remove('ds-drop-active');
-        const files = e.dataTransfer.files;
-        const img = files && Array.from(files).find(f => /^image\//i.test(f.type));
-        if (img) {
-            dsHandleImageFile(img);
-        } else {
-            dsShowToast('⚠ File yang dijatuhkan bukan gambar.', 4000);
-        }
+        dsShowToast('ℹ️ Gambar tidak diambil dari folder. Salin gambarnya, lalu tekan Ctrl+V.', 5000);
     });
 
     // Fungsi-fungsi berikut dipanggil lewat atribut onclick/onblur/
@@ -1557,7 +1534,7 @@
     window.dsRestorePlaceholder = dsRestorePlaceholder;
     window.dsHandleRekBlur = dsHandleRekBlur;
     window.dsHandleJenisChange = dsHandleJenisChange;
-    window.dsPickImage = dsPickImage;
+    window.dsFocusPasteBox = dsFocusPasteBox;
     window.dsOpenFile = dsOpenFile;
     window.dsOpenImgbb = dsOpenImgbb;
 })();
