@@ -2641,7 +2641,7 @@ try{
     // Cadangan: kalau keep.html belum menangani pesan di atas, kata kunci tetap diisikan langsung
     // ke kolom "Telusuri catatan…" supaya hanya catatan yang cocok yang tampil.
     scheduleFill('keep', keepFrame, q, [350, 1200], null);
-    // Kartu catatan yang diklik: langsung tampilkan catatannya (buka + gulir + sorot).
+    // Kartu catatan yang diklik: langsung tampilkan catatannya (filter + gulir + sorot, tanpa diperbesar).
     if (r) revealKeepNote(r);
   }
 
@@ -2685,13 +2685,7 @@ try{
       setTimeout(function(){ st.outline = prev[0]; st.outlineOffset = prev[1]; st.boxShadow = prev[2]; }, 3200);
     }
 
-    // Perintah resmi "buka catatan" ke keep.html (jika Keep mendukungnya, catatan langsung terbuka)
-    if (r.id != null && r.id !== ''){
-      revealTimers.push(setTimeout(function(){
-        var fr = keepFrame();
-        try { fr.contentWindow.postMessage({ type: 'keepOpen', id: r.id }, '*'); } catch (e) {}
-      }, 900));
-    }
+    // Catatan hanya DITAMPILKAN (difilter, digulir, disorot) — tidak dibuka/diperbesar.
     [900, 1700, 2800, 4200].forEach(function(ms){ revealTimers.push(setTimeout(tryReveal, ms)); });
   }
 
