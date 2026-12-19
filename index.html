@@ -2629,7 +2629,7 @@ try{
   // Buka Keep dengan hasil pencarian: kalau semua hasil ada di SATU folder -> masuk folder itu;
   // kalau tersebar di beberapa folder -> tampilan "Utama". Kata kunci diisikan ke kolom "Telusuri catatan…"
   // Keep dan hanya kartu yang cocok yang ditampil (ditangani keep.html lewat pesan 'keepShowSearch').
-  function openKeepSearch(nav, q, list){
+  function openKeepSearch(nav, q, list, r){
     var names = [];
     list.forEach(function(r){ var f = r.folder || 'Utama'; if (names.indexOf(f) < 0) names.push(f); });
     var msg = { type: 'keepShowSearch', q: q, folder: names.length === 1 ? names[0] : null, folders: names };
@@ -2641,6 +2641,58 @@ try{
     // Cadangan: kalau keep.html belum menangani pesan di atas, kata kunci tetap diisikan langsung
     // ke kolom "Telusuri catatan…" supaya hanya catatan yang cocok yang tampil.
     scheduleFill('keep', keepFrame, q, [350, 1200], null);
+    // Kartu catatan yang diklik: langsung tampilkan catatannya (buka + gulir + sorot).
+    if (r) revealKeepNote(r);
+  }
+
+  // Cari kartu catatan itu di dalam halaman Keep (satu origin), lalu gulir ke sana dan sorot
+  // sebentar supaya langsung terlihat. Dicoba beberapa kali karena Keep butuh waktu menerapkan
+  // pencarian / memuat ulang daftar setelah menu dibuka. Tidak mengklik apa pun di dalam Keep
+  // (klik pada catatan di Keep = menyalin), hanya menggulir dan menyorot.
+  var revealTimers = [];
+  function revealKeepNote(r){
+    revealTimers.forEach(clearTimeout); revealTimers = [];
+    var needles = [];
+    if (r.title) needles.push(String(r.title).replace(/\s+/g, ' ').trim().toLowerCase());
+    if (r.text) needles.push(String(r.text).replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40));
+    needles = needles.filter(Boolean);
+    var done = false;
+
+    function tryReveal(){
+      if (done) return;
+      var fr = keepFrame(), d;
+      try { d = fr && fr.contentDocument; } catch (e) { return; }
+      if (!d || !d.body) return;
+      var best = null, bestLen = 1e9, all = d.body.querySelectorAll('*');
+      for (var i = 0; i < all.length; i++){
+        var el = all[i];
+        if (SKIP[el.tagName] || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') continue;
+        var t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!t || t.length >= bestLen) continue;
+        var hit = false;
+        for (var k = 0; k < needles.length; k++){ if (t.indexOf(needles[k]) > -1){ hit = true; break; } }
+        if (!hit) continue;
+        var rc = el.getBoundingClientRect();
+        if (rc.width < 2 || rc.height < 2) continue;      // tersembunyi (mis. disaring Keep)
+        best = el; bestLen = t.length;
+      }
+      if (!best) return;
+      var card = (best.closest && best.closest('[data-id],[data-note-id],[data-key],article,.note,.card,.keep-card,li')) || best.parentElement || best;
+      done = true;
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+      var st = card.style, prev = [st.outline, st.outlineOffset, st.boxShadow];
+      st.outline = '3px solid #a78bfa'; st.outlineOffset = '3px'; st.boxShadow = '0 0 0 6px rgba(167,139,250,0.28)';
+      setTimeout(function(){ st.outline = prev[0]; st.outlineOffset = prev[1]; st.boxShadow = prev[2]; }, 3200);
+    }
+
+    // Perintah resmi "buka catatan" ke keep.html (jika Keep mendukungnya, catatan langsung terbuka)
+    if (r.id != null && r.id !== ''){
+      revealTimers.push(setTimeout(function(){
+        var fr = keepFrame();
+        try { fr.contentWindow.postMessage({ type: 'keepOpen', id: r.id }, '*'); } catch (e) {}
+      }, 900));
+    }
+    [900, 1700, 2800, 4200].forEach(function(ms){ revealTimers.push(setTimeout(tryReveal, ms)); });
   }
 
   function openKeepNote(nav, id){
@@ -2682,7 +2734,7 @@ try{
       }
       var meta = document.createElement('div'); meta.className = 'ms-nmeta';
       meta.textContent = 'Folder: ' + r.folder; card.appendChild(meta);
-      card.addEventListener('click', function(){ openKeepSearch(nav, qStr, list); });
+      card.addEventListener('click', function(){ openKeepSearch(nav, qStr, list, r); });
       holder.appendChild(card);
     });
     if (list.length > MAX){
