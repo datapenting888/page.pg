@@ -2533,31 +2533,64 @@ try{
     return frag;
   }
 
-  // PK HARIAN: kata kunci dari pencarian sidebar (mis. "1. SBO (SBOBET)") juga diisikan ke kolom
-  // "Cari data" di dalam harian-dashboard.html, jadi tulisannya sama di kedua tempat dan hasilnya langsung terfilter.
-  function fillHarianSearch(q){
+  // ---- Kolom cari di dalam iframe (PK HARIAN: "Cari data", KEEP: "Telusuri catatan…") ----
+  // Kata kunci dari pencarian sidebar diisikan ke kolom itu saat menu dibuka lewat hasil
+  // pencarian, dan DIKOSONGKAN lagi saat kolom search sidebar dihapus (selama isinya masih
+  // yang diisikan otomatis — ketikan pengguna sendiri tidak dihapus).
+  function findSearchBox(fr){
+    var d; try { d = fr && fr.contentDocument; } catch (e) { return null; }
+    if (!d || !d.body) return null;
+    var els = d.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
+    var box = null;
+    for (var i = 0; i < els.length; i++){
+      var ph = (els[i].getAttribute('placeholder') || '') + ' ' + (els[i].id || '') + ' ' + (els[i].getAttribute('aria-label') || '');
+      if (/cari|search|telusuri/i.test(ph)){ box = els[i]; break; }
+    }
+    return box || els[0] || null;
+  }
+  function setBoxValue(box, v){
+    if (box.value === v) return;
+    box.value = v;
+    ['input', 'keyup', 'change'].forEach(function(t){ box.dispatchEvent(new Event(t, { bubbles: true })); });
+  }
+  function harianFrame(){ return document.getElementById('dataPentingFrame') || document.querySelector('#pageDataPenting iframe'); }
+  function keepFrame(){ return document.getElementById('keepFrame'); }
+
+  var filled = { harian: '', keep: '' };        // kata kunci yang diisikan otomatis ke kolom cari iframe
+  var fillTimers = { harian: [], keep: [] };
+  function cancelFill(k){ fillTimers[k].forEach(clearTimeout); fillTimers[k] = []; }
+  function scheduleFill(k, getFrame, q, delays, msgFn){
     if (!q) return;
-    var fr = document.getElementById('dataPentingFrame') || document.querySelector('#pageDataPenting iframe');
+    cancelFill(k);
     var applied = false;
     function put(){
-      try { fr.contentWindow.postMessage({ type: 'harianSearch', q: q }, '*'); } catch (e) {}
-      var d; try { d = fr.contentDocument; } catch (e) { return; }
-      if (!d || !d.body) return;
-      var els = d.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
-      var box = null;
-      for (var i = 0; i < els.length; i++){
-        var ph = (els[i].getAttribute('placeholder') || '') + ' ' + (els[i].id || '') + ' ' + (els[i].getAttribute('aria-label') || '');
-        if (/cari|search|telusuri/i.test(ph)){ box = els[i]; break; }
-      }
-      if (!box) box = els[0];
+      var fr = getFrame(); if (!fr) return;
+      if (msgFn) msgFn(fr, q);
+      var box = findSearchBox(fr);
       if (!box) return;
       if (applied && box.value !== '') return;   // sudah terisi: jangan timpa ketikan pengguna
       applied = true;
-      if (box.value === q) return;
-      box.value = q;
-      ['input', 'keyup', 'change'].forEach(function(t){ box.dispatchEvent(new Event(t, { bubbles: true })); });
+      filled[k] = q;
+      setBoxValue(box, q);
     }
-    [80, 600, 1600, 3500].forEach(function(ms){ setTimeout(put, ms); });   // iframe bisa belum siap saat menu baru dibuka
+    delays.forEach(function(ms){ fillTimers[k].push(setTimeout(put, ms)); });   // iframe bisa belum siap saat menu baru dibuka
+  }
+  function clearFill(k, getFrame, msgFn){
+    cancelFill(k);                                // batalkan pengisian yang masih tertunda
+    var q = filled[k]; if (!q) return;
+    filled[k] = '';
+    var fr = getFrame(), box = findSearchBox(fr);
+    if (box && box.value === q){
+      if (msgFn) msgFn(fr, '');
+      setBoxValue(box, '');
+    }
+  }
+  function harianMsg(fr, q){ try { fr.contentWindow.postMessage({ type: 'harianSearch', q: q }, '*'); } catch (e) {} }
+
+  // PK HARIAN: kata kunci dari pencarian sidebar (mis. "1. SBO (SBOBET)") juga diisikan ke kolom
+  // "Cari data" di dalam harian-dashboard.html, jadi tulisannya sama di kedua tempat dan hasilnya langsung terfilter.
+  function fillHarianSearch(q){
+    scheduleFill('harian', harianFrame, q, [80, 600, 1600, 3500], harianMsg);
   }
 
   function snippetRow(m, nav, text, n, q){
@@ -2569,6 +2602,8 @@ try{
     row.appendChild(t); row.appendChild(sn);
     row.addEventListener('click', function(){
       nav.click();   // untuk PK HARIAN, listener di nav sudah mengisi kolom "Cari data"
+      // KEEP (jalur cadangan, saat Keep belum membalas pencarian): buka Keep DAN isi kolom "Telusuri catatan…"
+      if (m[0] === 'keep') scheduleFill('keep', keepFrame, input.value.trim(), [350, 1200], null);
     });
     return row;
   }
@@ -2588,7 +2623,7 @@ try{
     try { fr.contentWindow.postMessage({ type: 'keepSearch', q: q, reqId: id }, '*'); } catch (e) {}
     setTimeout(function(){
       if (!done){ window.removeEventListener('message', onMsg); cb(null); }
-    }, 1500);
+    }, 2500);
   }
 
   // Buka Keep dengan hasil pencarian: kalau semua hasil ada di SATU folder -> masuk folder itu;
@@ -2603,6 +2638,9 @@ try{
     [60, 700].forEach(function(ms){   // diulang sekali: iframe bisa belum siap saat menu baru dibuka
       setTimeout(function(){ try { fr.contentWindow.postMessage(msg, '*'); } catch (e) {} }, ms);
     });
+    // Cadangan: kalau keep.html belum menangani pesan di atas, kata kunci tetap diisikan langsung
+    // ke kolom "Telusuri catatan…" supaya hanya catatan yang cocok yang tampil.
+    scheduleFill('keep', keepFrame, q, [350, 1200], null);
   }
 
   function openKeepNote(nav, id){
@@ -2654,22 +2692,36 @@ try{
     }
   }
 
-  var runId = 0;
+  var runId = 0, keepHolder = null, keepHolderQ = null;
   function run(){
     var q = input.value.trim().toLowerCase(), my = ++runId;
     var tokens = q.split(/\s+/).filter(Boolean);
     box.classList.toggle('has-text', input.value.length > 0);
-    out.textContent = '';
     menus().forEach(function(m){
       var nav = document.getElementById(m[1]);
       if (nav) nav.classList.remove('sr-hide');
     });
-    if (!q) return;
+    if (!q){
+      out.textContent = '';
+      keepHolder = null; keepHolderQ = null;
+      // kolom search sidebar dikosongkan => isian otomatis di PK HARIAN & KEEP ikut dihapus
+      clearFill('harian', harianFrame, harianMsg);
+      clearFill('keep', keepFrame, null);
+      return;
+    }
 
+    // Hasil disusun dulu di "stage", baru ditukar ke layar sekaligus. Pencarian yang sama yang
+    // diulang otomatis (mis. karena sebuah iframe selesai dimuat) memakai ulang daftar KEEP yang
+    // sedang tampil, jadi daftar tidak sempat hilang/berkedip dan klik pada hasil tidak terputus.
+    var stage = document.createDocumentFragment();
     var anyNav = false, pending = 0;
+    var reuse = !!(keepHolder && keepHolderQ === q);
+    function keepHasContent(){ return !!(keepHolder && keepHolder.children.length); }
     function finish(){
-      if (pending === 0 && !anyNav && !out.querySelector('.ms-empty')){
-        var e = document.createElement('div'); e.className = 'ms-empty'; e.textContent = 'Tidak ada hasil.';
+      if (pending !== 0) return;
+      var old = out.querySelector('.ms-none'); if (old) old.remove();
+      if (!anyNav && !keepHasContent() && !out.querySelector('.ms-hit')){
+        var e = document.createElement('div'); e.className = 'ms-empty ms-none'; e.textContent = 'Tidak ada hasil.';
         out.appendChild(e);
       }
     }
@@ -2681,17 +2733,31 @@ try{
       var labelHit = String(m[3]).toLowerCase().indexOf(q) > -1;
 
       if (m[0] === 'keep'){
-        var holder = document.createElement('div'); holder.className = 'ms-keep'; out.appendChild(holder);
-        if (labelHit) anyNav = true; else nav.classList.add('sr-hide');
+        var holder = reuse ? keepHolder : document.createElement('div');
+        holder.className = 'ms-keep';
+        keepHolder = holder; keepHolderQ = q;
+        stage.appendChild(holder);
+        if (labelHit) anyNav = true;
+        else if (!holder.children.length) nav.classList.add('sr-hide');
         pending++;
         askKeep(q, function(res){
           if (my !== runId) return;
           pending--;
           if (res === null){
             var text = pageText(page), n = count(text, q);
-            if (n){ nav.classList.remove('sr-hide'); anyNav = true; holder.appendChild(snippetRow(m, nav, text, n, q)); }
+            holder.textContent = ''; holder.dataset.sig = '';
+            if (n){ nav.classList.remove('sr-hide'); holder.appendChild(snippetRow(m, nav, text, n, q)); }
+            else if (!labelHit) nav.classList.add('sr-hide');
           } else if (res.length){
-            nav.classList.remove('sr-hide'); anyNav = true; renderKeep(holder, res, tokens, nav);
+            nav.classList.remove('sr-hide');
+            var sig = JSON.stringify(res.map(function(r){ return [r.id || '', r.title || '', r.text || '', r.folder || '', r.thumb || '']; }));
+            if (holder.dataset.sig !== sig || !holder.children.length){   // daftar sama: biarkan apa adanya
+              holder.textContent = ''; holder.dataset.sig = sig;
+              renderKeep(holder, res, tokens, nav);
+            }
+          } else {
+            holder.textContent = ''; holder.dataset.sig = '';
+            if (!labelHit) nav.classList.add('sr-hide');
           }
           finish();
         });
@@ -2702,8 +2768,10 @@ try{
       var n = count(text, q);
       if (!labelHit && !n){ nav.classList.add('sr-hide'); return; }
       anyNav = true;
-      if (n) out.appendChild(snippetRow(m, nav, text, n, q));
+      if (n) stage.appendChild(snippetRow(m, nav, text, n, q));
     });
+    out.textContent = '';
+    out.appendChild(stage);
     finish();
   }
 
