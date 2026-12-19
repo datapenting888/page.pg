@@ -94,9 +94,16 @@
     100%{ background-position:200% center; }
   }
   .keep-search-row{
-    position:relative;
+    display:flex;
+    align-items:center;
+    gap:12px;
   }
-  .keep-search-row svg{
+  .keep-search-box{
+    position:relative;
+    flex:1 1 auto;
+    min-width:0;
+  }
+  .keep-search-box svg{
     position:absolute;
     left:14px;
     top:50%;
@@ -604,8 +611,8 @@
   /* ---- Folder ---- */
   .composer-row{ position:relative; }
   .folder-add{
-    position:absolute; right:100%; top:0; margin-right:14px;
-    width:46px; height:46px; border-radius:16px;
+    flex:0 0 auto;
+    width:44px; height:44px; border-radius:16px;
     border:1px solid var(--border-soft);
     background:linear-gradient(160deg, rgba(255,110,196,0.14), rgba(124,92,255,0.16) 55%, rgba(51,214,192,0.10)), var(--card-bg);
     color:var(--c1);
@@ -622,11 +629,6 @@
     transform:translateY(-1px);
   }
   .folder-add:active{ transform:scale(.95); }
-  @media (max-width:840px){
-    .composer-row{ display:flex; align-items:flex-start; gap:10px; }
-    .folder-add{ position:static; margin:0; flex:0 0 auto; width:44px; height:44px; }
-    .composer-row .composer{ flex:1; min-width:0; }
-  }
 
   .folder-bar{ display:flex; flex-wrap:wrap; gap:8px; }
   .folder-chip{
@@ -711,11 +713,13 @@
   <div class="keep-wrap">
     <div class="keep-topbar">
       <div class="keep-search-row">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" class="keep-search" id="searchInput" placeholder="Telusuri catatan...">
+        <div class="keep-search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="keep-search" id="searchInput" placeholder="Telusuri catatan...">
+        </div>
+        <button class="folder-add" id="folderAddBtn" type="button" title="Folder baru" aria-label="Buat folder baru"></button>
       </div>
       <div class="composer-row">
-      <button class="folder-add" id="folderAddBtn" type="button" title="Folder baru" aria-label="Buat folder baru"></button>
       <div class="composer" id="composer">
         <input type="text" class="composer-title" id="composerTitle" placeholder="Judul">
         <textarea id="composerInput" placeholder="Buat catatan... (tempel gambar dengan Ctrl+V)" rows="1"></textarea>
