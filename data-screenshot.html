@@ -36,6 +36,7 @@
     try { w = window.parent.innerWidth; } catch (e) {}
     document.documentElement.style.setProperty('--ds-vw', (w / 100) + 'px');
     document.documentElement.classList.toggle('ds-narrow', w <= 720);
+    document.documentElement.classList.toggle('ds-xs', w <= 360);   // HP sangat kecil
   }
   syncViewport();
   window.addEventListener('resize', syncViewport);
@@ -525,6 +526,68 @@
   white-space: nowrap;
 }
 .ds-scope .ds-file-meta.ds-status { color: var(--ds-gold, #d9b45a); }
+/* ===== TAMPILAN HP =====
+   Berlaku saat jendela dashboard <= 720px (class "ds-narrow" dipasang script penyelaras di <head>).
+   Di layar lebar tampilan TIDAK berubah. Tabel diubah menjadi kartu per baris supaya tidak terpotong. */
+.ds-narrow .ds-scope { padding: 10px 8px; }
+.ds-narrow .ds-scope .container { padding: 16px 12px 18px; border-radius: 14px; }
+.ds-narrow .ds-scope h2 { font-size: 18px; line-height: 1.25; margin-bottom: 14px; }
+
+/* kontrol: baris 1 = INFORMASI + tanggal, baris 2 = kolom cari penuh */
+.ds-narrow .ds-scope .controls { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.ds-narrow .ds-scope .left-controls { display: contents; }
+.ds-narrow .ds-scope .info-container { grid-column: 1; grid-row: 1; }
+.ds-narrow .ds-scope .controls > .date-search-wrapper { grid-column: 2; grid-row: 1; margin: 0; }
+.ds-narrow .ds-scope .left-controls > .search-wrapper { grid-column: 1 / -1; grid-row: 2; display: flex; width: 100%; }
+.ds-narrow .ds-scope .search-box { width: 100%; font-size: 16px; padding-top: 11px; padding-bottom: 11px; }
+.ds-narrow .ds-scope .date-search-wrapper .search-box { width: 150px; padding-left: 12px; }
+.ds-narrow .ds-scope .info-popup { width: min(340px, calc(100vw - 48px)); }
+/* HP sangat kecil (<= 360px): kontrol dipadatkan supaya tanggal tidak keluar dari kartu */
+.ds-xs .ds-scope .info-btn { padding: 8px 12px; font-size: 12px; }
+.ds-xs .ds-scope .date-search-wrapper .search-box { width: 128px; padding-left: 8px; padding-right: 8px; font-size: 15px; }
+
+/* tabel -> kartu per baris */
+.ds-narrow .ds-scope .table-scroll { border: none; overflow: visible; min-height: 0; border-radius: 0; }
+.ds-narrow .ds-scope table,
+.ds-narrow .ds-scope tbody { display: block; width: 100%; }
+.ds-narrow .ds-scope thead { display: none; }
+.ds-narrow .ds-scope tbody tr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "date jenis" "rek rek" "shot shot";
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.025);
+}
+.ds-narrow .ds-scope tbody tr:last-child { margin-bottom: 0; }
+.ds-narrow .ds-scope td { display: block; padding: 0; border: none; background: transparent; text-align: left; min-width: 0; }
+.ds-narrow .ds-scope td:nth-child(1) { grid-area: date; }
+.ds-narrow .ds-scope td:nth-child(2) { grid-area: rek; }
+.ds-narrow .ds-scope td:nth-child(3) { grid-area: jenis; }
+.ds-narrow .ds-scope td:nth-child(4) { grid-area: shot; }
+.ds-narrow .ds-scope td::before {
+  display: block;
+  margin-bottom: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ds-gold-light);
+  opacity: 0.8;
+}
+.ds-narrow .ds-scope td:nth-child(1)::before { content: 'TANGGAL'; }
+.ds-narrow .ds-scope td:nth-child(2)::before { content: 'NOMOR REKENING'; }
+.ds-narrow .ds-scope td:nth-child(3)::before { content: 'JENIS'; }
+.ds-narrow .ds-scope td:nth-child(4)::before { content: 'SCREENSHOT'; }
+.ds-narrow .ds-scope input[type="text"],
+.ds-narrow .ds-scope select { width: 100%; height: 44px; font-size: 16px; }
+.ds-narrow .ds-scope .ds-screenshot-cell { justify-content: flex-start; gap: 10px; }
+.ds-narrow .ds-scope .ds-thumb { height: 64px; max-width: 110px; }
+.ds-narrow .ds-scope .ds-drop-input { min-height: 44px; font-size: 13px; white-space: normal; }
+.ds-narrow .ds-scope .ds-open-link-btn,
+.ds-narrow .ds-scope .ds-copy-open-btn { width: 40px; height: 40px; flex: 0 0 auto; }
 </style>
 
 <!--
@@ -1215,6 +1278,9 @@
     // 1) Sudah ada gambar tersimpan → thumbnail + info ukuran + tombol buka.
     // 2) Belum ada gambar (baris draft) → tombol unggah (klik untuk pilih
     //    gambar; atau tempel Ctrl+V / seret gambar ke halaman).
+    // Layar sentuh (HP) tidak punya Ctrl+V: kotak diketuk untuk menempel gambar dari clipboard.
+    const dsIsTouch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
     function dsBuildScreenshotCellHtml(fileId, size) {
         if (fileId) {
             const url = dsEscapeAttr(dsFileUrl(fileId));
@@ -1226,7 +1292,7 @@
                 </button>`;
         }
         return `
-            <button type="button" class="ds-drop-input" onclick="dsFocusPasteBox(this)" title="Salin gambar (mis. Win+Shift+S atau Print Screen), lalu tekan Ctrl+V di halaman ini">Tempel gambar (Ctrl+V)</button>
+            <button type="button" class="ds-drop-input" onclick="dsFocusPasteBox(this)" title="${dsIsTouch ? 'Salin gambar dulu, lalu ketuk kotak ini untuk menempel' : 'Salin gambar (mis. Win+Shift+S atau Print Screen), lalu tekan Ctrl+V di halaman ini'}">${dsIsTouch ? 'Ketuk untuk tempel gambar' : 'Tempel gambar (Ctrl+V)'}</button>
             <button type="button" class="ds-open-link-btn ds-copy-open-btn" onclick="dsOpenImgbb()" title="Buka imgbb.com di tab baru">
                 ${dsOpenLinkIconSvg}
             </button>`;
@@ -1303,7 +1369,8 @@
             toast.style.left = (pw / 2 - r.left) + 'px';
             toast.style.bottom = (24 + r.bottom - ph) + 'px';
             toast.style.width = 'max-content';
-            toast.style.maxWidth = Math.min(420, pw / 2) + 'px';
+            // layar lebar: sama seperti sebelumnya; HP: toast boleh selebar layar (dikurangi tepi)
+            toast.style.maxWidth = (pw <= 720 ? Math.min(420, pw - 32) : Math.min(420, pw / 2)) + 'px';
         } catch (e) { /* posisi bawaan CSS */ }
     }
 
@@ -1425,6 +1492,23 @@
     function dsFocusPasteBox(btn) {
         if (dsBusy) return;
         if (btn && btn.focus) btn.focus();
+        // HP: baca gambar langsung dari clipboard (browser akan meminta izin / menampilkan tombol "Tempel").
+        if (dsIsTouch && navigator.clipboard && navigator.clipboard.read) {
+            navigator.clipboard.read().then(async (items) => {
+                for (const item of items) {
+                    const type = item.types.find(t => /^image\//i.test(t));
+                    if (type) {
+                        const blob = await item.getType(type);
+                        dsHandleImageFile(new File([blob], 'clipboard.' + type.split('/')[1], { type: type }));
+                        return;
+                    }
+                }
+                dsShowToast('📋 Di clipboard belum ada gambar. Salin gambarnya dulu (tekan lama pada gambar lalu pilih Salin), kemudian ketuk kotak ini lagi.', 6000);
+            }).catch(() => {
+                dsShowToast('⚠ Akses clipboard ditolak atau tidak didukung browser ini. Izinkan akses clipboard untuk situs ini, lalu ketuk kotak lagi.', 7000);
+            });
+            return;
+        }
         dsShowToast('📋 Salin gambarnya dulu, lalu tekan Ctrl+V untuk menempel di sini.', 4000);
     }
 
