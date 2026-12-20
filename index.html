@@ -399,6 +399,16 @@
   .sidebar .ms-toggle:hover,
   .sidebar .ms-toggle.active{ background:#22222f; color:#a78bfa; border-color:rgba(124,92,255,.7); }
   .sidebar .ag-gear.show ~ .ms-toggle{ right:42px; }   /* ada ikon gear (owner): geser ke kiri gear */
+  /* Kolom search menimpa tulisan "MENU DASBOARD" di baris yang sama, di kiri ikon-ikon */
+  .sidebar .menu-caption .menu-search{
+    position:absolute; left:0; right:42px; top:-10px; height:34px;
+    margin:0; padding:0; background:none; z-index:6;
+  }
+  .sidebar .ag-gear.show ~ .menu-search{ right:80px; }
+  .sidebar .menu-caption .menu-search .ms-box{ height:34px; }
+  .sidebar .menu-caption .menu-search input{ height:34px; min-height:34px; padding-top:0; padding-bottom:0; }
+  .sidebar .menu-caption .menu-search .ms-clear{ width:28px; height:28px; font-size:20px; }
+  .sidebar .menu-caption.searching .mc-text{ visibility:hidden; }
   .sidebar .nav-item.sr-hide{ display:none !important; }
   .sidebar .ms-results{ margin:0 0 10px; }
   .sidebar .ms-results:empty{ display:none; }
@@ -747,11 +757,12 @@ try{
     </a>
   </div>
   <hr class="brand-divider">
-  <div class="menu-caption">MENU DASBOARD<button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" id="menuSearchToggle" class="ms-toggle" aria-label="Cari" title="Cari" aria-expanded="false" aria-controls="menuSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
-  <div class="menu-search" id="menuSearch">
-    <div class="ms-box">
-      <input type="text" id="menuSearchInput" placeholder="Search..." autocomplete="off" aria-label="Search" />
-      <button type="button" class="ms-clear" id="menuSearchClear" aria-label="Hapus pencarian">&times;</button>
+  <div class="menu-caption" id="menuCaption"><span class="mc-text">MENU DASBOARD</span><button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" id="menuSearchToggle" class="ms-toggle" aria-label="Cari" title="Cari" aria-expanded="false" aria-controls="menuSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <div class="menu-search" id="menuSearch">
+      <div class="ms-box">
+        <input type="text" id="menuSearchInput" placeholder="Search..." autocomplete="off" aria-label="Search" />
+        <button type="button" class="ms-clear" id="menuSearchClear" aria-label="Hapus pencarian">&times;</button>
+      </div>
     </div>
   </div>
   <div class="ms-results" id="menuSearchResults"></div>
@@ -2931,6 +2942,7 @@ try{
   var toggleBtn = document.getElementById('menuSearchToggle');
   function setOpen(on){
     box.classList.toggle('open', on);
+    var cap = document.getElementById('menuCaption'); if (cap) cap.classList.toggle('searching', on);
     if (toggleBtn){ toggleBtn.classList.toggle('active', on); toggleBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
   }
   function openSearch(){
