@@ -602,7 +602,7 @@ html.ag-fast body.auth-locked{overflow:visible}
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
 <script>
 /* Daftar menu dashboard (kunci, id menu, id halaman, nama tampil) — dipakai untuk pengaturan akses staff */
-window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['caraBetting','navCaraBetting','pageCaraBetting','CARA BETTING TOGEL PNG'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
+window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
 /* menus = daftar kunci yang BOLEH diakses; null = semua. Menu/halaman lain disembunyikan lewat CSS. */
 window.agPermCss=function(menus){
   var css='';
@@ -861,19 +861,6 @@ try{
       </svg>
     </span>
     <span class="label label-sm">DATA SCREENSHOT</span>
-  </div>
-
-  <!--
-    Menu "CARA BETTING TOGEL" — halaman panduan cara betting togel
-    (lihat <div id="pageCaraBetting"> di bawah).
-  -->
-  <div class="nav-item" id="navCaraBetting">
-    <span class="icon">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-      </svg>
-    </span>
-    <span class="label label-sm">CARA BETTING TOGEL PNG</span>
   </div>
 
   <!--
@@ -1937,7 +1924,7 @@ try{
 <!--
   Halaman "DATA SCREENSHOT" — kontennya berasal dari file TERPISAH
   "data-screenshot.html" yang ditampilkan lewat iframe di dalam dashboard (pola
-  sama seperti menu "CARA BETTING TOGEL PNG" / "CEK NAWALA" / "KEEP"). Untuk
+  sama seperti "CEK NAWALA" / "KEEP"). Untuk
   mengubah tampilan, isi tabel, atau logika menu ini (termasuk data rekening &
   gambar screenshot di Appwrite), cukup edit file
   data-screenshot.html — TIDAK perlu mengubah index.html ini.
@@ -1962,34 +1949,6 @@ try{
         style="width:100%; height:100%; border:0; display:block; background:transparent;">
       </iframe>
     </div>
-  </div>
-</div>
-
-<!--
-  Halaman "CARA BETTING TOGEL PNG" — kontennya berasal dari file TERPISAH
-  "cara-betting.html" yang ditampilkan lewat iframe di dalam dashboard (pola sama
-  seperti menu "CEK NAWALA" / "GENERATE PASSWORD" / "KEEP"). Untuk mengubah daftar
-  panduan, gambar, atau tampilannya, cukup edit file cara-betting.html — TIDAK
-  perlu mengubah index.html ini.
--->
-<div id="pageCaraBetting" style="display:none;">
-  <div class="topbar">
-    <h1><span>CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL</span><span>CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL &nbsp;&nbsp; • &nbsp;&nbsp; CARA BETTING TOGEL</span></h1>
-  </div>
-
-  <!--
-    Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-    resizeCaraBettingFrame di bawah), sama seperti pola halaman iframe lainnya,
-    supaya kontainer selalu memanjang penuh sampai ke bagian bawah layar.
-  -->
-  <div id="caraBettingWrap" style="position:relative; width:100%; height:70vh; min-height:420px; overflow:hidden;">
-    <iframe
-      id="caraBettingFrame"
-      src="cara-betting.html"
-      title="Cara Betting Togel PNG"
-      allow="clipboard-write"
-      style="width:100%; height:100%; border:0; display:block; background:transparent;">
-    </iframe>
   </div>
 </div>
 
@@ -2083,7 +2042,7 @@ try{
 <script>
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "DATA SCREENSHOT"
-  // (data-screenshot.html), mengikuti pola yang sama seperti resizeCaraBettingFrame /
+  // (data-screenshot.html), mengikuti pola yang sama seperti
   // resizeCekNawalaFrame, supaya kontainer iframe selalu memenuhi sisa layar.
   function resizeDataScreenshotFrame(){
     var wrap = document.getElementById('dataScreenshotWrap');
@@ -2340,42 +2299,6 @@ try{
 <script>
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
-  // "Cara Betting Togel PNG" (cara-betting.html), mengikuti pola yang sama seperti
-  // resizeCekNawalaFrame / resizeGeneratePasswordFrame, supaya kontainer iframe
-  // selalu memenuhi sisa layar dan jendela utama tidak memunculkan scrollbar.
-  function resizeCaraBettingFrame(){
-    var wrap = document.getElementById('caraBettingWrap');
-    var page = document.getElementById('pageCaraBetting');
-    if (!wrap || !page || page.style.display === 'none') return;
-    var top = wrap.getBoundingClientRect().top;
-    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
-    while (n && n !== mc){
-      var cs = getComputedStyle(n);
-      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
-      extra += (parseFloat(cs.marginBottom)||0);
-      n = n.parentElement;
-    }
-    var target = window.innerHeight - top - extra - 2;
-    if (target < 420) target = 420;
-    wrap.style.height = target + 'px';
-  }
-  window.addEventListener('resize', resizeCaraBettingFrame);
-  window.addEventListener('load', resizeCaraBettingFrame);
-  // Dipanggil juga tiap kali menu "CARA BETTING TOGEL PNG" diklik di sidebar
-  var navCaraBettingEl = document.getElementById('navCaraBetting');
-  if (navCaraBettingEl){
-    navCaraBettingEl.addEventListener('click', function(){
-      setTimeout(resizeCaraBettingFrame, 0);
-    });
-  }
-  // Jalankan sekali saat load, untuk kasus halaman ini aktif dari awal
-  setTimeout(resizeCaraBettingFrame, 0);
-})();
-</script>
-
-<script>
-(function(){
-  // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
   // "KEEP" (keep.html), mengikuti pola yang sama seperti
   // resizeDataPentingFrame / resizeGeneratePasswordFrame,
   // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
@@ -2487,7 +2410,6 @@ try{
       hasilJadwal: document.getElementById("navHasilJadwal"),
       cekNawala: document.getElementById("navCekNawala"),
       dataScreenshot: document.getElementById("navDataScreenshot"),
-      caraBetting: document.getElementById("navCaraBetting"),
       dataPenting: document.getElementById("navDataPenting"),
       generatePassword: document.getElementById("navGeneratePassword"),
       keep: document.getElementById("navKeep")
@@ -2501,7 +2423,6 @@ try{
       hasilJadwal: document.getElementById("pageHasilJadwal"),
       cekNawala: document.getElementById("pageCekNawala"),
       dataScreenshot: document.getElementById("pageDataScreenshot"),
-      caraBetting: document.getElementById("pageCaraBetting"),
       dataPenting: document.getElementById("pageDataPenting"),
       generatePassword: document.getElementById("pageGeneratePassword"),
       keep: document.getElementById("pageKeep")
@@ -2528,7 +2449,6 @@ try{
     navs.hasilJadwal.addEventListener("click", function(){ showPage("hasilJadwal"); });
     navs.cekNawala.addEventListener("click", function(){ showPage("cekNawala"); });
     navs.dataScreenshot.addEventListener("click", function(){ showPage("dataScreenshot"); });
-    navs.caraBetting.addEventListener("click", function(){ showPage("caraBetting"); });
     navs.dataPenting.addEventListener("click", function(){ showPage("dataPenting"); });
     navs.generatePassword.addEventListener("click", function(){ showPage("generatePassword"); });
     navs.keep.addEventListener("click", function(){ showPage("keep"); });
