@@ -386,6 +386,19 @@
   }
   .sidebar .menu-search .ms-clear:hover{ color:#a78bfa; }
   .sidebar .menu-search.has-text .ms-clear{ display:block; }
+  /* Kolom search tersembunyi dulu: hanya ikon kaca pembesar, kolom muncul saat ikon diklik */
+  .sidebar .menu-search{ display:none; }
+  .sidebar .menu-search.open{ display:block; }
+  .sidebar .ms-toggle{
+    position:absolute; right:2px; top:-10px; width:34px; height:34px; border-radius:10px;
+    border:1px solid rgba(110,231,150,.5); background:#1c1c28; color:#a3e635; cursor:pointer;
+    display:grid; place-items:center; padding:0; box-shadow:0 0 12px rgba(110,231,150,.22);
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .sidebar .ms-toggle svg{ width:18px; height:18px; }
+  .sidebar .ms-toggle:hover,
+  .sidebar .ms-toggle.active{ background:#22222f; color:#a78bfa; border-color:rgba(124,92,255,.7); }
+  .sidebar .ag-gear.show ~ .ms-toggle{ right:42px; }   /* ada ikon gear (owner): geser ke kiri gear */
   .sidebar .nav-item.sr-hide{ display:none !important; }
   .sidebar .ms-results{ margin:0 0 10px; }
   .sidebar .ms-results:empty{ display:none; }
@@ -734,7 +747,7 @@ try{
     </a>
   </div>
   <hr class="brand-divider">
-  <div class="menu-caption">MENU DASBOARD<button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+  <div class="menu-caption">MENU DASBOARD<button type="button" id="agGear" class="ag-gear" aria-label="Pengaturan staff" title="Pengaturan staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button type="button" id="menuSearchToggle" class="ms-toggle" aria-label="Cari" title="Cari" aria-expanded="false" aria-controls="menuSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
   <div class="menu-search" id="menuSearch">
     <div class="ms-box">
       <input type="text" id="menuSearchInput" placeholder="Search..." autocomplete="off" aria-label="Search" />
@@ -2429,8 +2442,8 @@ try{
     if (searchBtn) searchBtn.addEventListener("click", function(){
       openMobileSidebar();
       setTimeout(function(){
-        var si = document.getElementById("menuSearchInput");
-        if (si){ si.focus(); if (si.select) si.select(); }
+        if (window.agOpenMenuSearch) window.agOpenMenuSearch();
+        else { var si = document.getElementById("menuSearchInput"); if (si){ si.focus(); if (si.select) si.select(); } }
       }, 330);   // tunggu animasi drawer selesai
     });
     if (closeBtn) closeBtn.addEventListener("click", closeMobileSidebar);
@@ -2908,12 +2921,38 @@ try{
     clearTimeout(timer); timer = setTimeout(run, 150);
   });
   input.addEventListener('keydown', function(e){
-    if (e.key === 'Escape'){ input.value = ''; run(); }
+    if (e.key === 'Escape'){ input.value = ''; run(); setOpen(false); input.blur(); }
     if (e.key === 'Enter'){
       var first = out.querySelector('.ms-hit') || out.querySelector('.ms-keepgo');
       if (first) first.click();
     }
   });
+  // ---- Ikon search: klik untuk memunculkan kolom, tutup lagi bila kosong ----
+  var toggleBtn = document.getElementById('menuSearchToggle');
+  function setOpen(on){
+    box.classList.toggle('open', on);
+    if (toggleBtn){ toggleBtn.classList.toggle('active', on); toggleBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  }
+  function openSearch(){
+    setOpen(true);
+    input.focus();
+    if (input.select) input.select();
+  }
+  function closeIfEmpty(){
+    if (!input.value.trim()){ input.value = ''; run(); setOpen(false); }
+  }
+  window.agOpenMenuSearch = openSearch;
+  if (toggleBtn){
+    toggleBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });   // jaga fokus agar tidak menutup lalu membuka lagi
+    toggleBtn.addEventListener('click', function(){
+      if (box.classList.contains('open') && !input.value.trim()) closeIfEmpty();
+      else openSearch();
+    });
+  }
+  input.addEventListener('blur', function(){ setTimeout(function(){ if (document.activeElement !== input) closeIfEmpty(); }, 150); });
+  // Kata kunci terisi dari luar (mis. kode lain): pastikan kolom tampil
+  input.addEventListener('input', function(){ if (input.value) setOpen(true); });
+
   clearBtn.addEventListener('click', function(){ input.value = ''; run(); input.focus(); });
 
   // Isi iframe (mis. catatan Keep) biasanya baru tampil beberapa saat setelah
