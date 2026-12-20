@@ -571,8 +571,9 @@ html.ag-fast body.auth-locked{overflow:visible}
 /* ===== RIWAYAT EDIT (tombol i di Pengaturan Staff, khusus owner) ===== */
 .ags-titlerow{display:flex;align-items:center;gap:10px;margin:0 0 4px}
 .ags-titlerow h3{margin:0}
-.ags-info{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(124,92,255,.7);background:rgba(124,92,255,.14);color:#c9b8ff;cursor:pointer;font:italic 700 14px/1 Georgia,'Times New Roman',serif;display:grid;place-items:center;padding:0;transition:background .15s,color .15s,box-shadow .15s}
-.ags-info:hover{background:rgba(124,92,255,.35);color:#fff;box-shadow:0 0 12px rgba(124,92,255,.5)}
+.ags-bodywrap{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.ags-ibtn{position:absolute;top:14px;right:24px;z-index:2;flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(124,92,255,.7);background:rgba(124,92,255,.14);color:#c9b8ff;cursor:pointer;font:italic 700 14px/1 Georgia,'Times New Roman',serif;display:grid;place-items:center;padding:0;transition:background .15s,color .15s,box-shadow .15s}
+.ags-ibtn:hover{background:rgba(124,92,255,.35);color:#fff;box-shadow:0 0 12px rgba(124,92,255,.5)}
 #agLog{z-index:20001}
 .agl-card{width:min(720px,100%)}
 .agl-tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid rgba(255,255,255,.08);align-items:center}
@@ -691,12 +692,12 @@ try{
   <div class="ags-card" role="dialog" aria-modal="true" aria-labelledby="agsTitle">
     <div class="ags-head">
       <div>
-        <div class="ags-titlerow"><h3 id="agsTitle">Pengaturan Staff</h3><button type="button" class="ags-info" id="agsInfo" aria-label="Riwayat edit" title="Riwayat edit dashboard (hanya owner)">i</button></div>
+        <div class="ags-titlerow"><h3 id="agsTitle">Pengaturan Staff</h3></div>
         <p>Akun staff yang sudah mendaftar. Atur menu dashboard yang boleh mereka akses.</p>
       </div>
       <button type="button" class="ags-x" id="agsClose" aria-label="Tutup">&#10005;</button>
     </div>
-    <div class="ags-body" id="agsBody"></div>
+    <div class="ags-bodywrap"><button type="button" class="ags-ibtn" id="agsInfo" aria-label="Riwayat edit" title="Riwayat edit dashboard (hanya owner)">i</button><div class="ags-body" id="agsBody"></div></div>
   </div>
 </div>
 
