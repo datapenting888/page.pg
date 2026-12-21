@@ -609,7 +609,8 @@
   .setup-box pre{ background:#0c0f20; border:1px solid var(--border-soft); border-radius:10px; padding:12px; overflow:auto; max-height:320px; font-size:12px; line-height:1.5; color:#d8d3ee; margin:12px 0; white-space:pre; }
 
   /* ---- Folder ---- */
-  .composer-row{ position:relative; }
+  .composer-row{ position:relative; display:none; }
+  .composer-row.show{ display:block; }
   .folder-add{
     flex:0 0 auto;
     width:44px; height:44px; border-radius:16px;
@@ -621,7 +622,11 @@
     box-shadow:var(--shadow-soft);
     transition:transform .15s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
   }
-  .folder-add svg{ width:24px; height:24px; }
+  .folder-add svg{ width:20px; height:20px; }
+  .folder-add{ width:auto !important; height:44px; padding:0 18px !important; gap:8px; border-radius:14px !important;
+    background:linear-gradient(135deg,#6d4dff,#5b3df5) !important; color:#fff !important; border-color:transparent !important;
+    font-family:inherit; font-size:14px; font-weight:700; white-space:nowrap; }
+  .folder-add:hover{ background:linear-gradient(135deg,#7c5cff,#6a4cff) !important; box-shadow:0 8px 22px rgba(124,92,255,0.45) !important; }
   .folder-add:hover{
     color:#fff; border-color:var(--c2);
     background:linear-gradient(135deg, var(--c1), var(--c2));
@@ -717,7 +722,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="text" class="keep-search" id="searchInput" placeholder="Telusuri catatan...">
         </div>
-        <button class="folder-add" id="folderAddBtn" type="button" title="Folder baru" aria-label="Buat folder baru"></button>
+        <button class="folder-add" id="folderAddBtn" type="button" title="Tambah Penyimpanan" aria-label="Tambah Penyimpanan"></button>
       </div>
       <div class="composer-row">
       <div class="composer" id="composer">
@@ -913,6 +918,16 @@ create policy "keep images delete" on storage.objects for delete to anon
     // ---------- Elemen ----------
     const $ = (id) => document.getElementById(id);
     const composer = $('composer');
+    const composerRow = composer.parentElement;
+    function showComposer(){
+      composerRow.classList.add('show');
+      composer.classList.add('active');
+      setTimeout(() => composerTitle.focus(), 30);
+    }
+    function hideComposer(){
+      composer.classList.remove('active');
+      composerRow.classList.remove('show');
+    }
     const composerTitle = $('composerTitle');
     const composerInput = $('composerInput');
     const composerThumbs = $('composerThumbs');
@@ -1448,6 +1463,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       if (editingId && ae && ae.closest && ae.closest('.note-card.editing')) {
         addFiles(files, editCtx);
       } else {
+        composerRow.classList.add('show');
         composer.classList.add('active');
         addFiles(files, composerCtx);
       }
@@ -1492,8 +1508,8 @@ create policy "keep images delete" on storage.objects for delete to anon
     });
 
     document.addEventListener('click', (e) => {
-      if (!composer.contains(e.target) && composer.classList.contains('active') && isComposerEmpty()) {
-        composer.classList.remove('active');
+      if (!composer.contains(e.target) && !e.target.closest('#folderAddBtn') && composer.classList.contains('active') && isComposerEmpty()) {
+        hideComposer();
       }
     });
 
@@ -1534,6 +1550,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       composerInput.value = '';
       composerInput.style.height = 'auto';
       composer.classList.remove('active');
+      composerRow.classList.remove('show');
       composerImages = [];
       composerThumbs.innerHTML = '';
       composerBg = { color: null, pattern: null };
@@ -2186,8 +2203,11 @@ create policy "keep images delete" on storage.objects for delete to anon
     const COMPOSER_PLACEHOLDER = composerInput.placeholder;
     const FOLDER_COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
 
-    $('folderAddBtn').innerHTML = ICONS.folderPlus;
-    $('folderAddBtn').addEventListener('click', () => openFolderDialog({ mode: 'create' }));
+    $('folderAddBtn').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Tambah Penyimpanan</span>';
+    $('folderAddBtn').addEventListener('click', () => {
+      if (composerRow.classList.contains('show')) { if (isComposerEmpty()) hideComposer(); else composerTitle.focus(); }
+      else showComposer();
+    });
 
     function folderColor(id){
       let h = 0;
