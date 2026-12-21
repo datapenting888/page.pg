@@ -100,10 +100,13 @@
   }
   .keep-search-box{
     position:relative;
-    flex:1 1 auto;
+    flex:0 0 44px;
+    width:44px; height:44px;
     min-width:0;
+    transition:flex-basis .28s var(--ease);
   }
-  .keep-search-box svg{
+  .keep-search-box.open{ flex:1 1 auto; width:auto; }
+  .keep-search-box > svg{
     position:absolute;
     left:14px;
     top:50%;
@@ -124,6 +127,24 @@
     box-shadow:var(--shadow-soft);
     transition:border-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
   }
+  .keep-search{ display:none; height:44px; padding:0 44px 0 46px; }
+  .keep-search-box.open .keep-search{ display:block; }
+  .search-toggle, .search-clear{
+    position:absolute; top:0; height:44px; width:44px; padding:0; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; color:var(--c1);
+    transition:color .2s var(--ease), background .2s var(--ease), transform .15s var(--ease);
+  }
+  .search-toggle{
+    left:0; z-index:2; border-radius:50%;
+    border:1px solid var(--border-soft); background:rgba(20,23,44,0.65); backdrop-filter:blur(10px);
+    box-shadow:var(--shadow-soft);
+  }
+  .search-toggle:hover{ color:#fff; border-color:var(--c2); background:linear-gradient(135deg, var(--c1), var(--c2)); }
+  .keep-search-box.open .search-toggle{ background:transparent; border-color:transparent; box-shadow:none; backdrop-filter:none; pointer-events:none; }
+  .search-clear{ right:0; display:none; border:none; background:transparent; border-radius:50%; color:var(--text-secondary); z-index:2; }
+  .keep-search-box.open .search-clear{ display:flex; }
+  .search-clear:hover{ color:#fff; background:rgba(255,255,255,0.08); }
+  .search-clear svg, .search-toggle svg{ width:18px; height:18px; }
   .keep-search:hover{ box-shadow:var(--shadow-lift); }
   .keep-search:focus{
     border-color:var(--c2);
@@ -635,7 +656,16 @@
   }
   .folder-add:active{ transform:scale(.95); }
 
-  .folder-bar{ display:flex; flex-wrap:wrap; gap:8px; }
+  .folder-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .folder-new{
+    flex:0 0 auto; width:36px; height:36px; border-radius:50%; padding:0; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    border:1px dashed var(--border-soft); background:rgba(255,255,255,0.04); color:var(--c1);
+    transition:transform .15s var(--ease), background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
+  }
+  .folder-new svg{ width:20px; height:20px; }
+  .folder-new:hover{ color:#fff; border-color:var(--c2); background:linear-gradient(135deg, var(--c1), var(--c2)); transform:translateY(-1px); }
+  .folder-new:active{ transform:scale(.95); }
   .folder-chip{
     --fc:var(--c5);
     display:inline-flex; align-items:center; gap:7px;
@@ -719,10 +749,11 @@
     <div class="keep-topbar">
       <div class="keep-search-row">
         <div class="keep-search-box">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <button type="button" class="search-toggle" id="searchToggle" title="Telusuri" aria-label="Telusuri catatan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
           <input type="text" class="keep-search" id="searchInput" placeholder="Telusuri catatan...">
+          <button type="button" class="search-clear" id="searchClear" title="Hapus tulisan" aria-label="Hapus tulisan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
         </div>
-        <button class="folder-add" id="folderAddBtn" type="button" title="Tambah Penyimpanan" aria-label="Tambah Penyimpanan"></button>
+        <button class="folder-add" id="folderAddBtn" style="margin-left:auto;" type="button" title="Tambah Penyimpanan" aria-label="Tambah Penyimpanan"></button>
       </div>
       <div class="composer-row">
       <div class="composer" id="composer">
@@ -1560,6 +1591,28 @@ create policy "keep images delete" on storage.objects for delete to anon
     }
 
     // ---------- Pencarian ----------
+    const searchBox = $('searchInput').parentElement;
+    function openSearch(focus){
+      searchBox.classList.add('open');
+      if (focus) setTimeout(() => $('searchInput').focus(), 30);
+    }
+    function clearSearch(){
+      const si = $('searchInput');
+      si.value = ''; searchTerm = ''; render();
+    }
+    $('searchToggle').addEventListener('click', () => openSearch(true));
+    $('searchClear').addEventListener('mousedown', (e) => e.preventDefault());
+    $('searchClear').addEventListener('click', () => {
+      const si = $('searchInput');
+      if (si.value) { clearSearch(); si.focus(); }
+      else { searchBox.classList.remove('open'); }
+    });
+    $('searchInput').addEventListener('blur', () => {
+      if (!$('searchInput').value.trim()) searchBox.classList.remove('open');
+    });
+    $('searchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { clearSearch(); searchBox.classList.remove('open'); $('searchInput').blur(); }
+    });
     $('searchInput').addEventListener('input', (e) => {
       searchTerm = e.target.value.trim().toLowerCase();
       render();
@@ -2298,13 +2351,11 @@ create policy "keep images delete" on storage.objects for delete to anon
 
       const bar = $('folderBar');
       const head = $('folderHead');
-      if (list.length) {
+      {
         bar.style.display = 'flex';
-        bar.innerHTML = folderChip(null, 'Utama', free, 'var(--c5)') +
+        bar.innerHTML = `<button type="button" class="folder-new" data-act="new-folder" title="Folder baru" aria-label="Buat folder baru">${ICONS.folderPlus}</button>` +
+          folderChip(null, 'Utama', free, 'var(--c5)') +
           list.map((f) => folderChip(f.id, f.name, counts.get(f.id) || 0, folderColor(f.id))).join('');
-      } else {
-        bar.style.display = 'none';
-        bar.innerHTML = '';
       }
 
       const cur = currentFolder ? folders.get(currentFolder) : null;
@@ -2332,6 +2383,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     }
 
     $('folderBar').addEventListener('click', (e) => {
+      if (e.target.closest('[data-act="new-folder"]')) { openFolderDialog({ mode: 'create' }); return; }
       const c = e.target.closest('.folder-chip');
       if (c) setFolder(c.dataset.folder || null);
     });
@@ -2613,7 +2665,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         const res = keepSearchNotes(q);
         const fids = new Set(res.map((r) => r.fid || ''));
         if (res.length) { currentFolder = fids.size === 1 ? (res[0].fid || null) : null; saveCurrentFolder(); }
-        si.value = q; searchTerm = q.toLowerCase(); appliedFilter = searchTerm;
+        si.value = q; searchBox.classList.add('open'); searchTerm = q.toLowerCase(); appliedFilter = searchTerm;
         closePalette(); closeFolderMenu();
         render();
         if (d.id && notes.has(d.id)) openNote(d.id);
