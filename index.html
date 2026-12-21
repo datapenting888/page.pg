@@ -182,11 +182,6 @@
     font-size:14.5px;
     letter-spacing:-0.2px;
   }
-  /* nav-item berupa link <a> (contoh: Cek Nawala) ikut gaya nav-item biasa */
-  .sidebar a.nav-item{
-    text-decoration:none;
-    color:inherit;
-  }
 
   .main-content{
     flex:1;
@@ -602,7 +597,7 @@ html.ag-fast body.auth-locked{overflow:visible}
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
 <script>
 /* Daftar menu dashboard (kunci, id menu, id halaman, nama tampil) — dipakai untuk pengaturan akses staff */
-window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['cekNawala','navCekNawala','pageCekNawala','CEK NAWALA'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
+window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
 /* menus = daftar kunci yang BOLEH diakses; null = semua. Menu/halaman lain disembunyikan lewat CSS. */
 window.agPermCss=function(menus){
   var css='';
@@ -827,23 +822,6 @@ try{
   </div>
 
   <!--
-    Menu "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
-    (sama pola dengan harian-dashboard.html / generate-password.html),
-    ditampilkan lewat <iframe id="cekNawalaFrame"> di dalam <div id="pageCekNawala">
-    di bawah. Untuk mengubah isi/alamat situs Nawala, cukup edit file
-    cek-nawala.html — TIDAK perlu mengubah index.html ini.
-  -->
-  <div class="nav-item" id="navCekNawala">
-    <span class="icon">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M9.5 12.2l1.8 1.8 3.2-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </span>
-    <span class="label label-sm">CEK NAWALA</span>
-  </div>
-
-  <!--
     Menu "DATA SCREENSHOT" — galeri untuk menyimpan & melihat data rekening
     & tautan screenshot (bukti taruhan/hasil, dll). Halamannya ada di file
     TERPISAH data-screenshot.html yang ditampilkan lewat iframe (lihat
@@ -866,7 +844,7 @@ try{
   <!--
     Menu "DATA PENTING" — kontennya berasal dari file TERPISAH
     "harian-dashboard.html" yang ditampilkan lewat iframe di dalam
-    dashboard (pola sama seperti menu "CEK NAWALA"). Untuk mengubah isi
+    dashboard (pola sama seperti menu "KEEP"). Untuk mengubah isi
     halaman ini, cukup edit file harian-dashboard.html — TIDAK perlu
     mengubah index.html ini. Lihat <div id="pageDataPenting"> di bawah.
   -->
@@ -1148,7 +1126,7 @@ try{
 <!--
   Halaman "RESULT & JADWAL PASARAN" — kontennya berasal dari file TERPISAH
   "hasil-jadwal-pasaran.html" yang ditampilkan lewat iframe di dalam dashboard
-  (pola sama seperti menu "CEK NAWALA" / "DATA PENTING" / "GENERATE
+  (pola sama seperti menu "KEEP" / "DATA PENTING" / "GENERATE
   PASSWORD"). Untuk mengubah isi/logika Result & Jadwal Pasaran (termasuk
   tabel Jadwal Pasaran, Referensi Shio, Rumus Saldo Awal, dan tombol "Simpan
   Data"), cukup edit file hasil-jadwal-pasaran.html — TIDAK perlu mengubah
@@ -1162,7 +1140,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeHasilJadwalFrame di bawah), sama seperti pola Cek Nawala/Data
+      resizeHasilJadwalFrame di bawah), sama seperti pola Data
       Penting/Generate Password, supaya kontainer selalu memanjang penuh sampai
       ke bagian bawah layar.
     -->
@@ -1892,39 +1870,9 @@ try{
 
 
 <!--
-  Halaman "CEK NAWALA" — kontennya berasal dari file TERPISAH "cek-nawala.html"
-  yang ditampilkan lewat iframe di dalam dashboard (pola sama seperti menu
-  "DATA PENTING" / "GENERATE PASSWORD"). Untuk mengubah isi halaman
-  Cek Nawala, cukup edit file cek-nawala.html — TIDAK perlu mengubah
-  index.html ini.
--->
-<div id="pageCekNawala" style="display:none;">
-  <div class="topbar">
-    <h1><span>CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA • &nbsp;&nbsp; CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA &nbsp;&nbsp; • &nbsp;&nbsp; CEK NAWALA</span></h1>
-  </div>
-
-  <div class="panel" style="padding:16px;">
-    <!--
-      Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeCekNawalaFrame di bawah), sama seperti pola Data Penting/
-      Generate Password, supaya kontainer selalu memanjang penuh sampai ke
-      bagian bawah layar.
-    -->
-    <div id="cekNawalaWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
-      <iframe
-        id="cekNawalaFrame"
-        src="cek-nawala.html"
-        title="Cek Nawala"
-        style="width:100%; height:100%; border:0; display:block; background:transparent;">
-      </iframe>
-    </div>
-  </div>
-</div>
-
-<!--
   Halaman "DATA SCREENSHOT" — kontennya berasal dari file TERPISAH
   "data-screenshot.html" yang ditampilkan lewat iframe di dalam dashboard (pola
-  sama seperti "CEK NAWALA" / "KEEP"). Untuk
+  sama seperti "KEEP"). Untuk
   mengubah tampilan, isi tabel, atau logika menu ini (termasuk data rekening &
   gambar screenshot di Appwrite), cukup edit file
   data-screenshot.html — TIDAK perlu mengubah index.html ini.
@@ -1955,7 +1903,7 @@ try{
 <!--
   Halaman "DATA PENTING" — kontennya berasal dari file TERPISAH
   "harian-dashboard.html" yang ditampilkan lewat iframe di dalam
-  dashboard (pola sama seperti menu "CEK NAWALA"). Untuk
+  dashboard (pola sama seperti menu "KEEP"). Untuk
   mengubah isi halaman ini, cukup edit file harian-dashboard.html —
   TIDAK perlu mengubah index.html ini.
 -->
@@ -1967,7 +1915,7 @@ try{
   <div class="panel" style="padding:16px;">
     <!--
       Tinggi kontainer iframe di bawah ini DIATUR LEWAT JAVASCRIPT (lihat fungsi
-      resizeDataPentingFrame di bawah), sama seperti pola Cek Nawala, supaya kontainer
+      resizeDataPentingFrame di bawah), sama seperti pola Data Screenshot, supaya kontainer
       selalu memanjang penuh sampai ke bagian bawah layar.
     -->
     <div id="dataPentingWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#0a0d1a;">
@@ -2043,7 +1991,7 @@ try{
 (function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "DATA SCREENSHOT"
   // (data-screenshot.html), mengikuti pola yang sama seperti
-  // resizeCekNawalaFrame, supaya kontainer iframe selalu memenuhi sisa layar.
+  // resizeHasilJadwalFrame, supaya kontainer iframe selalu memenuhi sisa layar.
   function resizeDataScreenshotFrame(){
     var wrap = document.getElementById('dataScreenshotWrap');
     var page = document.getElementById('pageDataScreenshot');
@@ -2079,7 +2027,7 @@ try{
   // Menghitung ulang tinggi kontainer iframe Result & Jadwal Pasaran (memuat
   // file TERPISAH hasil-jadwal-pasaran.html) supaya selalu memenuhi sisa
   // layar sampai ke bawah (viewport), mengikuti pola yang sama seperti
-  // resizeCekNawalaFrame di bawah.
+  // fungsi resize iframe lainnya.
   function resizeHasilJadwalFrame(){
     var wrap = document.getElementById('hasilJadwalWrap');
     var page = document.getElementById('pageHasilJadwal');
@@ -2115,46 +2063,8 @@ try{
 
 <script>
 (function(){
-  // Menghitung ulang tinggi kontainer iframe Cek Nawala (memuat file
-  // TERPISAH cek-nawala.html) supaya selalu memenuhi sisa layar sampai ke
-  // bawah (viewport), bukan terpaku pada vh statis yang bisa membuatnya
-  // terlihat "mengecil" di beberapa layar.
-  function resizeCekNawalaFrame(){
-    var wrap = document.getElementById('cekNawalaWrap');
-    var page = document.getElementById('pageCekNawala');
-    if (!wrap || !page || page.style.display === 'none') return;
-    var top = wrap.getBoundingClientRect().top;
-    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
-    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
-    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
-    while (n && n !== mc){
-      var cs = getComputedStyle(n);
-      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
-      extra += (parseFloat(cs.marginBottom)||0);
-      n = n.parentElement;
-    }
-    var target = window.innerHeight - top - extra - 2;
-    if (target < 420) target = 420;
-    wrap.style.height = target + 'px';
-  }
-  window.addEventListener('resize', resizeCekNawalaFrame);
-  window.addEventListener('load', resizeCekNawalaFrame);
-  // Dipanggil juga tiap kali menu "Cek Nawala" diklik di sidebar
-  var navCekNawalaEl = document.getElementById('navCekNawala');
-  if (navCekNawalaEl){
-    navCekNawalaEl.addEventListener('click', function(){
-      setTimeout(resizeCekNawalaFrame, 0);
-    });
-  }
-  // Jalankan sekali saat load, untuk kasus halaman Cek Nawala aktif dari awal
-  setTimeout(resizeCekNawalaFrame, 0);
-})();
-</script>
-
-<script>
-(function(){
   // Script TERPISAH khusus untuk mengatur tinggi iframe halaman "Data Penting"
-  // (harian-dashboard.html), mengikuti pola yang sama seperti resizeCekNawalaFrame,
+  // (harian-dashboard.html), mengikuti pola yang sama seperti resizeHasilJadwalFrame,
   // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
   function resizeDataPentingFrame(){
     var wrap = document.getElementById('dataPentingWrap');
@@ -2408,7 +2318,6 @@ try{
       bola: document.getElementById("navBola"),
       bolaOdds: document.getElementById("navBolaOdds"),
       hasilJadwal: document.getElementById("navHasilJadwal"),
-      cekNawala: document.getElementById("navCekNawala"),
       dataScreenshot: document.getElementById("navDataScreenshot"),
       dataPenting: document.getElementById("navDataPenting"),
       generatePassword: document.getElementById("navGeneratePassword"),
@@ -2421,7 +2330,6 @@ try{
       bola: document.getElementById("pageBola"),
       bolaOdds: document.getElementById("pageBolaOdds"),
       hasilJadwal: document.getElementById("pageHasilJadwal"),
-      cekNawala: document.getElementById("pageCekNawala"),
       dataScreenshot: document.getElementById("pageDataScreenshot"),
       dataPenting: document.getElementById("pageDataPenting"),
       generatePassword: document.getElementById("pageGeneratePassword"),
@@ -2447,7 +2355,6 @@ try{
     navs.bola.addEventListener("click", function(){ showPage("bola"); });
     navs.bolaOdds.addEventListener("click", function(){ showPage("bolaOdds"); });
     navs.hasilJadwal.addEventListener("click", function(){ showPage("hasilJadwal"); });
-    navs.cekNawala.addEventListener("click", function(){ showPage("cekNawala"); });
     navs.dataScreenshot.addEventListener("click", function(){ showPage("dataScreenshot"); });
     navs.dataPenting.addEventListener("click", function(){ showPage("dataPenting"); });
     navs.generatePassword.addEventListener("click", function(){ showPage("generatePassword"); });
