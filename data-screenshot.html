@@ -26,7 +26,7 @@
 <!--
   PENYELARAS UKURAN — halaman ini tampil di dalam iframe yang lebih sempit dari
   jendela dashboard. Script kecil ini membaca lebar jendela dashboard (index.html)
-  supaya ukuran yang dulu bergantung pada lebar jendela (judul, popup informasi,
+  supaya ukuran yang dulu bergantung pada lebar jendela (judul, popup,
   breakpoint 720px) tetap SAMA seperti sebelum dipisah.
 -->
 <script>
@@ -193,62 +193,6 @@
     gap: 15px;
     flex-wrap: wrap;
 }
-.ds-scope .info-container {
-    position: relative;
-    display: inline-block;
-}
-.ds-scope .info-btn {
-    background: var(--ds-gold-gradient);
-    color: #1c1608;
-    border: none;
-    padding: 8px 14px;
-    border-radius: 999px;
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 700;
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    box-shadow: 0 8px 20px rgba(217,180,90,0.25);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-.ds-scope .info-btn:hover { filter: brightness(1.08); box-shadow: 0 10px 26px rgba(217,180,90,0.35); transform: translateY(-1px); }
-.ds-scope .info-icon {
-    width: 17px;
-    height: 17px;
-    background-color: #1c1608;
-    color: var(--ds-gold-light);
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 800;
-}
-.ds-scope .info-popup {
-    display: none;
-    position: absolute;
-    top: 42px;
-    left: 0;
-    background: var(--ds-surface-alt);
-    border: 1px solid rgba(217,180,90,0.35);
-    padding: 14px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    color: var(--ds-text-primary);
-    box-shadow: var(--ds-shadow);
-    z-index: 20;
-    width: 340px;
-    max-width: calc(80 * var(--ds-vw, 1vw));
-    line-height: 1.6;
-}
-.ds-scope .info-popup.show { display: block; }
-.ds-scope .info-popup b { color: var(--ds-gold-light); }
-.ds-scope .info-popup ul { margin: 8px 0 0 15px; padding: 0; }
-.ds-scope .info-popup li { margin-bottom: 8px; }
-
 .ds-scope .search-wrapper {
     position: relative;
     display: inline-flex;
@@ -541,16 +485,13 @@
 .ds-narrow .ds-scope .container { padding: 16px 12px 18px; border-radius: 14px; }
 .ds-narrow .ds-scope h2 { font-size: 18px; line-height: 1.25; margin-bottom: 14px; }
 
-/* kontrol: baris 1 = INFORMASI + tanggal, baris 2 = kolom cari penuh */
+/* kontrol: kolom cari + ikon kalender sebaris */
 .ds-narrow .ds-scope .controls { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
 .ds-narrow .ds-scope .left-controls { display: contents; }
-.ds-narrow .ds-scope .info-container { grid-column: 1; grid-row: 1; }
 .ds-narrow .ds-scope .controls > .ds-date-range { grid-column: 2; grid-row: 1; justify-self: end; flex-wrap: wrap; justify-content: flex-end; }
-.ds-narrow .ds-scope .left-controls > .search-wrapper { grid-column: 1 / -1; grid-row: 2; display: flex; width: 100%; }
+.ds-narrow .ds-scope .left-controls > .search-wrapper { grid-column: 1; grid-row: 1; display: flex; width: 100%; }
 .ds-narrow .ds-scope .search-box { width: 100%; font-size: 16px; padding-top: 11px; padding-bottom: 11px; }
-.ds-narrow .ds-scope .info-popup { width: min(340px, calc(100vw - 48px)); }
 /* HP sangat kecil (<= 360px): kontrol dipadatkan supaya tanggal tidak keluar dari kartu */
-.ds-xs .ds-scope .info-btn { padding: 8px 12px; font-size: 12px; }
 .ds-xs .ds-scope .ds-date-text { font-size: 11px; }
 
 /* tabel -> kartu per baris */
@@ -595,6 +536,22 @@
 .ds-narrow .ds-scope .ds-drop-input { min-height: 44px; font-size: 13px; white-space: normal; }
 .ds-narrow .ds-scope .ds-open-link-btn,
 .ds-narrow .ds-scope .ds-copy-open-btn { width: 40px; height: 40px; flex: 0 0 auto; }
+
+/* ===== Cari: awalnya hanya ikon emas, melebar setelah diklik ===== */
+.ds-scope .search-wrapper input[type="text"].search-box {
+  width: 38px; height: 38px; padding: 0; border: none; border-radius: 999px; cursor: pointer;
+  background: var(--ds-gold-gradient); color: transparent; caret-color: transparent; text-align: left;
+  box-shadow: 0 8px 20px rgba(217,180,90,0.25); transition: width 0.2s ease;
+}
+.ds-scope .search-wrapper input.search-box::placeholder { color: transparent; }
+.ds-scope .search-wrapper svg { fill: #1c1608; left: 11px; }
+.ds-scope .search-wrapper input[type="text"].search-box:focus-visible { outline: 2px solid var(--ds-gold-light); outline-offset: 2px; }
+.ds-scope .search-wrapper.open input[type="text"].search-box {
+  width: 220px; padding: 0 14px 0 36px; cursor: text; color: #1c1608; caret-color: #1c1608;
+}
+.ds-scope .search-wrapper.open input.search-box::placeholder { color: rgba(28,22,8,0.65); }
+.ds-narrow .ds-scope .search-wrapper.open input[type="text"].search-box { width: 100%; height: 44px; font-size: 16px; }
+.ds-narrow .ds-scope .search-wrapper input[type="text"].search-box { height: 38px; }
 </style>
 
 <!--
@@ -623,21 +580,6 @@
 
         <div class="controls">
             <div class="left-controls">
-                <div class="info-container">
-                    <button type="button" class="info-btn" onclick="dsToggleInfo(event)" title="Klik untuk informasi">
-                        <span class="info-icon">i</span> INFORMASI
-                    </button>
-                    <div id="dsInfoPopup" class="info-popup">
-                        <b>Informasi Penggunaan:</b>
-                        <ul>
-                            <li>Salin gambar screenshot (Win+Shift+S / Print Screen), lalu tekan Ctrl+V di halaman ini — gambar tidak diambil dari folder (ikon di sebelah kanan kotak membuka imgbb.com di tab baru). Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
-                            <li>NOMOR REKENING dan JENIS tidak wajib diisi. Boleh dikosongkan dulu, dan bisa diisi/diubah belakangan langsung pada baris yang sudah tersimpan.</li>
-                            <li>Data (beserta gambarnya) yang sudah di input akan terhapus secara otomatis jika sudah 3 x 24 (selama 3 minggu).</li>
-                            <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), pilih tanggal awal/akhir lewat ikon kalender, atau klik kolom Cari untuk melihat semua data.</li>
-                        </ul>
-                    </div>
-                </div>
-
                 <div class="search-wrapper">
                     <svg viewBox="0 0 24 24">
                         <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
@@ -1125,19 +1067,6 @@
     // =================================================================
     //  UI UMUM
     // =================================================================
-    function dsToggleInfo(event) {
-        event.stopPropagation();
-        const popup = document.getElementById('dsInfoPopup');
-        popup.classList.toggle('show');
-    }
-
-    document.addEventListener('click', function(event) {
-        const popup = document.getElementById('dsInfoPopup');
-        if (popup && !event.target.closest('.info-container') && popup.classList.contains('show')) {
-            popup.classList.remove('show');
-        }
-    });
-
     function dsGetFormattedDate() {
         const today = new Date();
         const dd = String(today.getDate()).padStart(2, '0');
@@ -1284,6 +1213,7 @@
         const query = document.getElementById('dsSearchInput').value.trim().toUpperCase();
         const digits = /^[\d\s.\-]+$/.test(query) ? query.replace(/\D/g, '') : "";
         const showAll = dsSearchMode || query !== "";
+        document.getElementById('dsSearchInput').parentElement.classList.toggle('open', showAll);
 
         let start = document.getElementById('dsDateStart').value;   // yyyy-mm-dd
         let end = document.getElementById('dsDateEnd').value;
@@ -1722,7 +1652,6 @@
     // Fungsi-fungsi berikut dipanggil lewat atribut onclick/onblur/
     // onfocus/onchange di HTML, jadi perlu diekspos ke scope global
     // (window) supaya tetap bisa dipanggil dari luar IIFE ini.
-    window.dsToggleInfo = dsToggleInfo;
     window.dsFilterTable = dsFilterTable;
     window.dsOpenSearch = dsOpenSearch;
     window.dsDateChange = dsDateChange;
