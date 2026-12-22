@@ -280,18 +280,26 @@
     border-color: var(--ds-gold);
     box-shadow: 0 0 0 3px var(--ds-gold-dim);
 }
-.ds-scope .date-search-wrapper { margin-left: 4px; }
-.ds-scope .date-search-box {
-    padding: 9px 14px;
-    width: 145px;
-    text-align: center;
-    cursor: pointer;
-    color-scheme: dark;
+/* Filter tanggal: satu ikon kalender, isinya tanggal awal & akhir */
+.ds-scope .ds-date-range { position: relative; }
+.ds-scope .ds-date-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 38px; height: 38px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--ds-border); border-radius: 999px; background: rgba(255,255,255,0.03); color: var(--ds-text-primary);
 }
-.ds-scope .date-search-box::-webkit-calendar-picker-indicator {
-    filter: invert(0.75) sepia(1) saturate(4) hue-rotate(5deg);
-    cursor: pointer;
+.ds-scope .ds-date-btn:hover, .ds-scope .ds-date-btn:focus-visible, .ds-scope .ds-date-btn.filled { border-color: var(--ds-gold); background: rgba(217,180,90,0.06); }
+.ds-scope .ds-date-btn svg { width: 16px; height: 16px; fill: var(--ds-gold); flex: none; }
+.ds-scope .ds-date-text { font-size: 13px; white-space: nowrap; }
+.ds-scope .ds-date-text:empty { display: none; }
+.ds-scope .ds-date-popup {
+  position: absolute; top: 44px; right: 0; z-index: 20; width: 220px;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px;
+  background: var(--ds-surface-alt); border: 1px solid rgba(217,180,90,0.35); border-radius: 10px; box-shadow: var(--ds-shadow);
 }
+.ds-scope .ds-date-popup[hidden] { display: none; }
+.ds-scope .ds-date-popup label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ds-gold-light); }
+.ds-scope .ds-date-popup input { height: 38px; padding: 0 10px; border: 1px solid var(--ds-border); border-radius: 6px; background: rgba(255,255,255,0.03); color: var(--ds-text-primary); color-scheme: dark; cursor: pointer; }
+.ds-scope .ds-date-reset { height: 34px; border: 1px solid var(--ds-border); border-radius: 6px; background: none; color: var(--ds-text-muted); cursor: pointer; }
 
 .ds-scope .table-scroll {
   margin-top: 4px;
@@ -537,14 +545,13 @@
 .ds-narrow .ds-scope .controls { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
 .ds-narrow .ds-scope .left-controls { display: contents; }
 .ds-narrow .ds-scope .info-container { grid-column: 1; grid-row: 1; }
-.ds-narrow .ds-scope .controls > .date-search-wrapper { grid-column: 2; grid-row: 1; margin: 0; }
+.ds-narrow .ds-scope .controls > .ds-date-range { grid-column: 2; grid-row: 1; justify-self: end; flex-wrap: wrap; justify-content: flex-end; }
 .ds-narrow .ds-scope .left-controls > .search-wrapper { grid-column: 1 / -1; grid-row: 2; display: flex; width: 100%; }
 .ds-narrow .ds-scope .search-box { width: 100%; font-size: 16px; padding-top: 11px; padding-bottom: 11px; }
-.ds-narrow .ds-scope .date-search-wrapper .search-box { width: 150px; padding-left: 12px; }
 .ds-narrow .ds-scope .info-popup { width: min(340px, calc(100vw - 48px)); }
 /* HP sangat kecil (<= 360px): kontrol dipadatkan supaya tanggal tidak keluar dari kartu */
 .ds-xs .ds-scope .info-btn { padding: 8px 12px; font-size: 12px; }
-.ds-xs .ds-scope .date-search-wrapper .search-box { width: 128px; padding-left: 8px; padding-right: 8px; font-size: 15px; }
+.ds-xs .ds-scope .ds-date-text { font-size: 11px; }
 
 /* tabel -> kartu per baris */
 .ds-narrow .ds-scope .table-scroll { border: none; overflow: visible; min-height: 0; border-radius: 0; }
@@ -626,7 +633,7 @@
                             <li>Salin gambar screenshot (Win+Shift+S / Print Screen), lalu tekan Ctrl+V di halaman ini — gambar tidak diambil dari folder (ikon di sebelah kanan kotak membuka imgbb.com di tab baru). Gambar otomatis dikompres jadi WebP lalu tersimpan di Appwrite — data baru tersimpan otomatis setelah gambar berhasil diunggah.</li>
                             <li>NOMOR REKENING dan JENIS tidak wajib diisi. Boleh dikosongkan dulu, dan bisa diisi/diubah belakangan langsung pada baris yang sudah tersimpan.</li>
                             <li>Data (beserta gambarnya) yang sudah di input akan terhapus secara otomatis jika sudah 3 x 24 (selama 3 minggu).</li>
-                            <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), atur dulu tanggal atau dapat gunakan menu cari.</li>
+                            <li>Untuk melakukan pengecekan data yang sudah di simpan (Tanggal Semalam), pilih tanggal awal/akhir lewat ikon kalender, atau klik kolom Cari untuk melihat semua data.</li>
                         </ul>
                     </div>
                 </div>
@@ -635,12 +642,24 @@
                     <svg viewBox="0 0 24 24">
                         <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
                     </svg>
-                    <input type="text" id="dsSearchInput" class="search-box" placeholder="Cari" onkeyup="dsFilterTable()">
+                    <input type="text" id="dsSearchInput" class="search-box" placeholder="Cari" autocomplete="off" title="Cari nomor rekening atau jenis" onfocus="dsOpenSearch()" oninput="dsFilterTable()">
                 </div>
             </div>
 
-            <div class="search-wrapper date-search-wrapper">
-                <input type="date" id="dsSearchDate" class="search-box date-search-box" onchange="dsFilterTable()" onclick="if(this.showPicker) this.showPicker()" title="Klik untuk pilih tanggal yang ingin dicari">
+            <div class="ds-date-range">
+                <button type="button" class="ds-date-btn" id="dsDateBtn" onclick="dsToggleDate()" title="Pilih tanggal" aria-label="Pilih tanggal" aria-expanded="false">
+                    <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z"/></svg>
+                    <span class="ds-date-text" id="dsDateText"></span>
+                </button>
+                <div class="ds-date-popup" id="dsDatePopup" hidden>
+                    <label>Tanggal awal
+                        <input type="date" id="dsDateStart" onchange="dsDateChange()" onclick="try{this.showPicker()}catch(e){}">
+                    </label>
+                    <label>Tanggal akhir
+                        <input type="date" id="dsDateEnd" onchange="dsDateChange()" onclick="try{this.showPicker()}catch(e){}">
+                    </label>
+                    <button type="button" class="ds-date-reset" onclick="dsClearDate()">Reset tanggal</button>
+                </div>
             </div>
         </div>
 
@@ -757,9 +776,6 @@
 
     window.addEventListener('DOMContentLoaded', () => {
         dsCurrentDateKey = dsGetDateKey();
-        const searchDateEl = document.getElementById('dsSearchDate');
-        if (searchDateEl) searchDateEl.value = dsCurrentDateKey;
-
         dsInitAppwrite();
         dsFilterTable();
 
@@ -785,9 +801,6 @@
 
         dsCurrentDateKey = newKey;
 
-        const searchDateEl = document.getElementById('dsSearchDate');
-        if (searchDateEl) searchDateEl.value = newKey;
-
         const draft = dsGetDraftRow();
         if (draft) {
             const dateInput = draft.querySelector('.ds-row-date');
@@ -797,7 +810,7 @@
         dsFilterTable();
         dsCleanupExpired();
 
-        dsShowToast('📅 Tanggal sudah berganti ke hari baru. Data tanggal sebelumnya tersimpan otomatis dan disembunyikan dari tampilan. Atur tanggal pencarian di atas untuk melihat data yang sudah tersimpan.', 8000);
+        dsShowToast('📅 Tanggal sudah berganti ke hari baru. Data tanggal sebelumnya tersimpan otomatis dan disembunyikan dari tampilan. Pilih tanggal atau klik kolom Cari untuk melihat data yang sudah tersimpan.', 8000);
     }
 
     // =================================================================
@@ -1196,50 +1209,101 @@
         }
     }
 
-    function dsFilterTable() {
+    // =================================================================
+    //  FILTER TANGGAL & PENCARIAN
+    // =================================================================
+    // Mode cari: aktif sejak kolom Cari diklik, menampilkan SEMUA data.
+    // Tetap aktif saat mengklik isi tabel; selesai saat klik di luar tabel
+    // (kalau kolom Cari kosong) atau tekan Esc.
+    let dsSearchMode = false;
+
+    function dsOpenSearch() {
+        dsSearchMode = true;
+        dsFilterTable();
+    }
+
+    function dsCloseSearch() {
+        dsSearchMode = false;
+        document.getElementById('dsSearchInput').value = "";
+        dsFilterTable();
+    }
+
+    document.addEventListener('pointerdown', function(e) {
         const input = document.getElementById('dsSearchInput');
-        const filter = input.value.toUpperCase();
+        if (!dsSearchMode || input.value.trim()) return;
+        if (e.target === input || e.target.closest('.table-scroll')) return;
+        dsSearchMode = false;
+        input.blur();
+        dsFilterTable();
+    });
 
-        const dateInput = document.getElementById('dsSearchDate');
-        const dateRaw = dateInput.value; // format: yyyy-mm-dd
-        let dateFilter = "";
-        if (dateRaw) {
-            const parts = dateRaw.split('-');
-            dateFilter = `${parts[2]}/${parts[1]}/${parts[0]}`; // ubah ke dd/mm/yyyy
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && e.target.id === 'dsSearchInput') {
+            e.target.blur();
+            dsCloseSearch();
         }
+    });
 
-        const tbody = document.getElementById('dsTableBody');
-        const rows = tbody.getElementsByTagName('tr');
+    function dsToggleDate(open) {
+        const popup = document.getElementById('dsDatePopup');
+        popup.hidden = typeof open === 'boolean' ? !open : !popup.hidden;
+        document.getElementById('dsDateBtn').setAttribute('aria-expanded', String(!popup.hidden));
+        if (!popup.hidden && dsSearchMode) dsCloseSearch();
+    }
 
-        for (let i = 0; i < rows.length; i++) {
-            const rekInput = rows[i].querySelector('.ds-row-rek');
-            const jenisSelect = rows[i].querySelector('.ds-row-jenis');
-            const dateEl = rows[i].querySelector('.ds-row-date');
+    document.addEventListener('pointerdown', function(e) {
+        if (!e.target.closest('.ds-date-range')) dsToggleDate(false);
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') dsToggleDate(false);
+    });
 
-            // Baris draft (belum tersimpan ke Appwrite, tidak punya
-            // data-row-id) selalu ditampilkan apa pun filternya, supaya
-            // selalu ada tempat untuk entri baru.
-            const isDraftRow = !rows[i].dataset.rowId;
-            if (isDraftRow) {
-                rows[i].style.display = "";
-                continue;
-            }
+    function dsShowDateText() {
+        const fmt = v => v.split('-').reverse().join('/');
+        let a = document.getElementById('dsDateStart').value;
+        let b = document.getElementById('dsDateEnd').value;
+        if (a && b && a > b) [a, b] = [b, a];
+        const text = a && b ? `${fmt(a)} – ${fmt(b)}` : a ? `Dari ${fmt(a)}` : b ? `Sampai ${fmt(b)}` : "";
+        document.getElementById('dsDateText').textContent = text;
+        document.getElementById('dsDateBtn').classList.toggle('filled', !!text);
+    }
 
-            if (rekInput && jenisSelect) {
-                const rekValue = rekInput.value || "";
-                const jenisValue = jenisSelect.value || "";
-                const rowDateValue = dateEl ? dateEl.value : "";
+    function dsDateChange() {
+        dsShowDateText();
+        dsCloseSearch();   // memilih tanggal = kembali ke filter tanggal
+    }
 
-                const matchesText = rekValue.toUpperCase().indexOf(filter) > -1 || jenisValue.toUpperCase().indexOf(filter) > -1;
-                const matchesDate = !dateFilter || rowDateValue === dateFilter;
+    function dsClearDate() {
+        document.getElementById('dsDateStart').value = "";
+        document.getElementById('dsDateEnd').value = "";
+        dsDateChange();
+        dsToggleDate(false);
+    }
 
-                if (matchesText && matchesDate) {
-                    rows[i].style.display = "";
-                } else {
-                    rows[i].style.display = "none";
-                }
-            }
-        }
+    function dsFilterTable() {
+        const query = document.getElementById('dsSearchInput').value.trim().toUpperCase();
+        const digits = /^[\d\s.\-]+$/.test(query) ? query.replace(/\D/g, '') : "";
+        const showAll = dsSearchMode || query !== "";
+
+        let start = document.getElementById('dsDateStart').value;   // yyyy-mm-dd
+        let end = document.getElementById('dsDateEnd').value;
+        if (!start && !end) start = end = dsGetDateKey();           // belum dipilih = hari ini
+        if (start && end && start > end) [start, end] = [end, start];
+
+        document.querySelectorAll('#dsTableBody tr').forEach(row => {
+            // Baris draft selalu tampil supaya selalu ada tempat entri baru.
+            if (!row.dataset.rowId) { row.style.display = ""; return; }
+
+            const rekRaw = row.querySelector('.ds-row-rek').value;
+            const rek = rekRaw === "NO REKENING" ? "" : rekRaw.toUpperCase();
+            const jenis = row.querySelector('.ds-row-jenis').value.toUpperCase();
+            const rowDate = row.querySelector('.ds-row-date').value.split('/').reverse().join('-');
+
+            const match = showAll
+                ? (!query || rek.includes(query) || jenis.includes(query) || (digits !== "" && rek.replace(/\D/g, '').includes(digits)))
+                : (!start || rowDate >= start) && (!end || rowDate <= end);
+            row.style.display = match ? "" : "none";
+        });
     }
 
     function dsEscapeHtml(str) {
@@ -1660,6 +1724,10 @@
     // (window) supaya tetap bisa dipanggil dari luar IIFE ini.
     window.dsToggleInfo = dsToggleInfo;
     window.dsFilterTable = dsFilterTable;
+    window.dsOpenSearch = dsOpenSearch;
+    window.dsDateChange = dsDateChange;
+    window.dsClearDate = dsClearDate;
+    window.dsToggleDate = dsToggleDate;
     window.dsClearPlaceholder = dsClearPlaceholder;
     window.dsRestorePlaceholder = dsRestorePlaceholder;
     window.dsHandleRekBlur = dsHandleRekBlur;
