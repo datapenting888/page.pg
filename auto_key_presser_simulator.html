@@ -32,67 +32,91 @@ button:disabled{opacity:.4;cursor:default}
 </main>
 <script>
 var $ = function(i){ return document.getElementById(i); };
-var tab = null, alamat = '', jeda = 60, berikut = 0, timer = null, jumlah = 0;
-try {
-  $('url').value = localStorage.getItem('arUrl') || '';
-  $('detik').value = localStorage.getItem('arDetik') || 60;
-} catch(e){}
+var JEDA_GANDA = 3000;   // jarak refresh 1 ke refresh 2 (milidetik)
+var tab = null, alamat = '', jeda = 60, jalan = false, berikut = 0, kedua = 0, jumlah = 0;
+var dibukaPada = 0, gagal = 0, dicek = false;
 
-function atur(jalan){
-  $('mulai').disabled = $('url').disabled = $('detik').disabled = jalan;
-  $('stop').disabled = $('kini').disabled = !jalan;
+function simpan(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function baca(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+$('url').value = baca('arUrl') || '';
+$('detik').value = baca('arDetik') || 60;
+
+function pesan(t){ $('status').textContent = t; }
+function atur(j){
+  jalan = j;
+  $('mulai').disabled = $('url').disabled = $('detik').disabled = j;
+  $('stop').disabled = $('kini').disabled = !j;
 }
-function berhenti(pesan){
-  clearInterval(timer); timer = null;
-  clearTimeout(kedua); kedua = null;
+function berhenti(t){
+  atur(false); kedua = 0; simpan('arJalan', '');
   $('hitung').textContent = '--:--';
-  $('status').textContent = pesan;
-  atur(false);
+  pesan(t);
 }
-var JEDA_GANDA = 3000, kedua = null;   // jarak refresh 1 ke refresh 2 (milidetik)
+function buka(){
+  try { tab = window.open(alamat, 'targetAutoRefresh'); } catch(e){ tab = null; }
+  dibukaPada = Date.now(); dicek = false;
+}
+// Refresh tab target; kalau tabnya tertutup, buka lagi. Timer tidak ikut berhenti.
 function muatUlang(){
-  if (!tab || tab.closed) { berhenti('Tab target tertutup atau tidak bisa dikendalikan.'); return false; }
-  tab.location.replace(alamat);
+  if (tab && !tab.closed) { try { tab.location.replace(alamat); return true; } catch(e){} }
+  buka();
+  if (!tab) { pesan('Pop-up diblokir. Izinkan pop-up untuk situs ini. Timer tetap berjalan dan akan mencoba lagi.'); return false; }
   return true;
 }
 function refresh(){
-  if (kedua || !muatUlang()) return;   // abaikan jika refresh ganda masih berjalan
-  $('hitung').textContent = '1/2';
-  $('status').textContent = 'Refresh pertama, menunggu refresh kedua…';
-  kedua = setTimeout(function(){
-    kedua = null;
-    if (!muatUlang()) return;
-    jumlah++;
-    berikut = Date.now() + jeda * 1000;   // hitung ulang setelah refresh kedua
-    $('status').textContent = 'Sudah double refresh ' + jumlah + ' kali, terakhir ' + new Date().toLocaleTimeString('id-ID');
-    detak();
-  }, JEDA_GANDA);
+  if (!jalan || kedua) return;
+  kedua = Date.now() + JEDA_GANDA;
+  if (muatUlang()) pesan('Refresh pertama, menunggu refresh kedua…');
 }
 function detak(){
-  if (!tab || tab.closed) return berhenti('Tab target tertutup atau tidak bisa dikendalikan.');
-  if (kedua) return;
-  var sisa = Math.ceil((berikut - Date.now()) / 1000);
-  if (sisa <= 0){ refresh(); return; }
+  if (!jalan) return;
+  var kini = Date.now();
+  // Tab yang "tertutup" dalam 5 detik setelah dibuka, dua kali berturut-turut = web memutus kendali.
+  if (tab && !dicek) {
+    if (tab.closed) {
+      dicek = true;
+      gagal = kini - dibukaPada < 5000 ? gagal + 1 : 0;
+      if (gagal >= 2) { berhenti('Web ini memutus kendali dari dashboard, jadi tidak bisa di-refresh dari sini.'); return; }
+    } else if (kini - dibukaPada >= 5000) { dicek = true; gagal = 0; }
+  }
+  if (kedua) {
+    if (kini < kedua) { $('hitung').textContent = '1/2'; return; }
+    kedua = 0;
+    berikut = kini + jeda * 1000;   // hitung ulang setelah refresh kedua
+    if (muatUlang()) { jumlah++; pesan('Sudah double refresh ' + jumlah + ' kali, terakhir ' + new Date().toLocaleTimeString('id-ID')); }
+    if (!jalan) return;
+  }
+  var sisa = Math.ceil((berikut - kini) / 1000);
+  if (sisa <= 0) { refresh(); return; }
   $('hitung').textContent = String(Math.floor(sisa / 60)).padStart(2,'0') + ':' + String(sisa % 60).padStart(2,'0');
 }
-$('mulai').onclick = function(){
+function mulai(){
   var u = $('url').value.trim();
-  if (!/^https?:\/\//i.test(u)) { $('status').textContent = 'Alamat harus diawali http:// atau https://'; return; }
+  if (!/^https?:\/\//i.test(u)) { pesan('Alamat harus diawali http:// atau https://'); return; }
   alamat = u;
   jeda = Math.max(5, parseInt($('detik').value, 10) || 60);
   $('detik').value = jeda;
-  tab = window.open(alamat, 'targetAutoRefresh');
-  if (!tab) { $('status').textContent = 'Pop-up diblokir. Izinkan pop-up untuk situs ini, lalu klik Mulai lagi.'; return; }
-  try { localStorage.setItem('arUrl', alamat); localStorage.setItem('arDetik', jeda); } catch(e){}
-  jumlah = 0;
+  simpan('arUrl', alamat); simpan('arDetik', jeda); simpan('arJalan', '1');
+  jumlah = 0; gagal = 0; kedua = 0;
   berikut = Date.now() + jeda * 1000;
   atur(true);
-  $('status').textContent = 'Berjalan. Biarkan dashboard ini tetap terbuka.';
-  timer = setInterval(detak, 500);
+  buka();
+  pesan(tab ? 'Berjalan. Biarkan dashboard ini tetap terbuka.' : 'Pop-up diblokir. Izinkan pop-up untuk situs ini. Timer tetap berjalan.');
   detak();
-};
+}
+$('mulai').onclick = mulai;
 $('stop').onclick = function(){ berhenti('Dihentikan.'); };
 $('kini').onclick = refresh;
+
+// Detak dari Web Worker agar tidak terlalu diperlambat saat tab tidak dilihat.
+try {
+  var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},500)'])));
+  w.onmessage = detak;
+  w.onerror = function(){ setInterval(detak, 500); };
+} catch(e){ setInterval(detak, 500); }
+
+// Lanjut otomatis setelah dashboard di-refresh, selama belum klik Berhenti.
+if (baca('arJalan') === '1') mulai();
 </script>
 </body>
 </html>
