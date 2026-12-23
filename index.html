@@ -1386,7 +1386,7 @@ try{
     if (mencari){ semua().filter(bolehDiakses).forEach(muat); return; }
     semua().forEach(function(fr){
       var i = riwayat.indexOf(fr.id);
-      if (i < 0 || i >= MAKS) lepas(fr);
+      if (fr.id !== 'autoKeyFrame' && (i < 0 || i >= MAKS)) lepas(fr);   // timer Auto Key tetap jalan
     });
   }
   function nanti(){ if (jadwal === null) jadwal = setTimeout(atur, 0); }
