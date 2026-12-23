@@ -58,7 +58,12 @@ function buka(){
 }
 // Refresh tab target; kalau tabnya tertutup, buka lagi. Timer tidak ikut berhenti.
 function muatUlang(){
-  if (tab && !tab.closed) { try { tab.location.replace(alamat); return true; } catch(e){} }
+  if (tab && !tab.closed) { try {
+    // Web satu domain dengan dashboard: reload halaman yang sedang dibuka (seperti F5).
+    if (tab.location.href !== 'about:blank') { tab.location.reload(); return true; }
+  } catch(e){}
+  // Web beda domain: browser hanya mengizinkan memuat ulang alamat awal.
+  try { tab.location.replace(alamat); return true; } catch(e){} }
   buka();
   if (!tab) { pesan('Pop-up diblokir. Izinkan pop-up untuk situs ini. Timer tetap berjalan dan akan mencoba lagi.'); return false; }
   return true;
