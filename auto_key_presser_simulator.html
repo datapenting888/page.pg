@@ -44,21 +44,35 @@ function atur(jalan){
 }
 function berhenti(pesan){
   clearInterval(timer); timer = null;
+  clearTimeout(kedua); kedua = null;
   $('hitung').textContent = '--:--';
   $('status').textContent = pesan;
   atur(false);
 }
-function refresh(){
-  if (!tab || tab.closed) return berhenti('Tab target tertutup atau tidak bisa dikendalikan.');
+var JEDA_GANDA = 3000, kedua = null;   // jarak refresh 1 ke refresh 2 (milidetik)
+function muatUlang(){
+  if (!tab || tab.closed) { berhenti('Tab target tertutup atau tidak bisa dikendalikan.'); return false; }
   tab.location.replace(alamat);
-  jumlah++;
-  berikut = Date.now() + jeda * 1000;
-  $('status').textContent = 'Sudah refresh ' + jumlah + ' kali, terakhir ' + new Date().toLocaleTimeString('id-ID');
+  return true;
+}
+function refresh(){
+  if (kedua || !muatUlang()) return;   // abaikan jika refresh ganda masih berjalan
+  $('hitung').textContent = '1/2';
+  $('status').textContent = 'Refresh pertama, menunggu refresh kedua…';
+  kedua = setTimeout(function(){
+    kedua = null;
+    if (!muatUlang()) return;
+    jumlah++;
+    berikut = Date.now() + jeda * 1000;   // hitung ulang setelah refresh kedua
+    $('status').textContent = 'Sudah double refresh ' + jumlah + ' kali, terakhir ' + new Date().toLocaleTimeString('id-ID');
+    detak();
+  }, JEDA_GANDA);
 }
 function detak(){
   if (!tab || tab.closed) return berhenti('Tab target tertutup atau tidak bisa dikendalikan.');
+  if (kedua) return;
   var sisa = Math.ceil((berikut - Date.now()) / 1000);
-  if (sisa <= 0){ refresh(); sisa = jeda; }
+  if (sisa <= 0){ refresh(); return; }
   $('hitung').textContent = String(Math.floor(sisa / 60)).padStart(2,'0') + ':' + String(sisa % 60).padStart(2,'0');
 }
 $('mulai').onclick = function(){
