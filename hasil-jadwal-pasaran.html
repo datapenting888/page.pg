@@ -1011,6 +1011,8 @@
     background:rgba(226,85,85,.28) !important;
     color:#fff;
   }
+  .hasil-scope .jadwal-table td.jadwal-nama { cursor: pointer; }
+  .hasil-scope .jadwal-table tr.jd-copied td.jadwal-nama { background: rgba(70,160,90,.35); }
 </style>
 
 <div class="bg-photo"></div>
@@ -2035,10 +2037,9 @@ function salinTeksJadwal(teks, target){
     tandaiTersalinJadwal(target);
   }
 }
-// Kumpulkan teks 1 baris jadwal (Nama Pasaran, Jam Tutup, Result, Jadwal,
-// Hasil, Link Website -- kolom Cek dilewati), baris kosong ikut dilewati.
+// Kumpulkan Nama Pasaran, Jam Tutup, dan Result saja (yang kosong dilewati).
 function kumpulkanBarisJadwal(tr){
-  const urutanLabel = ['Nama Pasaran', 'Jam Tutup', 'Result', 'Jadwal', 'Hasil', 'Link Website'];
+  const urutanLabel = ['Nama Pasaran', 'Jam Tutup', 'Result'];
   return urutanLabel
     .map((lbl) => {
       const el = tr.querySelector(`td[data-label="${lbl}"]`);
@@ -2065,9 +2066,10 @@ if (jadwalMobileMql.addEventListener) {
 }
 
 jadwalBody.addEventListener('click', (e) => {
-  if (!isJadwalMobile()) return;
   const td = e.target.closest('td');
   if (!td) return;
+  // Desktop: hanya klik Nama Pasaran yang menyalin
+  if (!isJadwalMobile() && !td.classList.contains('jadwal-nama')) return;
   if (td.querySelector('input[type="checkbox"]')) return; // kolom Cek: biarkan toggle biasa
 
   if (td.classList.contains('jadwal-editable')) {
