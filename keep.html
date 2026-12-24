@@ -878,7 +878,6 @@
     background:linear-gradient(90deg,#a3e24a,#14d98c);
     -webkit-background-clip:text; background-clip:text; color:transparent;
   }
-  .folder-head .fh-title::after{ content:''; display:block; width:36px; height:3px; margin-top:3px; border-radius:3px; background:linear-gradient(90deg,#a3e24a,#14d98c); }
   .folder-bar .folder-chip .fc-name{
     color:var(--fc); color:color-mix(in srgb, var(--fc) 70%, #fff);
     font-weight:800; text-transform:uppercase; font-size:9px;
@@ -891,6 +890,14 @@
   .keep-search-row .folder-add:hover{ background:#7d61ff !important; }
   .keep-search-row .folder-add span{ display:none; }
   .keep-search-row .folder-add svg{ width:20px; height:20px; }
+  .folder-bar .folder-chip, .folder-head .fh-title{ -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+  .folder-head .fh-title{ cursor:pointer; }
+  .folder-head{ min-height:32px; }
+  .folder-pop{ position:fixed; z-index:200; display:flex; flex-direction:column; gap:2px; padding:6px; min-width:190px; background:#171a33; border:1px solid rgba(255,255,255,0.14); border-radius:12px; box-shadow:0 14px 34px rgba(0,0,0,0.55); }
+  .folder-pop button{ display:flex; align-items:center; gap:10px; padding:10px 11px; border:0; border-radius:8px; background:transparent; color:#e8e9f5; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; text-align:left; }
+  .folder-pop button:hover{ background:rgba(255,255,255,0.09); }
+  .folder-pop button.danger{ color:#ff7b8a; }
+  .folder-pop svg{ width:16px; height:16px; flex:0 0 auto; }
   /* sorot mouse: folder menyala sesuai warnanya */
   @media (hover:hover){
     .folder-bar .folder-chip{ transition:background .18s, border-color .18s, box-shadow .18s, color .18s; }
@@ -2772,9 +2779,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       if (cur) {
         head.style.display = 'flex';
         head.innerHTML = `
-          <span class="fh-title"><span class="fh-name">${escapeHtml(cur.name)}</span></span>
-          <button type="button" class="icon-btn" data-act="rename" title="Ubah nama folder">${ICONS.edit}</button>
-          <button type="button" class="icon-btn danger" data-act="delete" title="Hapus folder">${ICONS.trash}</button>`;
+          <span class="fh-title"><span class="fh-name">${escapeHtml(cur.name)}</span></span>`;
         composerInput.placeholder = 'Catatan baru di folder “' + cur.name + '”… (tempel gambar dengan Ctrl+V)';
       } else {
         head.style.display = 'none';
@@ -2791,16 +2796,54 @@ create policy "keep images delete" on storage.objects for delete to anon
       render();
     }
 
+    // Klik dua kali pada nama folder: pilihan ubah nama / hapus
+    let lastTap = { id: null, time: 0 };
+    let folderPop = null;
+    function closeFolderPop(){
+      if (folderPop) { folderPop.remove(); folderPop = null; }
+    }
+    function openFolderPop(id, x, y){
+      closeFolderPop();
+      const pop = document.createElement('div');
+      pop.className = 'folder-pop';
+      pop.innerHTML = `<button type="button" data-pop="rename">${ICONS.edit}<span>Ubah nama folder</span></button><button type="button" class="danger" data-pop="delete">${ICONS.trash}<span>Hapus folder</span></button>`;
+      pop.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const b = e.target.closest('[data-pop]');
+        if (!b) return;
+        closeFolderPop();
+        if (b.dataset.pop === 'rename') openFolderDialog({ mode: 'rename', id });
+        else deleteFolder(id);
+      });
+      document.body.appendChild(pop);
+      pop.style.left = Math.max(8, Math.min(x, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+      pop.style.top = Math.max(8, Math.min(y, window.innerHeight - pop.offsetHeight - 8)) + 'px';
+      folderPop = pop;
+    }
+    function isDoubleTap(id){
+      const now = Date.now();
+      const twice = lastTap.id === id && now - lastTap.time < 450;
+      lastTap = twice ? { id: null, time: 0 } : { id, time: now };
+      return twice;
+    }
+    document.addEventListener('pointerdown', (e) => { if (folderPop && !folderPop.contains(e.target)) closeFolderPop(); }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFolderPop(); });
+    window.addEventListener('scroll', closeFolderPop, { passive: true });
+
     $('folderBar').addEventListener('click', (e) => {
       if (e.target.closest('[data-act="new-folder"]')) { openFolderDialog({ mode: 'create' }); return; }
       const c = e.target.closest('.folder-chip');
-      if (c) setFolder(c.dataset.folder || null);
+      if (!c) return;
+      const id = c.dataset.folder || null;
+      const r = c.getBoundingClientRect();
+      setFolder(id);
+      if (id && isDoubleTap(id)) openFolderPop(id, r.right + 8, r.top);
     });
     $('folderHead').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-act]');
-      if (!b || !currentFolder) return;
-      if (b.dataset.act === 'rename') openFolderDialog({ mode: 'rename', id: currentFolder });
-      else if (b.dataset.act === 'delete') deleteFolder(currentFolder);
+      const title = e.target.closest('.fh-title');
+      if (!title || !currentFolder || !isDoubleTap('head:' + currentFolder)) return;
+      const r = title.getBoundingClientRect();
+      openFolderPop(currentFolder, r.left, r.bottom + 6);
     });
 
     // Seret kartu ke chip folder
