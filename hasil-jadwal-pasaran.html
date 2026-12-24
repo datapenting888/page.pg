@@ -1361,6 +1361,7 @@
 <!-- Firebase Realtime Database: sinkronisasi data "Result & Jadwal Pasaran" antar perangkat -->
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script>
   const firebaseConfig = {
     apiKey: "AIzaSyB_FppKNjBtmP4aOd4v5JVERC-e2cjqt-s",
@@ -1372,12 +1373,22 @@
     appId: "1:384090086406:web:c111526d2f4202d502b787"
   };
   let hasilDB = null;
+  let authSiap = null;   // selesai setelah sesi login dashboard terbaca
+
+  // Tunggu sesi login paling lama 5 detik
+  function tungguLogin() {
+    return Promise.race([
+      authSiap,
+      new Promise((_, tolak) => setTimeout(() => tolak(new Error('Belum login. Buka halaman ini lewat dashboard setelah login.')), 5000))
+    ]);
+  }
   if (typeof firebase === 'undefined') {
     console.error('[Firebase] SDK gagal dimuat dari CDN (script firebase-app-compat.js / firebase-database-compat.js tidak jalan). Cek koneksi internet, ad-blocker, atau buka file lewat server lokal bukan langsung dobel-klik file.');
   } else {
     try {
       firebase.initializeApp(firebaseConfig);
       hasilDB = firebase.database();
+      authSiap = new Promise((ok) => firebase.auth().onAuthStateChanged((user) => { if (user) ok(user); }));
       console.log('[Firebase] Terhubung. Cek data langsung:', hasilDB.ref('resultJadwalPasaran').toString());
       hasilDB.ref('.info/connected').on('value', (snap) => {
         console.log('[Firebase] Status koneksi ke server:', snap.val() ? 'TERHUBUNG' : 'terputus...');
@@ -2128,11 +2139,11 @@ function kirimDataKeFirebase(jadwalDataOverride) {
   });
   const saldoData = (typeof collectSaldoData === 'function') ? collectSaldoData() : {};
   console.log('[Firebase] Mengirim jadwalData:', jadwalData, 'shioData:', shioData, 'saldoData:', saldoData);
-  return Promise.all([
+  return tungguLogin().then(() => Promise.all([
     hasilDB.ref('resultJadwalPasaran/jadwal').set(jadwalData),
     hasilDB.ref('resultJadwalPasaran/shio').set(shioData),
     hasilDB.ref('resultJadwalPasaran/saldoAwal').set(saldoData)
-  ]).then(() => {
+  ])).then(() => {
     console.log('[Firebase] set() SUKSES tersimpan ke server.');
   });
 }
@@ -2157,7 +2168,7 @@ function tampilkanErrorFirebase(pesan) {
 }
 
 // Dengarkan perubahan data secara real-time dari Firebase (mis. disimpan dari perangkat lain)
-if (hasilDB) {
+if (hasilDB) authSiap.then(() => {
   hasilDB.ref('resultJadwalPasaran/jadwal').on('value', (snapshot) => {
     const data = snapshot.val();
     const sedangDiedit = document.activeElement && jadwalBody.contains(document.activeElement);
@@ -2184,7 +2195,7 @@ if (hasilDB) {
       localStorage.setItem(SALDO_STORAGE_KEY, JSON.stringify(data));
     }
   });
-}
+});
 
 // Tombol "Simpan Data" manual di bawah Rumus Saldo Awal (memberi konfirmasi visual)
 const simpanDataBtn = document.getElementById('simpanDataBtn');
@@ -2817,7 +2828,7 @@ setInterval(() => {
   var d0 = db();
   if(d0){
     try {
-      d0.ref('resultJadwalPasaran/zonaWaktu').on('value', function(snap){
+      authSiap.then(function(){ d0.ref('resultJadwalPasaran/zonaWaktu').on('value', function(snap){
         var v = snap.val();
         if(v !== 1 && v !== -1) return;
         var tanpaPending = (arah() === diterapkan);   // jangan timpa pilihan yang sedang dipilih di sini
@@ -2825,7 +2836,7 @@ setInterval(() => {
         simpanLokal();
         if(tanpaPending) setCentang(v);
         refresh();
-      });
+      }); });
     } catch(e){}
   }
 
