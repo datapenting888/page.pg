@@ -884,7 +884,7 @@
   }
   .folder-bar .folder-chip:hover .fc-name, .folder-bar .folder-chip.active .fc-name{ color:#fff; text-shadow:0 0 8px var(--fc); }
   .folder-bar .folder-chip{ padding-left:1px; padding-right:1px; }
-  @media (max-width:820px){ .folder-bar .folder-chip .fc-name{ font-size:8.5px; } }
+  @media (max-width:820px){ .folder-bar .folder-chip .fc-name{ font-size:8px; } .folder-bar{ padding-right:4px; } .folder-bar .folder-chip{ padding-left:0; padding-right:0; } }
   /* tombol tambah penyimpanan: hanya logo +, biru */
   .keep-search-row .folder-add{ width:36px !important; height:36px; padding:0 !important; flex:0 0 36px; justify-content:center; background:#6b4bfe !important; }
   .keep-search-row .folder-add:hover{ background:#7d61ff !important; }
@@ -2428,57 +2428,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       }
     }
 
-    // ---------- Unduh semua lampiran (lebih dari satu file dijadikan ZIP) ----------
-    const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-      for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
-      return n >>> 0;
-    });
-    function crc32(bytes){
-      let c = 0xFFFFFFFF;
-      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
-      return (c ^ 0xFFFFFFFF) >>> 0;
-    }
-    // ZIP tanpa kompresi (gambar/PDF sudah terkompres), jadi tidak perlu pustaka tambahan
-    function makeZip(files){
-      const enc = new TextEncoder();
-      const parts = [], central = [];
-      let offset = 0, centralSize = 0;
-      files.forEach(({ name, bytes }) => {
-        const nm = enc.encode(name);
-        const crc = crc32(bytes);
-        const local = new DataView(new ArrayBuffer(30));
-        local.setUint32(0, 0x04034b50, true);
-        local.setUint16(4, 20, true);
-        local.setUint16(6, 0x0800, true);   // nama file UTF-8
-        local.setUint16(12, 33, true);      // tanggal 1980-01-01
-        local.setUint32(14, crc, true);
-        local.setUint32(18, bytes.length, true);
-        local.setUint32(22, bytes.length, true);
-        local.setUint16(26, nm.length, true);
-        parts.push(local.buffer, nm, bytes);
-        const cd = new DataView(new ArrayBuffer(46));
-        cd.setUint32(0, 0x02014b50, true);
-        cd.setUint16(4, 20, true);
-        cd.setUint16(6, 20, true);
-        cd.setUint16(8, 0x0800, true);
-        cd.setUint16(14, 33, true);
-        cd.setUint32(16, crc, true);
-        cd.setUint32(20, bytes.length, true);
-        cd.setUint32(24, bytes.length, true);
-        cd.setUint16(28, nm.length, true);
-        cd.setUint32(42, offset, true);
-        central.push(cd.buffer, nm);
-        centralSize += 46 + nm.length;
-        offset += 30 + nm.length + bytes.length;
-      });
-      const end = new DataView(new ArrayBuffer(22));
-      end.setUint32(0, 0x06054b50, true);
-      end.setUint16(8, files.length, true);
-      end.setUint16(10, files.length, true);
-      end.setUint32(12, centralSize, true);
-      end.setUint32(16, offset, true);
-      return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
-    }
+    // ---------- Unduh semua lampiran, satu per satu ----------
     function saveBlob(blob, name){
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2502,17 +2452,12 @@ create policy "keep images delete" on storage.objects for delete to anon
           const name = isFileUrl(url) ? fileNameOf(url) : `${base}-${i + 1}.${ext}`;
           return { name, bytes: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('content-type') || '' };
         }));
-        // nama kembar diberi nomor agar tidak saling menimpa di dalam ZIP
-        const used = new Set();
-        files.forEach((f) => {
-          let name = f.name, n = 2;
-          while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]*)?$/, `-${n++}$1`);
-          used.add(name.toLowerCase());
-          f.name = name;
-        });
-        if (files.length === 1) saveBlob(new Blob([files[0].bytes], { type: files[0].type }), files[0].name);
-        else saveBlob(makeZip(files), base + '.zip');
-        showToast('Unduhan dimulai');
+        // diberi jeda supaya browser tidak melewatkan file
+        for (let i = 0; i < files.length; i++) {
+          if (i) await new Promise((r) => setTimeout(r, 600));
+          saveBlob(new Blob([files[i].bytes], { type: files[i].type }), files[i].name);
+        }
+        showToast(`${urls.length} file diunduh`);
       } catch (err) {
         console.error(err);
         showToast('Gagal mengunduh, cek koneksi lalu coba lagi');
