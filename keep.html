@@ -1195,23 +1195,29 @@ create policy "keep images delete" on storage.objects for delete to anon
       let bitmap;
       try { bitmap = await createImageBitmap(file); } catch (err) { return original(); }
 
+      let base = null;
       try {
+        // foto besar diperkecil sekali saja, lalu dipakai ulang untuk semua encode
+        const k = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+        base = document.createElement('canvas');
+        base.width = Math.max(1, Math.round(bitmap.width * k));
+        base.height = Math.max(1, Math.round(bitmap.height * k));
+        const bx = base.getContext('2d');
+        bx.imageSmoothingQuality = 'high';
+        bx.drawImage(bitmap, 0, 0, base.width, base.height);
         const mime = WEBP_OK ? 'image/webp' : 'image/jpeg';
 
         let thumb = null;
         if (WEBP_OK) {
-          const tb = await encodeBitmap(bitmap, PREVIEW_SIDE, 0.82, 'image/webp');
+          const tb = await encodeBitmap(base, PREVIEW_SIDE, 0.82, 'image/webp');
           if (tb && tb.type === 'image/webp') thumb = { blob: tb, type: 'image/webp' };
         }
 
         if (kind === 'image/gif') return original(thumb); // pertahankan animasi
 
-        let side = MAX_SIDE, q = 0.85;
-        let blob = await encodeBitmap(bitmap, side, q, mime);
-        while (blob && blob.size > TARGET_BYTES && (q > 0.6 || side > 1000)) {
-          if (q > 0.6) q -= 0.075; else side = Math.round(side * 0.85);
-          blob = await encodeBitmap(bitmap, side, q, mime);
-        }
+        let blob = await encodeBitmap(base, MAX_SIDE, 0.82, mime);
+        if (blob && blob.size > TARGET_BYTES) blob = await encodeBitmap(base, MAX_SIDE, 0.68, mime);
+        if (blob && blob.size > TARGET_BYTES) blob = await encodeBitmap(base, Math.round(MAX_SIDE * 0.8), 0.68, mime);
         if (!blob || blob.type !== mime) return original(thumb);
         if (blob.size >= file.size) return original(thumb); // asli sudah lebih kecil
         return { blob, type: mime, ext: mime === 'image/webp' ? 'webp' : 'jpg', thumb };
@@ -1552,11 +1558,14 @@ create policy "keep images delete" on storage.objects for delete to anon
       images.forEach((img) => {
         const el = document.createElement('div');
         el.className = 'thumb' + (img.uploading ? ' uploading' : '');
-        if (!img.uploading && isFileUrl(img.url)) {
+        if (img.uploading) {
+          el.innerHTML = (img.preview ? `<img alt="" src="${img.preview}">` : `<span style="font-size:10px;word-break:break-all">${escapeHtml(img.name.slice(0, 20))}</span>`) + `<div class="thumb-remove">✕</div>`;
+          el.querySelector('.thumb-remove').addEventListener('click', (e) => { e.stopPropagation(); onRemove(img.id); });
+        } else if (isFileUrl(img.url)) {
           el.classList.add('thumb-file');
           el.innerHTML = `<span>${escapeHtml(fileNameOf(img.url).slice(0, 24))}</span><div class="thumb-remove">✕</div>`;
           el.querySelector('.thumb-remove').addEventListener('click', (e) => { e.stopPropagation(); onRemove(img.id); });
-        } else if (!img.uploading) {
+        } else {
           el.innerHTML = `<img alt="" decoding="async" data-full="${escapeHtml(img.url)}"><div class="thumb-remove">✕</div>`;
           const im = el.querySelector('img');
           hydrateOne(im);
@@ -1575,11 +1584,13 @@ create policy "keep images delete" on storage.objects for delete to anon
       files.forEach((file) => {
         const arr = ctx.images;
         const id = 'p' + uid();
-        const entry = { id, uploading: true };
+        const entry = { id, uploading: true, name: file.name || 'file' };
+        if (file.type.startsWith('image/')) entry.preview = URL.createObjectURL(file);
         arr.push(entry);
         ctx.onChange();
-        (file.type.startsWith('image/') ? uploadImage(file) : uploadFile(file)).then((url) => {
-          if (ctx.images !== arr) { removeImages([url]); return; } // draft sudah dibuang
+        entry.done = (file.type.startsWith('image/') ? uploadImage(file) : uploadFile(file)).then((url) => {
+          // draft dibuang / lampiran dihapus saat masih diunggah
+          if (!arr.saving && (ctx.images !== arr || !arr.includes(entry))) { removeImages([url]); return; }
           entry.uploading = false;
           entry.url = url;
           ctx.onChange();
@@ -1656,7 +1667,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       const hasText = composerInput.value.trim().length > 0;
       const hasImages = composerImages.some((i) => !i.uploading);
       const uploading = composerImages.some((i) => i.uploading);
-      composerSave.disabled = uploading || !(hasTitle || hasText || hasImages);
+      composerSave.disabled = !(hasTitle || hasText || hasImages || uploading);
     }
 
     composerTitle.addEventListener('input', refreshComposerSaveState);
@@ -1757,33 +1768,63 @@ create policy "keep images delete" on storage.objects for delete to anon
       }
     });
 
+    let pendingSaves = 0;
+    window.addEventListener('beforeunload', (e) => {
+      if (pendingSaves) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    // Kolom langsung ditutup; unggahan diselesaikan di latar belakang
     composerSave.addEventListener('click', async () => {
       const title = composerTitle.value.trim();
       const text = composerInput.value.trim();
-      const images = composerImages.filter((i) => !i.uploading && i.url).map((i) => i.url);
-      if (!title && !text && images.length === 0) return;
+      const arr = composerImages;
+      const entries = [...arr];
+      if (!title && !text && entries.length === 0) return;
 
-      composerSave.disabled = true;
-      const newRow = { title: title || null, text, images, pinned: false };
-      if (composerBg.color) newRow.bg_color = composerBg.color;
-      if (composerBg.pattern) newRow.bg_pattern = composerBg.pattern;
-      if (currentFolder) newRow.folder_id = currentFolder;
-      const { data, error } = await (await db())
-        .from(TABLE)
-        .insert(newRow)
-        .select()
-        .single();
-
-      if (error) {
-        console.error(error);
-        if (isMissingColumn(error)) { flagMissingColumns(); }
-        else showToast('Gagal menyimpan: ' + error.message);
-        refreshComposerSaveState();
-        return;
-      }
-      notes.set(data.id, data);
+      const bg = { ...composerBg };
+      const folderId = currentFolder;
+      arr.saving = true;
+      pendingSaves++;
       resetComposer(false);
-      render();
+      if (entries.some((i) => i.uploading)) showToast('Mengunggah… catatan muncul setelah selesai');
+
+      let problem = null;
+      try {
+        await Promise.all(entries.map((i) => i.done));
+        if (entries.some((i) => !i.url)) problem = 'Unggahan gagal, catatan belum disimpan';
+        else {
+          const newRow = { title: title || null, text, images: entries.map((i) => i.url), pinned: false };
+          if (bg.color) newRow.bg_color = bg.color;
+          if (bg.pattern) newRow.bg_pattern = bg.pattern;
+          if (folderId) newRow.folder_id = folderId;
+          const { data, error } = await (await db()).from(TABLE).insert(newRow).select().single();
+          if (error) {
+            console.error(error);
+            if (isMissingColumn(error)) flagMissingColumns();
+            problem = 'Gagal menyimpan: ' + error.message;
+          } else {
+            notes.set(data.id, data);
+            render();
+            showToast('Tersimpan');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        problem = 'Gagal menyimpan, cek koneksi';
+      }
+      pendingSaves--;
+      if (!problem) return;
+
+      // kembalikan isi ke kolom catatan supaya tidak hilang
+      if (!composerTitle.value) composerTitle.value = title;
+      composerInput.value = [text, composerInput.value].filter(Boolean).join('\n');
+      composerImages.push(...entries.filter((i) => i.url));
+      composerRow.classList.add('show');
+      composer.classList.add('active');
+      autoResize(composerInput);
+      renderComposerThumbs();
+      refreshComposerSaveState();
+      showToast(problem);
     });
 
     composerCancel.addEventListener('click', () => resetComposer(true));
