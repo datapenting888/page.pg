@@ -875,10 +875,10 @@
   .folder-head .fh-title{ margin-right:auto; min-width:0; }
   .folder-head .fh-name{
     font-size:18px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; line-height:1.35;
-    background:linear-gradient(90deg,#ff6ec4,#a78bfa 50%,#33d6c0);
+    background:linear-gradient(90deg,#a3e24a,#14d98c);
     -webkit-background-clip:text; background-clip:text; color:transparent;
   }
-  .folder-head .fh-title::after{ content:''; display:block; width:36px; height:3px; margin-top:3px; border-radius:3px; background:linear-gradient(90deg,#ff6ec4,#33d6c0); }
+  .folder-head .fh-title::after{ content:''; display:block; width:36px; height:3px; margin-top:3px; border-radius:3px; background:linear-gradient(90deg,#a3e24a,#14d98c); }
   .folder-bar .folder-chip .fc-name{
     color:var(--fc); color:color-mix(in srgb, var(--fc) 70%, #fff);
     font-weight:800; text-transform:uppercase; font-size:9px;
@@ -886,6 +886,11 @@
   .folder-bar .folder-chip:hover .fc-name, .folder-bar .folder-chip.active .fc-name{ color:#fff; text-shadow:0 0 8px var(--fc); }
   .folder-bar .folder-chip{ padding-left:1px; padding-right:1px; }
   @media (max-width:820px){ .folder-bar .folder-chip .fc-name{ font-size:8.5px; } }
+  /* tombol tambah penyimpanan: hanya logo +, biru */
+  .keep-search-row .folder-add{ width:36px !important; height:36px; padding:0 !important; flex:0 0 36px; justify-content:center; background:#6b4bfe !important; }
+  .keep-search-row .folder-add:hover{ background:#7d61ff !important; }
+  .keep-search-row .folder-add span{ display:none; }
+  .keep-search-row .folder-add svg{ width:20px; height:20px; }
   /* sorot mouse: folder menyala sesuai warnanya */
   @media (hover:hover){
     .folder-bar .folder-chip{ transition:background .18s, border-color .18s, box-shadow .18s, color .18s; }
