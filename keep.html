@@ -841,6 +841,17 @@
     }
     .folder-bar .folder-chip:hover{ transform:none; }
   }
+
+  .file-list{ display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  .file-chip{ display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:10px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); color:var(--text-primary); text-decoration:none; font-size:13px; min-width:0; }
+  .file-chip:hover{ background:rgba(255,255,255,0.12); }
+  .file-chip svg{ width:17px; height:17px; flex:0 0 auto; }
+  .file-chip span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .thumb.thumb-file{ display:flex; align-items:center; justify-content:center; padding:4px; text-align:center; font-size:10px; line-height:1.25; word-break:break-all; background:rgba(255,255,255,0.08); color:var(--text-primary); }
+  .cam-box{ position:fixed; inset:0; z-index:10000; background:rgba(5,6,16,0.94); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:16px; }
+  .cam-box video{ max-width:100%; max-height:75vh; border-radius:14px; background:#000; }
+  .cam-box div{ display:flex; gap:10px; align-items:center; }
+  .cam-box .btn-cancel{ color:#fff; }
 </style>
 </head>
 <body>
@@ -860,9 +871,13 @@
         <textarea id="composerInput" placeholder="Buat catatan... (tempel gambar dengan Ctrl+V)" rows="1"></textarea>
         <div class="thumb-row" id="composerThumbs"></div>
         <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <input type="file" id="anyFileInput" multiple hidden>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
         <div class="composer-actions">
           <button class="btn-icon-inline" id="composerImgBtn" type="button" title="Tambah gambar" style="margin-right:0;"></button>
           <button class="btn-icon-inline" id="composerPalBtn" type="button" title="Opsi latar belakang"></button>
+          <button class="btn-icon-inline" id="composerFileBtn" type="button" title="Unggah file" aria-label="Unggah file" style="margin-right:0;"></button>
+          <button class="btn-icon-inline" id="composerCamBtn" type="button" title="Ambil foto" aria-label="Ambil foto dengan kamera" style="margin-right:0;"></button>
           <button class="btn btn-cancel" id="composerCancel">Batal</button>
           <button class="btn btn-save" id="composerSave" disabled>Simpan</button>
         </div>
@@ -1042,6 +1057,9 @@ create policy "keep images delete" on storage.objects for delete to anon
       image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`,
       zoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
       palette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+      plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+      camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+      file: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`,
       noColor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><line x1="6" y1="18" x2="18" y2="6"/></svg>`
     };
 
@@ -1200,6 +1218,31 @@ create policy "keep images delete" on storage.objects for delete to anon
       } finally {
         if (bitmap.close) bitmap.close();
       }
+    }
+
+    // ---------- Lampiran file (disimpan di kolom images, ditandai "__file__") ----------
+    const MAX_FILE_BYTES = 20 * 1048576;
+    const isFileUrl = (u) => String(u || '').includes('__file__');
+    const onlyImages = (list) => (list || []).filter((u) => !isFileUrl(u));
+    const onlyFiles = (list) => (list || []).filter(isFileUrl);
+    const fileNameOf = (u) => decodeURIComponent(u.split('__file__')[1] || 'file').split('?')[0];
+    const fileChipsHtml = (list) => list.length
+      ? `<div class="file-list">${list.map((u) => `<a class="file-chip" href="${escapeHtml(u)}?download=${encodeURIComponent(fileNameOf(u))}" target="_blank" rel="noopener" draggable="false">${ICONS.file}<span>${escapeHtml(fileNameOf(u))}</span></a>`).join('')}</div>`
+      : '';
+
+    async function uploadFile(file){
+      if (file.size > MAX_FILE_BYTES) throw new Error('File terlalu besar (maks 20 MB)');
+      await sbReady;
+      const d = new Date();
+      const safe = (file.name || 'file').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/_{2,}/g, '_').slice(-80);
+      const path = `${FOLDER}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${uid()}__file__${safe}`;
+      const { error } = await withTimeout(supabase.storage.from(BUCKET).upload(path, file, {
+        contentType: file.type || 'application/octet-stream',
+        cacheControl: '31536000',
+        upsert: false
+      }), 180000, 'Unggah file terlalu lama (cek koneksi)');
+      if (error) throw error;
+      return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     }
 
     async function uploadImage(file){
@@ -1509,7 +1552,11 @@ create policy "keep images delete" on storage.objects for delete to anon
       images.forEach((img) => {
         const el = document.createElement('div');
         el.className = 'thumb' + (img.uploading ? ' uploading' : '');
-        if (!img.uploading) {
+        if (!img.uploading && isFileUrl(img.url)) {
+          el.classList.add('thumb-file');
+          el.innerHTML = `<span>${escapeHtml(fileNameOf(img.url).slice(0, 24))}</span><div class="thumb-remove">✕</div>`;
+          el.querySelector('.thumb-remove').addEventListener('click', (e) => { e.stopPropagation(); onRemove(img.id); });
+        } else if (!img.uploading) {
           el.innerHTML = `<img alt="" decoding="async" data-full="${escapeHtml(img.url)}"><div class="thumb-remove">✕</div>`;
           const im = el.querySelector('img');
           hydrateOne(im);
@@ -1531,17 +1578,17 @@ create policy "keep images delete" on storage.objects for delete to anon
         const entry = { id, uploading: true };
         arr.push(entry);
         ctx.onChange();
-        uploadImage(file).then((url) => {
+        (file.type.startsWith('image/') ? uploadImage(file) : uploadFile(file)).then((url) => {
           if (ctx.images !== arr) { removeImages([url]); return; } // draft sudah dibuang
           entry.uploading = false;
           entry.url = url;
           ctx.onChange();
         }).catch((err) => {
-          console.error('Gagal upload gambar ke Supabase Storage:', err);
+          console.error('Gagal upload ke Supabase Storage:', err);
           const idx = arr.indexOf(entry);
           if (idx > -1) arr.splice(idx, 1);
           if (ctx.images === arr) ctx.onChange();
-          showToast('Gagal unggah gambar: ' + (err && err.message ? err.message : 'tidak diketahui'));
+          showToast('Gagal unggah: ' + (err && err.message ? err.message : 'tidak diketahui'));
         });
       });
     }
@@ -1626,11 +1673,78 @@ create policy "keep images delete" on storage.objects for delete to anon
 
     composerImgBtn.addEventListener('click', () => pickImages((files) => addFiles(files, composerCtx)));
 
+    // ---------- Upload file (+) dan kamera ----------
+    const anyFileInput = $('anyFileInput');
+    const cameraInput = $('cameraInput');
+    let attachHandler = null;
+    function pickFiles(handler){ attachHandler = handler; anyFileInput.click(); }
+    [anyFileInput, cameraInput].forEach((input) => input.addEventListener('change', () => {
+      const files = [...input.files];
+      input.value = '';
+      if (attachHandler && files.length) attachHandler(files);
+    }));
+
+    async function openCamera(handler){
+      attachHandler = handler;
+      // HP/tablet: langsung membuka aplikasi kamera bawaan
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      if (touch || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { cameraInput.click(); return; }
+
+      // PC/laptop: tampilkan webcam di halaman
+      if (document.querySelector('.cam-box')) return;
+      const box = document.createElement('div');
+      box.className = 'cam-box';
+      box.innerHTML = `<video autoplay playsinline muted></video><div><button type="button" class="btn btn-cancel">Batal</button><button type="button" class="btn btn-save" disabled>Jepret foto</button></div>`;
+      // klik di dalam kamera tidak boleh menutup kolom catatan
+      box.addEventListener('click', (e) => e.stopPropagation());
+      document.body.appendChild(box);
+      const video = box.querySelector('video');
+      const [cancel, shoot] = box.querySelectorAll('button');
+      let stream = null, closed = false;
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      const close = () => {
+        closed = true;
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        document.removeEventListener('keydown', onKey);
+        box.remove();
+      };
+      cancel.addEventListener('click', close);
+      document.addEventListener('keydown', onKey);
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      } catch (err) {
+        close();
+        showToast('Kamera tidak bisa dibuka. Cek izin kamera di browser.');
+        return;
+      }
+      if (closed) { stream.getTracks().forEach((t) => t.stop()); return; }
+      video.srcObject = stream;
+      video.onloadedmetadata = () => { shoot.disabled = false; };
+      shoot.addEventListener('click', () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        shoot.disabled = true;
+        canvas.toBlob((blob) => {
+          close();
+          if (blob) handler([new File([blob], 'foto.jpg', { type: 'image/jpeg' })]);
+        }, 'image/jpeg', 0.92);
+      });
+    }
+
+    const composerFileBtn = $('composerFileBtn');
+    const composerCamBtn = $('composerCamBtn');
+    composerFileBtn.innerHTML = ICONS.plus;
+    composerCamBtn.innerHTML = ICONS.camera;
+    composerFileBtn.addEventListener('click', () => pickFiles((files) => addFiles(files, composerCtx)));
+    composerCamBtn.addEventListener('click', () => openCamera((files) => addFiles(files, composerCtx)));
+
     composer.addEventListener('dragover', (e) => {
       if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
     });
     composer.addEventListener('drop', (e) => {
-      const files = [...(e.dataTransfer ? e.dataTransfer.files : [])].filter((f) => f.type.startsWith('image/'));
+      const files = [...(e.dataTransfer ? e.dataTransfer.files : [])];
       if (!files.length) return;
       e.preventDefault();
       composer.classList.add('active');
@@ -2052,12 +2166,13 @@ create policy "keep images delete" on storage.objects for delete to anon
     function openNote(id){
       const note = notes.get(id);
       if (!note) return;
-      const imgs = note.images || [];
+      const imgs = onlyImages(note.images);
 
       nmPanel.innerHTML = `
         ${note.title ? `<div class="note-title">${escapeHtml(note.title)}</div>` : ''}
         ${imgs.length ? `<div class="nm-images">${imgs.map((u) => `<img alt="" data-full="${escapeHtml(u)}">`).join('')}</div>` : ''}
         ${note.text ? `<div class="nm-text">${escapeHtml(note.text)}</div>` : ''}
+        ${fileChipsHtml(onlyFiles(note.images))}
         <div class="nm-actions"><button class="btn btn-save" id="nmCopy" type="button">Salin</button></div>
       `;
       applyBg(nmPanel, note.bg_color, note.bg_pattern);
@@ -2219,7 +2334,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       card.className = 'note-card';
       card.dataset.id = note.id;
       applyBg(card, note.bg_color, note.bg_pattern);
-      if ((note.images || []).length) card.classList.add('has-images');
+      if (onlyImages(note.images).length) card.classList.add('has-images');
 
       if (editingId === note.id && editDraft) {
         card.classList.add('editing');
@@ -2231,6 +2346,8 @@ create policy "keep images delete" on storage.objects for delete to anon
             <div class="left-group">
               <button class="icon-btn danger" data-action="delete" title="Hapus">${ICONS.trash}</button>
               <button class="icon-btn" data-action="add-image" title="Tambah gambar">${ICONS.image}</button>
+              <button class="icon-btn" data-action="add-file" title="Unggah file">${ICONS.plus}</button>
+              <button class="icon-btn" data-action="add-photo" title="Ambil foto">${ICONS.camera}</button>
             </div>
             <div class="right-group">
               <button class="btn btn-cancel" data-action="cancel-edit">Batal</button>
@@ -2251,7 +2368,7 @@ create policy "keep images delete" on storage.objects for delete to anon
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') saveEdit(note);
         });
       } else {
-        const imgs = note.images || [];
+        const imgs = onlyImages(note.images);
         const imagesHtml = imgs.length
           ? `<div class="note-images${imgs.length > 1 ? ' multi' : ''}${imgs.length > 1 && imgs.length % 2 === 1 ? ' odd' : ''}">${imgs.map((url) => `<div class="note-img"><img alt="" decoding="async" draggable="false" data-action="copy-image" data-full="${escapeHtml(url)}"><button type="button" class="img-zoom" data-action="zoom-image" data-full="${escapeHtml(url)}" title="Perbesar">${ICONS.zoom}</button></div>`).join('')}</div>`
           : '';
@@ -2265,6 +2382,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         card.innerHTML = `
           ${titleHtml}
           ${imagesHtml}
+          ${fileChipsHtml(onlyFiles(note.images))}
           ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div><div class="note-more" data-action="open-note">Selengkapnya…</div>` : ''}
           ${folderTagHtml}
           <div class="note-toolbar">
@@ -2300,7 +2418,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         if (!action) return;
 
         if (action === 'copy') {
-          copyNoteContent(note, (note.images || [])[0]);
+          copyNoteContent(note, onlyImages(note.images)[0]);
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
         } else if (action === 'copy-image') {
@@ -2328,6 +2446,10 @@ create policy "keep images delete" on storage.objects for delete to anon
           startEdit(note);
         } else if (action === 'add-image') {
           pickImages((files) => addFiles(files, editCtx));
+        } else if (action === 'add-file') {
+          pickFiles((files) => addFiles(files, editCtx));
+        } else if (action === 'add-photo') {
+          openCamera((files) => addFiles(files, editCtx));
         } else if (action === 'cancel-edit') {
           cancelEdit();
         } else if (action === 'save-edit') {
@@ -2732,7 +2854,7 @@ create policy "keep images delete" on storage.objects for delete to anon
         const title = (n.title || '').toLowerCase();
         if (!noteMatches(n, tokens)) return;
         const rank = tokens.every((t) => title.includes(t)) ? 0 : tokens.some((t) => title.includes(t)) ? 1 : 2;
-        const imgs = n.images || [];
+        const imgs = onlyImages(n.images);
         rows.push({
           rank, ts: Date.parse(n.updated_at || 0) || 0,
           item: {
