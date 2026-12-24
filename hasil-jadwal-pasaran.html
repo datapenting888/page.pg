@@ -1860,8 +1860,9 @@ function applyJadwalData(saved) {
   if (!Array.isArray(saved)) return;
   const rows = jadwalBody.querySelectorAll('tr');
   rows.forEach((tr, idx) => {
-    const data = saved[idx];
+    let data = saved[idx];
     if (!data) return;
+    if (data.tgl && data.tgl !== getTodayStr()) data = Object.assign({}, data, { checked: false });
     const editable = tr.querySelectorAll('.jadwal-editable');
     const checkbox = tr.querySelector('input[type="checkbox"]');
     const hasilCell = tr.querySelector('.jadwal-hasil');
@@ -1942,18 +1943,9 @@ function simpanJadwalData() {
   localStorage.setItem(JADWAL_DATE_KEY, getTodayStr());
 }
 
-// Simpan langsung saat halaman dimuat (memastikan tanggal & checkbox yang
+// Simpan lokal saat halaman dimuat (memastikan tanggal & checkbox yang
 // sudah dibersihkan akibat pergantian hari langsung tercatat)
 simpanJadwalData();
-if (jadwalDayChanged && jadwalSaved.some((r) => r && r.checked)) {
-  // Tanggal sudah berganti sejak terakhir dibuka dan ada centang lama yang
-  // barusan dibersihkan -> kirim kondisi bersih ini ke Firebase juga,
-  // supaya browser/perangkat lain tidak melihat centang lama yang basi.
-  kirimDataKeFirebase().catch((err) => {
-    console.error('[Firebase] Gagal sinkron reset pergantian hari (saat load):', err);
-  });
-}
-
 jadwalBody.addEventListener('change', (e) => {
   if (e.target.type === 'checkbox') {
     const tr = e.target.closest('tr');
@@ -2142,7 +2134,7 @@ function kirimDataKeFirebase(jadwalDataOverride) {
   const saldoData = (typeof collectSaldoData === 'function') ? collectSaldoData() : {};
   console.log('[Firebase] Mengirim jadwalData:', jadwalData, 'shioData:', shioData, 'saldoData:', saldoData);
   return tungguLogin().then(() => Promise.all([
-    hasilDB.ref('resultJadwalPasaran/jadwal').set(jadwalData),
+    hasilDB.ref('resultJadwalPasaran/jadwal').set(jadwalData.map((d) => Object.assign({}, d, { tgl: getTodayStr() }))),
     hasilDB.ref('resultJadwalPasaran/shio').set(shioData),
     hasilDB.ref('resultJadwalPasaran/saldoAwal').set(saldoData)
   ])).then(() => {
@@ -2170,6 +2162,18 @@ function tampilkanErrorFirebase(pesan) {
 }
 
 // Dengarkan perubahan data secara real-time dari Firebase (mis. disimpan dari perangkat lain)
+function tampilkanAksesDitolak(err) {
+  if (document.getElementById('aksesDitolakBox')) return;
+  const user = firebase.auth().currentUser;
+  const box = document.createElement('div');
+  box.id = 'aksesDitolakBox';
+  box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#3a0d10;color:#f0c2c2;' +
+    'border:1px solid #c83c3c;border-radius:8px;padding:10px;font:12px monospace;text-align:center;word-break:break-all;';
+  box.textContent = '⚠ Realtime tidak aktif (' + err.message + '). Akun: ' +
+    (user ? user.email + ' | UID: ' + user.uid : 'belum login');
+  document.body.appendChild(box);
+}
+
 if (hasilDB) authSiap.then(() => {
   hasilDB.ref('resultJadwalPasaran/jadwal').on('value', (snapshot) => {
     const data = snapshot.val();
@@ -2179,7 +2183,7 @@ if (hasilDB) authSiap.then(() => {
       localStorage.setItem(JADWAL_STORAGE_KEY, JSON.stringify(data));
       localStorage.setItem(JADWAL_DATE_KEY, getTodayStr());
     }
-  });
+  }, tampilkanAksesDitolak);
   hasilDB.ref('resultJadwalPasaran/shio').on('value', (snapshot) => {
     const data = snapshot.val();
     const shioTableEl = document.querySelector('.shio-table');
@@ -2188,7 +2192,7 @@ if (hasilDB) authSiap.then(() => {
       applyShioData(data);
       localStorage.setItem(SHIO_STORAGE_KEY, JSON.stringify(data));
     }
-  });
+  }, tampilkanAksesDitolak);
   hasilDB.ref('resultJadwalPasaran/saldoAwal').on('value', (snapshot) => {
     const data = snapshot.val();
     const sedangDiedit = document.activeElement && SALDO_FIELD_IDS.includes(document.activeElement.id);
@@ -2196,7 +2200,7 @@ if (hasilDB) authSiap.then(() => {
       applySaldoData(data);
       localStorage.setItem(SALDO_STORAGE_KEY, JSON.stringify(data));
     }
-  });
+  }, tampilkanAksesDitolak);
 });
 
 // Tombol "Simpan Data" manual di bawah Rumus Saldo Awal (memberi konfirmasi visual)
