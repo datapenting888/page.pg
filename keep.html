@@ -809,8 +809,8 @@
     .keep-wrap{ padding-left:20px; padding-right:20px; }
     .keep-grid{ column-width:250px; }
   }
-  /* ---- HP: folder berjajar ke bawah di sisi kiri (rail) ---- */
-  @media (max-width:820px), (pointer:coarse) and (max-width:1024px){
+  /* ---- Folder berjajar ke bawah di sisi kiri (PC dan HP) ---- */
+  @media all{
     .keep-wrap{ padding-left:calc(86px + env(safe-area-inset-left, 0px)); padding-right:10px; }
     .folder-bar{
       position:fixed; top:0; bottom:0; left:0; z-index:50;
@@ -866,6 +866,22 @@
     .keep-search-row:has(.keep-search-box.open) .folder-add{ width:36px !important; padding:0 !important; flex:0 0 36px; }
   }
   .note-toolbar [data-action="download-all"]{ margin-right:auto; }
+
+  @media (min-width:821px){
+    .keep-wrap{ padding-left:calc(98px + env(safe-area-inset-left, 0px)); }
+    .folder-bar{ width:calc(88px + env(safe-area-inset-left, 0px)); }
+  }
+  /* sorot mouse: folder menyala sesuai warnanya */
+  @media (hover:hover){
+    .folder-bar .folder-chip{ transition:background .18s, border-color .18s, box-shadow .18s, color .18s; }
+    .folder-bar .folder-chip:hover{
+      color:#fff; border-color:var(--fc);
+      background:color-mix(in srgb, var(--fc) 30%, #14172c);
+      box-shadow:0 0 14px color-mix(in srgb, var(--fc) 45%, transparent);
+    }
+    .folder-bar .folder-chip:hover svg{ filter:brightness(1.35) drop-shadow(0 0 5px var(--fc)); }
+    .folder-bar .folder-chip:hover .cnt{ opacity:1; }
+  }
 </style>
 </head>
 <body>
