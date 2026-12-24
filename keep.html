@@ -852,6 +852,20 @@
   .cam-box video{ max-width:100%; max-height:75vh; border-radius:14px; background:#000; }
   .cam-box div{ display:flex; gap:10px; align-items:center; }
   .cam-box .btn-cancel{ color:#fff; }
+
+  .keep-search-box, .keep-search-box .keep-search, .search-toggle, .search-clear{ height:36px; }
+  .keep-search-box{ flex-basis:36px; width:36px; }
+  .search-toggle, .search-clear{ width:36px; }
+  .keep-search-box .keep-search{ padding:0 36px 0 38px; }
+  .keep-search-box.open{ flex:0 1 320px; width:auto; }
+  .search-clear svg, .search-toggle svg{ width:16px; height:16px; }
+  .keep-search-row .folder-add{ height:36px; padding:0 12px !important; gap:6px; font-size:12.5px; border-radius:11px !important; }
+  .keep-search-row .folder-add svg{ width:16px; height:16px; }
+  @media (max-width:600px){
+    .keep-search-box.open{ flex:1 1 auto; }
+    .keep-search-row:has(.keep-search-box.open) .folder-add{ width:36px !important; padding:0 !important; flex:0 0 36px; }
+  }
+  .note-toolbar [data-action="download-all"]{ margin-right:auto; }
 </style>
 </head>
 <body>
@@ -1059,6 +1073,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       palette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
       plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
       camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+      download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>`,
       file: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`,
       noColor: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><line x1="6" y1="18" x2="18" y2="6"/></svg>`
     };
@@ -2370,6 +2385,98 @@ create policy "keep images delete" on storage.objects for delete to anon
       }
     }
 
+    // ---------- Unduh semua lampiran (lebih dari satu file dijadikan ZIP) ----------
+    const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+      for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
+      return n >>> 0;
+    });
+    function crc32(bytes){
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    // ZIP tanpa kompresi (gambar/PDF sudah terkompres), jadi tidak perlu pustaka tambahan
+    function makeZip(files){
+      const enc = new TextEncoder();
+      const parts = [], central = [];
+      let offset = 0, centralSize = 0;
+      files.forEach(({ name, bytes }) => {
+        const nm = enc.encode(name);
+        const crc = crc32(bytes);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(6, 0x0800, true);   // nama file UTF-8
+        local.setUint16(12, 33, true);      // tanggal 1980-01-01
+        local.setUint32(14, crc, true);
+        local.setUint32(18, bytes.length, true);
+        local.setUint32(22, bytes.length, true);
+        local.setUint16(26, nm.length, true);
+        parts.push(local.buffer, nm, bytes);
+        const cd = new DataView(new ArrayBuffer(46));
+        cd.setUint32(0, 0x02014b50, true);
+        cd.setUint16(4, 20, true);
+        cd.setUint16(6, 20, true);
+        cd.setUint16(8, 0x0800, true);
+        cd.setUint16(14, 33, true);
+        cd.setUint32(16, crc, true);
+        cd.setUint32(20, bytes.length, true);
+        cd.setUint32(24, bytes.length, true);
+        cd.setUint16(28, nm.length, true);
+        cd.setUint32(42, offset, true);
+        central.push(cd.buffer, nm);
+        centralSize += 46 + nm.length;
+        offset += 30 + nm.length + bytes.length;
+      });
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true);
+      end.setUint16(10, files.length, true);
+      end.setUint32(12, centralSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+    }
+    function saveBlob(blob, name){
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    async function downloadAll(note, btn){
+      const urls = note.images || [];
+      if (!urls.length || btn.disabled) return;
+      btn.disabled = true;
+      showToast(`Menyiapkan ${urls.length} file…`);
+      const base = (note.title || 'catatan').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 50) || 'catatan';
+      try {
+        const files = await Promise.all(urls.map(async (url, i) => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const ext = (url.split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1] || 'jpg';
+          const name = isFileUrl(url) ? fileNameOf(url) : `${base}-${i + 1}.${ext}`;
+          return { name, bytes: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('content-type') || '' };
+        }));
+        // nama kembar diberi nomor agar tidak saling menimpa di dalam ZIP
+        const used = new Set();
+        files.forEach((f) => {
+          let name = f.name, n = 2;
+          while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]*)?$/, `-${n++}$1`);
+          used.add(name.toLowerCase());
+          f.name = name;
+        });
+        if (files.length === 1) saveBlob(new Blob([files[0].bytes], { type: files[0].type }), files[0].name);
+        else saveBlob(makeZip(files), base + '.zip');
+        showToast('Unduhan dimulai');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal mengunduh, cek koneksi lalu coba lagi');
+      }
+      btn.disabled = false;
+    }
+
     function buildCard(note){
       const card = document.createElement('div');
       card.className = 'note-card';
@@ -2427,6 +2534,7 @@ create policy "keep images delete" on storage.objects for delete to anon
           ${note.text ? `<div class="note-text" data-action="copy">${escapeHtml(note.text)}</div><div class="note-more" data-action="open-note">Selengkapnya…</div>` : ''}
           ${folderTagHtml}
           <div class="note-toolbar">
+            ${(note.images || []).length ? `<button class="icon-btn" data-action="download-all" title="Unduh semua (${note.images.length} file)" aria-label="Unduh semua file">${ICONS.download}</button>` : ''}
             <button class="icon-btn" data-action="open-note" title="Perbesar">${ICONS.zoom}</button>
             <button class="icon-btn" data-action="move" title="Pindahkan ke folder">${ICONS.folder}</button>
             <button class="icon-btn" data-action="palette" title="Opsi latar belakang">${ICONS.palette}</button>
@@ -2458,7 +2566,9 @@ create policy "keep images delete" on storage.objects for delete to anon
         const action = target && target.dataset.action;
         if (!action) return;
 
-        if (action === 'copy') {
+        if (action === 'download-all') {
+          downloadAll(note, target);
+        } else if (action === 'copy') {
           copyNoteContent(note, onlyImages(note.images)[0]);
           target.classList.add('copied-flash');
           setTimeout(() => target.classList.remove('copied-flash'), 300);
