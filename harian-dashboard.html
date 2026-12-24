@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HARIAN — Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preconnect" href="https://sheets.googleapis.com" crossorigin>
 <style>
   :root {
     --bg-deep: #090d16;
@@ -58,8 +59,6 @@
     flex-shrink: 0;
     position: relative; z-index: 50;
     background: rgba(9, 13, 22, 0.8);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
     padding: 16px 28px;
   }
@@ -103,17 +102,6 @@
   }
   .clock-label { font-size: 14px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; margin-bottom: 2px;}
 
-  .refresh-btn {
-    background: var(--surface-solid); border: 1px solid var(--border);
-    color: var(--text); font-family: var(--sans); font-weight: 600; font-size: 17px;
-    padding: 12px 18px; border-radius: var(--radius-sm); cursor: pointer;
-    display: flex; align-items: center; gap: 8px;
-    transition: all 0.2s ease;
-  }
-  .refresh-btn:hover { border-color: var(--accent); background: var(--surface-hover); box-shadow: 0 0 15px var(--accent-glow); }
-  .refresh-btn:active { transform: scale(0.97); }
-  .refresh-btn svg { width: 18px; height: 18px; transition: transform .5s ease; }
-  .refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* ---------- Layout Utama ---------- */
@@ -163,14 +151,11 @@
   .panel { display: none; height: 100%; }
   .panel.active {
     display: flex; flex-direction: column; height: 100%;
-    animation: fadeUp .3s cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
   .table-shell {
     background: var(--surface);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
@@ -332,8 +317,6 @@
 
     .badge { font-size: 10.5px; padding: 3px 9px; }
 
-    .refresh-btn { font-size: 13px; padding: 9px 14px; }
-
     .state { font-size: 13px; padding: 50px 14px; }
   }
 
@@ -491,10 +474,6 @@
       <span class="search-hint show" id="search-hint">/</span>
       <button class="search-clear" id="search-clear" title="Bersihkan pencarian">✕</button>
     </div>
-      <button class="refresh-btn" id="refresh-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-        Refresh
-      </button>
     </div>
   </div>
   <div id="panels"></div>
@@ -507,15 +486,22 @@ const API_KEY = "AIzaSyBRNBQxfptX2-BF1gJ3eqVNMFi8ne63Qv0";
 const SHEETS = ["PK", "DATA PENTING", "BOLAA"];
 const DOCUMENT_SHEETS = new Set(["DATA PENTING", "BOLAA"]);
 const SHEET_RANGES = { "PK": "A1:C" };
-const AUTO_REFRESH_MINUTES = 5;
 /* =========================================================== */
 
 const state = {}; 
+const TAB_KEY = `harian-tab:${SPREADSHEET_ID}`;
 let activeSheet = SHEETS[0];
+try{
+  const saved = localStorage.getItem(TAB_KEY);
+  if(SHEETS.includes(saved)) activeSheet = saved; // kembali ke tab terakhir
+}catch(_){}
 
-function sheetsApiUrl(sheetName){
-  const range = SHEET_RANGES[sheetName] ? `${encodeURIComponent(sheetName)}!${SHEET_RANGES[sheetName]}` : encodeURIComponent(sheetName);
-  return `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${range}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING&key=${API_KEY}`;
+function sheetsApiUrl(){
+  const ranges = SHEETS.map(name => {
+    const range = SHEET_RANGES[name] ? `'${name}'!${SHEET_RANGES[name]}` : `'${name}'`;
+    return `ranges=${encodeURIComponent(range)}`;
+  }).join("&");
+  return `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values:batchGet?${ranges}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING&key=${API_KEY}`;
 }
 
 function parseSheetsApiResponse(json){
@@ -537,18 +523,18 @@ function parseSheetsApiResponse(json){
   return { headers, rows, allRows: values };
 }
 
-async function fetchSheet(sheetName){
-  const res = await fetch(sheetsApiUrl(sheetName));
+async function fetchAllSheets(){
+  const res = await fetch(sheetsApiUrl(), { cache: "no-store" });
   if(!res.ok){
     let detail = res.status;
     try{
       const errJson = await res.json();
       detail = errJson?.error?.message || detail;
     }catch(_){}
-    throw new Error(`Gagal ambil sheet "${sheetName}": ${detail}`);
+    throw new Error(String(detail));
   }
   const json = await res.json();
-  return parseSheetsApiResponse(json);
+  return json.valueRanges.map(v => v.values || []);
 }
 
 function isFaqSheet(sheetName){
@@ -898,6 +884,7 @@ function buildTabs(){
 
 function switchTab(name){
   activeSheet = name;
+  try{ localStorage.setItem(TAB_KEY, name); }catch(_){}
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.sheet === name));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.dataset.sheet === name));
 }
@@ -995,30 +982,46 @@ function escapeHtml(str){
   return str.replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 }
 
-async function loadAll(){
-  const btn = document.getElementById("refresh-btn");
-  btn.classList.add("spinning");
+/* Data terakhir disimpan di browser supaya langsung tampil saat halaman dimuat ulang */
+const CACHE_KEY = `harian-cache:${SPREADSHEET_ID}:${SHEETS.join("|")}`;
 
-  await Promise.all(SHEETS.map(async name => {
-    try{
-      const { headers, rows, allRows } = await fetchSheet(name);
-      if(isFaqSheet(name)){
-        state[name] = { isFaq: true, faqBlocks: buildFaqBlocks(allRows), rows: allRows, query: "" };
-      }else{
-        state[name] = { isFaq: false, headers, rows, filtered: rows.slice(), sortCol: null, sortDir: 1, query: "" };
-      }
-    }catch(err){
-      console.error(`Gagal memuat sheet ${name}:`, err);
-      state[name] = { headers:null, rows:[], filtered:[], error: err.message };
-      const scrollEl = document.querySelector(`[data-scroll="${CSS.escape(name)}"]`);
-      if(scrollEl){
-        scrollEl.innerHTML = `<div class="state error">Gagal memuat data (${escapeHtml(err.message)})</div>`;
-      }
-    }
-  }));
+function readCache(){
+  try{
+    const data = JSON.parse(localStorage.getItem(CACHE_KEY));
+    return Array.isArray(data) && data.length === SHEETS.length ? data : null;
+  }catch(_){ return null; }
+}
 
+function showData(allValues){
+  SHEETS.forEach((name, i) => {
+    const { headers, rows, allRows } = parseSheetsApiResponse({ values: allValues[i] });
+    state[name] = isFaqSheet(name)
+      ? { isFaq: true, faqBlocks: buildFaqBlocks(allRows), rows: allRows, query: "" }
+      : { isFaq: false, headers, rows, filtered: rows.slice(), sortCol: null, sortDir: 1, query: "" };
+  });
   applySearch();
-  btn.classList.remove("spinning");
+}
+
+async function loadAll(){
+  const cached = readCache();
+  if(cached) showData(cached);
+
+  try{
+    const fresh = await fetchAllSheets();
+    const text = JSON.stringify(fresh);
+    if(cached && text === JSON.stringify(cached)) return; // tidak ada perubahan, tidak perlu render ulang
+    try{ localStorage.setItem(CACHE_KEY, text); }catch(_){}
+    showData(fresh);
+  }catch(err){
+    console.error("Gagal memuat data:", err);
+    if(cached){
+      showCopyToast("Gagal ambil data terbaru, menampilkan data tersimpan");
+      return;
+    }
+    document.querySelectorAll("[data-scroll]").forEach(el => {
+      el.innerHTML = `<div class="state error">Gagal memuat data (${escapeHtml(err.message)})</div>`;
+    });
+  }
 }
 
 function init(){
@@ -1027,10 +1030,7 @@ function init(){
   buildTabs();
   initSearch();
 
-  document.getElementById("refresh-btn").addEventListener("click", loadAll);
-
   loadAll();
-  setInterval(loadAll, AUTO_REFRESH_MINUTES * 60 * 1000);
 }
 
 init();
