@@ -898,6 +898,8 @@
   .folder-pop button:hover{ background:rgba(255,255,255,0.09); }
   .folder-pop button.danger{ color:#ff7b8a; }
   .folder-pop svg{ width:16px; height:16px; flex:0 0 auto; }
+  /* iPhone: huruf di kolom isian minimal 16px agar layar tidak membesar sendiri */
+  @supports (-webkit-touch-callout:none){ input, textarea, select, [contenteditable="true"]{ font-size:16px !important; } }
   /* sorot mouse: folder menyala sesuai warnanya */
   @media (hover:hover){
     .folder-bar .folder-chip{ transition:background .18s, border-color .18s, box-shadow .18s, color .18s; }
@@ -2438,9 +2440,25 @@ create policy "keep images delete" on storage.objects for delete to anon
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     }
+    // iPhone/iPad: Safari sering menahan unduhan beruntun, jadi pakai menu Bagikan (simpan semua sekaligus)
+    const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let readyShare = null;   // { key, files } bila Safari minta ketukan kedua
+    async function shareFiles(files, key){
+      try {
+        await navigator.share({ files });
+        readyShare = null;
+      } catch (err) {
+        if (err.name === 'NotAllowedError') { readyShare = { key, files }; showToast('File siap. Ketuk tombol unduh sekali lagi'); }
+        else if (err.name !== 'AbortError') throw err;
+        else readyShare = null;
+      }
+    }
+
     async function downloadAll(note, btn){
       const urls = note.images || [];
       if (!urls.length || btn.disabled) return;
+      const key = note.id + '|' + urls.join('|');
+      if (readyShare && readyShare.key === key) { await shareFiles(readyShare.files, key); return; }
       btn.disabled = true;
       showToast(`Menyiapkan ${urls.length} file…`);
       const base = (note.title || 'catatan').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 50) || 'catatan';
@@ -2452,6 +2470,14 @@ create policy "keep images delete" on storage.objects for delete to anon
           const name = isFileUrl(url) ? fileNameOf(url) : `${base}-${i + 1}.${ext}`;
           return { name, bytes: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('content-type') || '' };
         }));
+        if (IS_IOS && navigator.canShare) {
+          const list = files.map((f) => new File([f.bytes], f.name, { type: f.type || 'application/octet-stream' }));
+          if (navigator.canShare({ files: list })) {
+            await shareFiles(list, key);
+            btn.disabled = false;
+            return;
+          }
+        }
         // diberi jeda supaya browser tidak melewatkan file
         for (let i = 0; i < files.length; i++) {
           if (i) await new Promise((r) => setTimeout(r, 600));
