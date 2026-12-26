@@ -931,6 +931,13 @@
     #composerInput::placeholder{ font-size:12.5px; }
     #composerInput{ min-height:44px; }
   }
+  .folder-bar{ cursor:pointer; }
+  .owner-box{ position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(5,6,16,0.85); }
+  .owner-card{ width:100%; max-width:300px; display:flex; flex-direction:column; gap:10px; padding:18px; background:#171a33; border:1px solid rgba(255,255,255,0.14); border-radius:14px; color:#e8e9f5; }
+  .owner-card h3{ margin:0; font-size:15px; }
+  .owner-card input{ padding:10px 12px; font-size:16px; border-radius:9px; border:1px solid rgba(255,255,255,0.16); background:#0f1226; color:#fff; }
+  .owner-card .owner-msg{ margin:0; min-height:16px; font-size:12px; color:#ff9aa6; }
+  .owner-card div{ display:flex; justify-content:flex-end; gap:8px; }
   /* sorot mouse: folder menyala sesuai warnanya */
   @media (hover:hover){
     .folder-bar .folder-chip{ transition:background .18s, border-color .18s, box-shadow .18s, color .18s; }
@@ -1059,7 +1066,7 @@
 
     // Library dimuat di latar belakang; catatan tersimpan langsung tampil tanpa menunggu
     let supabase = null;
-    const sbReady = loadSupabase().then((m) => (supabase = m.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)));
+    const sbReady = loadSupabase().then((m) => (supabase = m.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { storage: window.sessionStorage } })));
     sbReady.catch(() => {});
     const db = async () => { await sbReady; return supabase; };
 
@@ -2033,7 +2040,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       return JSON.stringify([...rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
     }
     function saveNotesCache(){
-      try { localStorage.setItem('keep_notes_cache_v1', JSON.stringify([...notes.values()])); } catch (e) {}
+      try { localStorage.setItem('keep_notes_cache_v1', JSON.stringify([...notes.values()].filter((n) => !n.folder_id || (folders.has(n.folder_id) && !folders.get(n.folder_id).is_private)))); } catch (e) {}
     }
     function scheduleCacheSave(){
       clearTimeout(cacheTimer);
@@ -2714,7 +2721,7 @@ create policy "keep images delete" on storage.objects for delete to anon
       return FOLDER_COLORS[h % FOLDER_COLORS.length];
     }
     function sortedFolders(){
-      return [...folders.values()].sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+      return [...folders.values()].sort((a, b) => (!!a.is_private - !!b.is_private) || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
     }
     // Folder valid milik catatan (null = Utama)
     function fidOf(n){
@@ -2722,7 +2729,7 @@ create policy "keep images delete" on storage.objects for delete to anon
     }
 
     function saveFoldersCache(){
-      try { localStorage.setItem('keep_folders_cache_v1', JSON.stringify([...folders.values()])); } catch (e) {}
+      try { localStorage.setItem('keep_folders_cache_v1', JSON.stringify([...folders.values()].filter((f) => !f.is_private))); } catch (e) {}
     }
     function loadCachedFolders(){
       try {
@@ -2837,13 +2844,16 @@ create policy "keep images delete" on storage.objects for delete to anon
       closeFolderPop();
       const pop = document.createElement('div');
       pop.className = 'folder-pop';
-      pop.innerHTML = `<button type="button" data-pop="rename">${ICONS.edit}<span>Ubah nama folder</span></button><button type="button" class="danger" data-pop="delete">${ICONS.trash}<span>Hapus folder</span></button>`;
+      pop.innerHTML = folders.get(id) && folders.get(id).is_private
+        ? `<button type="button" data-pop="logout">${ICONS.folder}<span>Keluar akun owner</span></button>`
+        : `<button type="button" data-pop="rename">${ICONS.edit}<span>Ubah nama folder</span></button><button type="button" class="danger" data-pop="delete">${ICONS.trash}<span>Hapus folder</span></button>`;
       pop.addEventListener('click', (e) => {
         e.stopPropagation();
         const b = e.target.closest('[data-pop]');
         if (!b) return;
         closeFolderPop();
-        if (b.dataset.pop === 'rename') openFolderDialog({ mode: 'rename', id });
+        if (b.dataset.pop === 'logout') ownerLogout();
+        else if (b.dataset.pop === 'rename') openFolderDialog({ mode: 'rename', id });
         else deleteFolder(id);
       });
       document.body.appendChild(pop);
@@ -2861,10 +2871,52 @@ create policy "keep images delete" on storage.objects for delete to anon
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFolderPop(); });
     window.addEventListener('scroll', closeFolderPop, { passive: true });
 
+    // ---------- Akses owner untuk folder PRIVATE ----------
+    // Daftar ini hanya untuk tampilan; pengunci sebenarnya ada di aturan database Supabase
+    const OWNER_EMAILS = ['rikismb888@gmail.com', 'rikiandika1911@gmail.com'];
+    function openOwnerLogin(){
+      if (document.querySelector('.owner-box')) return;
+      const box = document.createElement('div');
+      box.className = 'owner-box';
+      box.innerHTML = `<div class="owner-card"><h3>Akses Owner</h3>
+        <input type="email" name="email" placeholder="Email" autocomplete="username">
+        <input type="password" name="password" placeholder="Password" autocomplete="current-password">
+        <p class="owner-msg"></p>
+        <div><button type="button" class="btn btn-cancel">Batal</button><button type="button" class="btn btn-save">Masuk</button></div></div>`;
+      box.addEventListener('click', (e) => e.stopPropagation());
+      document.body.appendChild(box);
+      const [email, pass] = box.querySelectorAll('input');
+      const msg = box.querySelector('.owner-msg');
+      const [cancel, ok] = box.querySelectorAll('button');
+      cancel.addEventListener('click', () => box.remove());
+      const submit = async () => {
+        const mail = email.value.trim().toLowerCase();
+        if (!OWNER_EMAILS.includes(mail)) { msg.textContent = 'Email ini tidak punya akses'; return; }
+        ok.disabled = true;
+        msg.textContent = 'Memeriksa…';
+        try {
+          const { error } = await (await db()).auth.signInWithPassword({ email: mail, password: pass.value });
+          if (error) { msg.textContent = 'Gagal masuk: ' + error.message; ok.disabled = false; return; }
+          location.reload();
+        } catch (err) {
+          msg.textContent = 'Gagal terhubung, cek koneksi';
+          ok.disabled = false;
+        }
+      };
+      ok.addEventListener('click', submit);
+      box.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') box.remove(); });
+      email.focus();
+    }
+    async function ownerLogout(){
+      try { await (await db()).auth.signOut(); } catch (e) { console.warn(e); }
+      try { sessionStorage.clear(); localStorage.removeItem('keep_current_folder_v1'); } catch (e) {}
+      location.reload();
+    }
+
     $('folderBar').addEventListener('click', (e) => {
       if (e.target.closest('[data-act="new-folder"]')) { openFolderDialog({ mode: 'create' }); return; }
       const c = e.target.closest('.folder-chip');
-      if (!c) return;
+      if (!c) { if (isDoubleTap('owner-area')) openOwnerLogin(); return; }
       const id = c.dataset.folder || null;
       const r = c.getBoundingClientRect();
       setFolder(id);
