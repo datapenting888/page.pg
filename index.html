@@ -595,7 +595,7 @@ html.ag-fast body.auth-locked{overflow:visible}
 <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js">
 <script>
 /* Daftar menu dashboard (kunci, id menu, id halaman, nama tampil) — dipakai untuk pengaturan akses staff */
-window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP'],['autoKey','navAutoKey','pageAutoKey','AUTO KEY']];
+window.AG_MENUS=[['prediksi','navPrediksi','pagePrediksi','PREDIKSI'],['png','navPng','pagePng','PERHITUNGAN TOGEL PNG'],['idn','navIdn','pageIdn','PERHITUNGAN TOGEL IDN'],['bola','navBola','pageBola','PERHITUNGAN BOLA PNG'],['bolaOdds','navBolaOdds','pageBolaOdds','PERHITUNGAN BOLA ODDS'],['hasilJadwal','navHasilJadwal','pageHasilJadwal','RESULT & JADWAL PASARAN'],['dataScreenshot','navDataScreenshot','pageDataScreenshot','DATA SCREENSHOT'],['dataPenting','navDataPenting','pageDataPenting','PK HARIAN'],['generatePassword','navGeneratePassword','pageGeneratePassword','GENERATE PASSWORD'],['keep','navKeep','pageKeep','KEEP']];
 /* menus = daftar kunci yang BOLEH diakses; null = semua. Menu/halaman lain disembunyikan lewat CSS. */
 window.agPermCss=function(menus){
   var css='';
@@ -913,16 +913,6 @@ try{
       </svg>
     </span>
     <span class="label label-sm">KEEP</span>
-  </div>
-
-  <div class="nav-item" id="navAutoKey">
-    <span class="icon">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <rect x="2" y="5" width="20" height="14" rx="2"/>
-        <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 15h8"/>
-      </svg>
-    </span>
-    <span class="label label-sm">AUTO KEY</span>
   </div>
 
   <div class="ag-user" id="agUser">
@@ -1312,17 +1302,6 @@ try{
   isi halaman ini, cukup edit file keep.html — TIDAK perlu mengubah
   index.html ini.
 -->
-<div id="pageAutoKey" style="display:none;">
-  <div class="topbar">
-    <h1><span>AUTO KEY &nbsp;&nbsp; • &nbsp;&nbsp; AUTO KEY &nbsp;&nbsp; • &nbsp;&nbsp; AUTO KEY &nbsp;&nbsp; • &nbsp;&nbsp; AUTO KEY</span><span>AUTO KEY &nbsp;&nbsp; • &nbsp;&nbsp; AUTO KEY &nbsp;&nbsp; • &nbsp;&nbsp; AUTO KEY &nbsp;&nbsp; • &nbsp;&nbsp; AUTO KEY</span></h1>
-  </div>
-  <div class="panel" style="padding:16px;">
-    <div id="autoKeyWrap" style="position:relative; width:100%; height:70vh; min-height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-soft); background:#020617;">
-      <iframe id="autoKeyFrame" data-src="auto_key_presser_simulator.html" title="Auto Key" style="width:100%; height:100%; border:0; display:block; background:transparent;"></iframe>
-    </div>
-  </div>
-</div>
-
 <div id="pageKeep" style="display:none;">
   <div class="topbar">
     <h1><span>KEEP &nbsp;&nbsp; • &nbsp;&nbsp; KEEP &nbsp;&nbsp; • &nbsp;&nbsp; KEEP &nbsp;&nbsp; • &nbsp;&nbsp; KEEP</span><span>KEEP &nbsp;&nbsp; • &nbsp;&nbsp; KEEP &nbsp;&nbsp; • &nbsp;&nbsp; KEEP &nbsp;&nbsp; • &nbsp;&nbsp; KEEP</span></h1>
@@ -1386,7 +1365,7 @@ try{
     if (mencari){ semua().filter(bolehDiakses).forEach(muat); return; }
     semua().forEach(function(fr){
       var i = riwayat.indexOf(fr.id);
-      if (fr.id !== 'autoKeyFrame' && (i < 0 || i >= MAKS)) lepas(fr);   // timer Auto Key tetap jalan
+      if (i < 0 || i >= MAKS) lepas(fr);
     });
   }
   function nanti(){ if (jadwal === null) jadwal = setTimeout(atur, 0); }
@@ -2411,44 +2390,6 @@ try{
 
 <script>
 (function(){
-  // Script TERPISAH khusus untuk mengatur tinggi iframe halaman
-  // "AUTO KEY", mengikuti pola yang sama seperti
-  // resizeDataPentingFrame / resizeGeneratePasswordFrame,
-  // supaya kontainer iframe selalu memenuhi sisa layar sampai ke bawah.
-  function resizeAutoKeyFrame(){
-    var wrap = document.getElementById('autoKeyWrap');
-    var page = document.getElementById('pageAutoKey');
-    if (!wrap || !page || page.style.display === 'none') return;
-    var top = wrap.getBoundingClientRect().top;
-    // Kurangi juga ruang di bawah iframe (padding/border/margin pembungkus sampai
-    // .main-content), kalau tidak tinggi halaman melebihi layar & muncul scrollbar.
-    var extra = 0, n = wrap, mc = document.querySelector('.main-content');
-    while (n && n !== mc){
-      var cs = getComputedStyle(n);
-      if (n !== wrap) extra += (parseFloat(cs.paddingBottom)||0) + (parseFloat(cs.borderBottomWidth)||0);
-      extra += (parseFloat(cs.marginBottom)||0);
-      n = n.parentElement;
-    }
-    var target = window.innerHeight - top - extra - 2;
-    if (target < 420) target = 420;
-    wrap.style.height = target + 'px';
-  }
-  window.addEventListener('resize', resizeAutoKeyFrame);
-  window.addEventListener('load', resizeAutoKeyFrame);
-  // Dipanggil juga tiap kali menu "AUTO KEY" diklik di sidebar
-  var navAutoKeyEl = document.getElementById('navAutoKey');
-  if (navAutoKeyEl){
-    navAutoKeyEl.addEventListener('click', function(){
-      setTimeout(resizeAutoKeyFrame, 0);
-    });
-  }
-  // Jalankan sekali saat load, untuk kasus halaman Auto Key aktif dari awal
-  setTimeout(resizeAutoKeyFrame, 0);
-})();
-</script>
-
-<script>
-(function(){
 
   // ---------------------------------------------------------------------
   // Kalkulator "PERHITUNGAN HADIAH TOGEL PNG" dan "PERHITUNGAN HADIAH TOGEL IDN"
@@ -2524,8 +2465,7 @@ try{
       dataScreenshot: document.getElementById("navDataScreenshot"),
       dataPenting: document.getElementById("navDataPenting"),
       generatePassword: document.getElementById("navGeneratePassword"),
-      keep: document.getElementById("navKeep"),
-      autoKey: document.getElementById("navAutoKey")
+      keep: document.getElementById("navKeep")
     };
     var pages = {
       prediksi: document.getElementById("pagePrediksi"),
@@ -2537,8 +2477,7 @@ try{
       dataScreenshot: document.getElementById("pageDataScreenshot"),
       dataPenting: document.getElementById("pageDataPenting"),
       generatePassword: document.getElementById("pageGeneratePassword"),
-      keep: document.getElementById("pageKeep"),
-      autoKey: document.getElementById("pageAutoKey")
+      keep: document.getElementById("pageKeep")
     };
 
     var ACTIVE_PAGE_KEY = 'dashboardActivePage';
@@ -2567,7 +2506,6 @@ try{
     navs.dataPenting.addEventListener("click", function(){ showPage("dataPenting"); });
     navs.generatePassword.addEventListener("click", function(){ showPage("generatePassword"); });
     navs.keep.addEventListener("click", function(){ showPage("keep"); });
-    navs.autoKey.addEventListener("click", function(){ showPage("autoKey"); });
 
     var savedPage = localStorage.getItem(ACTIVE_PAGE_KEY);
     showPage(pages[savedPage] ? savedPage : "prediksi");
