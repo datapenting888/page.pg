@@ -1576,7 +1576,7 @@
 
     <div class="left-panel" id="leftPanel">
       <div class="search-bar">
-        <input type="text" id="searchBox" placeholder="Cari user atau grup...">
+        <input type="text" id="searchBox" placeholder="Cari nama, email, atau grup..." autocomplete="off">
       </div>
 
       <div class="panel-scroll" id="viewChats">
@@ -2525,16 +2525,20 @@
   function ensureGoogleProfile(user){
     let ref = db.ref('users/' + user.uid);
     return ref.once('value').then(function(snap){
-      let isGoogle = (user.providerData || []).some(function(p){ return p.providerId === 'google.com'; });
-      if (snap.exists() || !isGoogle) return snap;
-      return ref.set({
-        name: user.displayName || user.email,
+      // Lengkapi profil akun apa pun (Google maupun email) yang belum punya nama/email,
+      // supaya akun itu bisa ditemukan lewat pencarian.
+      let v = snap.val() || {};
+      if (v.name && v.email) return snap;
+      let data = {
+        name: v.name || user.displayName || (user.email || '').split('@')[0],
         email: user.email,
-        status: 'Halo, saya menggunakan Data Penting Chat',
-        photoURL: user.photoURL || '',
-        createdAt: firebase.database.ServerValue.TIMESTAMP
-      }).then(function(){
-        return db.ref('userIndex/' + emailKey(user.email)).set(user.uid);
+        status: v.status || 'Halo, saya menggunakan Data Penting Chat',
+        photoURL: v.photoURL || user.photoURL || ''
+      };
+      if (!v.createdAt) data.createdAt = firebase.database.ServerValue.TIMESTAMP;
+      return ref.update(data).then(function(){
+        return db.ref('userIndex/' + emailKey(user.email)).set(user.uid)
+          .catch(function(err){ console.warn('userIndex gagal ditulis:', err); });
       }).then(function(){ return ref.once('value'); });
     });
   }
@@ -2593,6 +2597,7 @@
         hideInitialLoadingScreen();
         authScreen.style.display = 'flex';
         appScreen.style.display = 'none';
+        showAuthError('Login berhasil, tetapi data akun tidak bisa dibaca: ' + (err && (err.code || err.message) || 'tidak diketahui'));
       });
     } else {
       if (currentUser) goOffline(currentUser.uid);
@@ -2876,14 +2881,19 @@
   // Cari user / grup: filter percakapan yang sudah ada, DAN tampilkan
   // teman yang sudah ditambahkan sebelumnya walau belum pernah chat.
   const searchResultsWrap = document.getElementById('searchResultsWrap');
-  document.getElementById('searchBox').addEventListener('input', function(){
-    let q = this.value.trim().toLowerCase();
+  document.getElementById('searchBox').addEventListener('input', runSearch);
+
+  // Huruf besar/kecil dan spasi diabaikan: "evanalvaro" menemukan "Evan Alvaro".
+  function searchNorm(t){ return String(t || '').toLowerCase().replace(/\s+/g, ''); }
+
+  function runSearch(){
+    let q = searchNorm(document.getElementById('searchBox').value);
 
     // Filter baris percakapan yang sudah ada.
     let rows = viewChats.querySelectorAll('#chatListWrap .chat-row-wrap');
     rows.forEach(function(row){
       let titleEl = row.querySelector('.row-title');
-      let title = titleEl ? titleEl.textContent.toLowerCase() : '';
+      let title = searchNorm(titleEl ? titleEl.textContent : '');
       row.style.display = (!q || title.indexOf(q) !== -1) ? 'block' : 'none';
     });
 
@@ -2905,10 +2915,11 @@
     });
 
     let matchedFriends = Object.keys(friendsData).filter(function(uid){
-      if (existingChatUids[uid]) return false;
       let f = personInfo(uid);
-      let name = (f && f.name ? f.name : '').toLowerCase();
-      let email = (f && f.email ? f.email : '').toLowerCase();
+      let name = searchNorm(f && f.name);
+      let email = searchNorm(f && f.email);
+      // Sudah tampil di daftar obrolan lewat namanya: tidak perlu diulang.
+      if (existingChatUids[uid] && name.indexOf(q) !== -1) return false;
       return name.indexOf(q) !== -1 || email.indexOf(q) !== -1;
     });
 
@@ -2919,14 +2930,16 @@
       if (uid === currentUser.uid) return false;
       if (friendsData[uid]) return false;
       let u = allUsersData[uid] || {};
-      let name = (u.name || '').toLowerCase();
-      let email = (u.email || '').toLowerCase();
+      let name = searchNorm(u.name);
+      let email = searchNorm(u.email);
       return name.indexOf(q) !== -1 || email.indexOf(q) !== -1;
     });
 
     if (matchedFriends.length === 0 && matchedOthers.length === 0){
-      searchResultsWrap.style.display = 'none';
-      searchResultsWrap.innerHTML = '';
+      let chatVisible = Array.prototype.some.call(rows, function(r){ return r.style.display !== 'none'; });
+      searchResultsWrap.style.display = chatVisible ? 'none' : 'block';
+      searchResultsWrap.innerHTML = chatVisible ? '' :
+        '<div class="empty-hint">Tidak ditemukan. Pastikan orangnya sudah pernah masuk ke chat ini.</div>';
       return;
     }
 
@@ -2989,7 +3002,7 @@
         searchResultsWrap.appendChild(row);
       });
     }
-  });
+  }
 
   // ===================================================================
   // PROFIL USER LIVE (real-time)
@@ -3165,6 +3178,7 @@
   function initAllUsersListener(){
     track(db.ref('users'), 'value', function(snap){
       allUsersData = snap.val() || {};
+      runSearch(); // perbarui hasil kalau data datang setelah mengetik
     });
   }
 
