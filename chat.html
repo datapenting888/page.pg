@@ -633,6 +633,12 @@
   }
   .search-bar input:focus{ border-color:var(--accent-emas); }
 
+  /* Kotak berlatar gelap: tulisan selalu putih, juga di mode terang */
+  #searchBox, #msgInput, .add-friend-box input, .settings-friend-box input,
+  .gs-name-edit-row input, .emoji-panel-search input{ color:#fff !important; caret-color:#fff; }
+  #searchBox::placeholder, #msgInput::placeholder{ color:rgba(255,255,255,.55); }
+  .attach-btn-round{ color:#fff !important; }
+
   /* ---------- Settings modal (Pengaturan Akun) ---------- */
   .settings-modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
   .settings-modal-head h2{ margin:0; }
@@ -2968,6 +2974,8 @@
   function detachAllListeners(){
     activeListenerRefs.forEach(function(r){ r.ref.off(r.event, r.cb); });
     activeListenerRefs = [];
+    Object.keys(chatRefs).forEach(function(id){ chatRefs[id].off(); });
+    chatRefs = {};
     if (messagesListenerRef){ detachMessagesListener(); }
   }
   function track(ref, event, cb){
@@ -3253,10 +3261,14 @@
         avatarHtml(f.name, f.photoURL) +
         '<div class="row-main"><div class="row-title">' + escapeHtml(f.name) + '</div>' +
         '<div class="row-sub">' + escapeHtml(f.email || '') + '</div></div>' +
-        '<div class="row-actions"><button class="btn small">Chat</button></div>';
+        '<div class="row-actions"><button class="btn small">Chat</button> <button class="btn small btn-unfriend">Hapus</button></div>';
       row.querySelector('button').addEventListener('click', function(e){
         e.stopPropagation();
         openPrivateChat(uid, f.name);
+      });
+      row.querySelector('.btn-unfriend').addEventListener('click', function(e){
+        e.stopPropagation();
+        removeFriendAndChat(privateChatId(currentUser.uid, uid), uid, f.name);
       });
       wrap.appendChild(row);
     });
@@ -3287,18 +3299,35 @@
   // ===================================================================
   // CHATS: index percakapan (private + grup)
   // ===================================================================
+  let chatRefs = {}; // listener per obrolan yang sedang aktif
+
+  function closeActiveChat(){
+    detachMessagesListener();
+    activeChatId = null;
+    chatActiveWrap.style.display = 'none';
+    chatEmptyState.style.display = 'flex';
+    mobileViewMode = 'list';
+    updateMobileView();
+    clearSavedActiveChat();
+  }
+
   function initChatsListener(){
     track(db.ref('userChats/' + currentUser.uid), 'value', function(snap){
       let chatIds = Object.keys(snap.val() || {});
-      chatsIndex = {};
+      // Obrolan yang sudah dihapus: lepas listener-nya supaya tidak muncul lagi.
+      Object.keys(chatRefs).forEach(function(oldId){
+        if (chatIds.indexOf(oldId) !== -1) return;
+        chatRefs[oldId].off();
+        delete chatRefs[oldId];
+        delete chatsIndex[oldId];
+        if (activeChatId === oldId) closeActiveChat();
+      });
       maybeRestoreActiveChat(chatIds);
-      if (chatIds.length === 0){
-        renderChatList();
-        return;
-      }
-      let remaining = chatIds.length;
+      renderChatList();
       chatIds.forEach(function(chatId){
-        db.ref('chats/' + chatId).on('value', function(csnap){
+        if (chatRefs[chatId]) return;
+        chatRefs[chatId] = db.ref('chats/' + chatId);
+        chatRefs[chatId].on('value', function(csnap){
           let val = csnap.val();
           if (val){
             chatsIndex[chatId] = Object.assign({ id: chatId }, val);
@@ -3314,16 +3343,10 @@
               // lawan bicara di sisi lain). Tutup tampilan chat aktif
               // ini juga secara real-time, jangan biarkan pesan/​header
               // lama masih menggantung di layar.
-              detachMessagesListener();
-              activeChatId = null;
-              chatActiveWrap.style.display = 'none';
-              chatEmptyState.style.display = 'flex';
-              mobileViewMode = 'list';
-              updateMobileView();
-              clearSavedActiveChat();
+              closeActiveChat();
             }
           }
-        });
+        }, function(){ delete chatRefs[chatId]; delete chatsIndex[chatId]; renderChatList(); });
       });
     });
   }
@@ -3599,10 +3622,14 @@
     let updates = {};
     updates['friends/' + currentUser.uid + '/' + otherUid] = null;
     updates['friends/' + otherUid + '/' + currentUser.uid] = null;
-    updates['userChats/' + currentUser.uid + '/' + chatId] = null;
-    updates['userChats/' + otherUid + '/' + chatId] = null;
-    updates['chats/' + chatId] = null;
-    db.ref().update(updates).then(function(){
+    db.ref('chats/' + chatId).once('value').then(function(snap){
+      if (snap.exists()){
+        updates['userChats/' + currentUser.uid + '/' + chatId] = null;
+        updates['userChats/' + otherUid + '/' + chatId] = null;
+        updates['chats/' + chatId] = null;
+      }
+      return db.ref().update(updates);
+    }).then(function(){
       if (activeChatId === chatId){
         activeChatId = null;
         detachMessagesListener();
