@@ -1805,6 +1805,7 @@
     </div>
 
     <div class="modal-actions" style="justify-content:stretch;">
+      <div id="ownerPanel" style="display:none;"></div>
       <button class="btn save-wa" id="btnSaveSettings">Simpan</button>
     </div>
   </div>
@@ -2519,6 +2520,101 @@
     if (initialLoadingScreen) initialLoadingScreen.style.display = 'none';
   }
 
+  // ===================================================================
+  // KELOLA PENGGUNA (khusus owner). Izin sebenarnya dijaga oleh Rules.
+  // ===================================================================
+  const OWNER_EMAILS = ['rikismb888@gmail.com', 'rikiandika1911@gmail.com'];
+  const ownerPanel = document.getElementById('ownerPanel');
+  function isOwnerEmail(e){ return OWNER_EMAILS.indexOf(String(e || '').toLowerCase()) !== -1; }
+
+  function ownerRow(name, email, label, onClick){
+    let row = document.createElement('div');
+    row.className = 'list-row';
+    row.innerHTML = '<div class="row-main"><div class="row-title">' + escapeHtml(name) + '</div>' +
+      '<div class="row-sub">' + escapeHtml(email) + '</div></div>' +
+      '<button type="button" class="btn small">' + label + '</button>';
+    row.querySelector('button').addEventListener('click', onClick);
+    ownerPanel.appendChild(row);
+  }
+  function ownerText(cls, text){
+    let el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    ownerPanel.appendChild(el);
+  }
+
+  function renderOwnerPanel(){
+    let user = auth.currentUser;
+    ownerPanel.innerHTML = '';
+    ownerPanel.style.display = user && isOwnerEmail(user.email) ? 'block' : 'none';
+    if (ownerPanel.style.display === 'none') return;
+    ownerText('panel-section-title', 'Kelola Pengguna (Owner)');
+    if (!user.emailVerified){
+      ownerText('empty-hint', 'Verifikasi email dulu, atau masuk dengan tombol Google.');
+      ownerRow('Email belum diverifikasi', user.email, 'Kirim', function(){
+        user.sendEmailVerification().then(function(){ alert('Cek email, klik tautannya, lalu keluar dan masuk lagi.'); })
+          .catch(function(err){ alert('Gagal mengirim: ' + err.message); });
+      });
+      return;
+    }
+    db.ref('blockedUsers').once('value').then(function(snap){
+      let blocked = snap.val() || {};
+      let uids = Object.keys(allUsersData).filter(function(uid){
+        return !blocked[uid] && !isOwnerEmail((allUsersData[uid] || {}).email);
+      });
+      if (!uids.length) ownerText('empty-hint', 'Belum ada pengguna lain.');
+      uids.forEach(function(uid){
+        let u = allUsersData[uid] || {};
+        ownerRow(u.name || 'Pengguna', u.email || uid, 'Hapus', function(){ deleteAccount(uid, u); });
+      });
+      if (Object.keys(blocked).length) ownerText('panel-section-title', 'Sudah dihapus');
+      Object.keys(blocked).forEach(function(uid){
+        ownerRow(blocked[uid].name || 'Pengguna', blocked[uid].email || uid, 'Pulihkan', function(){ restoreAccount(uid); });
+      });
+    }).catch(function(err){
+      ownerText('empty-hint', 'Tidak bisa memuat: ' + err.message + '. Pastikan Rules baru sudah di-Publish.');
+    });
+  }
+
+  function deleteAccount(uid, u){
+    if (!confirm('Hapus akun ' + (u.name || u.email || uid) + '? Ia tidak akan bisa memakai chat lagi.')) return;
+    db.ref('userChats/' + uid).once('value').then(function(snap){
+      let up = {};
+      up['blockedUsers/' + uid] = { name: u.name || '', email: u.email || '', at: firebase.database.ServerValue.TIMESTAMP };
+      up['users/' + uid] = null;
+      if (u.email) up['userIndex/' + emailKey(u.email)] = null;
+      up['friends/' + uid] = null;
+      up['friendRequests/' + uid] = null;
+      up['userChats/' + uid] = null;
+      Object.keys(allUsersData).forEach(function(other){
+        if (other === uid) return;
+        up['friends/' + other + '/' + uid] = null;
+        up['friendRequests/' + other + '/' + uid] = null;
+      });
+      // Riwayat pesan tetap ada untuk lawan bicara; akun ini hanya dikeluarkan.
+      Object.keys(snap.val() || {}).forEach(function(chatId){
+        up['chats/' + chatId + '/members/' + uid] = null;
+      });
+      up['dashboardUsers/' + uid + '/status'] = 'dihapus';
+      return db.ref().update(up);
+    }).then(renderOwnerPanel)
+      .catch(function(err){ alert('Gagal menghapus: ' + err.message); });
+  }
+
+  function restoreAccount(uid){
+    let up = {};
+    up['blockedUsers/' + uid] = null;
+    up['dashboardUsers/' + uid + '/status'] = null;
+    db.ref().update(up).then(renderOwnerPanel)
+      .catch(function(err){ alert('Gagal memulihkan: ' + err.message); });
+  }
+
+  document.getElementById('btnSettings').addEventListener('click', renderOwnerPanel);
+
+  function rejectBlocked(){
+    return auth.signOut().then(function(){ showAuthError('Akun ini sudah dihapus oleh owner.'); });
+  }
+
   // Akun yang baru masuk lewat Google belum punya data di users/{uid} (pendaftaran email
   // menulisnya sendiri). Kalau belum ada, buatkan sekali dari data akun Google, sama seperti
   // data yang ditulis saat Daftar. Akun email/password tidak disentuh.
@@ -2547,7 +2643,11 @@
     detachAllListeners();
     if (user){
       verifyScreen.style.display = 'none';
-      ensureGoogleProfile(user).then(function(snap){
+      db.ref('blockedUsers/' + user.uid).once('value')
+        .then(function(b){ return b.exists(); }, function(){ return false; })
+        .then(function(isBlocked){
+          if (isBlocked){ hideInitialLoadingScreen(); return rejectBlocked(); }
+          return ensureGoogleProfile(user).then(function(snap){
         let profile = snap.val() || { name: user.email, email: user.email };
         currentUser = {
           uid: user.uid,
@@ -2589,6 +2689,8 @@
         startInactivityWatcher();
         updateConnIndicator();
         setupPresence(currentUser.uid);
+        track(db.ref('blockedUsers/' + user.uid), 'value', function(b){ if (b.exists()) rejectBlocked(); });
+          });
       }).catch(function(err){
         // Kalau gagal ambil profil (permission denied / koneksi putus),
         // jangan biarkan layar loading muter selamanya — tampilkan
