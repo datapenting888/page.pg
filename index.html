@@ -2657,18 +2657,63 @@ try{
   // Keep dan hanya kartu yang cocok yang ditampil (ditangani keep.html lewat pesan 'keepShowSearch').
   function openKeepSearch(nav, q, list, r){
     var names = [];
-    list.forEach(function(r){ var f = r.folder || 'Utama'; if (names.indexOf(f) < 0) names.push(f); });
-    var msg = { type: 'keepShowSearch', q: q, folder: names.length === 1 ? names[0] : null, folders: names };
+    list.forEach(function(x){ var f = x.folder || 'Utama'; if (names.indexOf(f) < 0) names.push(f); });
+    // Kartu diklik -> folder milik catatan itu. Judul "KEEP · n catatan" diklik -> folder
+    // satu-satunya, atau "Utama" bila hasilnya tersebar di beberapa folder.
+    var folder = r ? (r.folder || 'Utama') : (names.length === 1 ? names[0] : 'Utama');
+    var msg = { type: 'keepShowSearch', q: q, folder: folder, folders: names };
     nav.click();
-    var fr = document.getElementById('keepFrame');
-    [60, 700].forEach(function(ms){   // diulang sekali: iframe bisa belum siap saat menu baru dibuka
-      setTimeout(function(){ try { fr.contentWindow.postMessage(msg, '*'); } catch (e) {} }, ms);
+    cancelFill('keep');
+    revealTimers.forEach(clearTimeout); revealTimers = [];
+    openKeepFolder(folder, function(){
+      var fr = keepFrame();
+      try { fr.contentWindow.postMessage(msg, '*'); } catch (e) {}
+      // folder sudah dibuka: baru isi "Telusuri catatan…" (dipicu ulang agar daftar tersaring lagi)
+      var box = findSearchBox(fr);
+      if (box){
+        filled.keep = q;
+        box.value = '';
+        setBoxValue(box, q);
+      }
+      scheduleFill('keep', keepFrame, q, [350, 1200], null);
+      if (r) revealKeepNote(r);
     });
-    // Cadangan: kalau keep.html belum menangani pesan di atas, kata kunci tetap diisikan langsung
-    // ke kolom "Telusuri catatan…" supaya hanya catatan yang cocok yang tampil.
-    scheduleFill('keep', keepFrame, q, [350, 1200], null);
-    // Kartu catatan yang diklik: langsung tampilkan catatannya (filter + gulir + sorot, tanpa diperbesar).
-    if (r) revealKeepNote(r);
+  }
+
+  // Cari tombol folder di dalam Keep berdasarkan namanya (boleh disertai angka jumlah catatan).
+  function findFolderButton(name){
+    var fr = keepFrame(), d;
+    try { d = fr && fr.contentDocument; } catch (e) { return null; }
+    if (!d || !d.body) return null;
+    var want = String(name).replace(/\s+/g, '').toLowerCase();
+    var esc = want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var re = new RegExp('^\\d*' + esc + '\\d*$');
+    var all = d.body.querySelectorAll('*'), best = null, bestScore = -1;
+    for (var i = 0; i < all.length; i++){
+      var el = all[i];
+      if (SKIP[el.tagName] || el.tagName === 'OPTION') continue;
+      if (!re.test((el.textContent || '').replace(/\s+/g, '').toLowerCase())) continue;
+      var rc = el.getBoundingClientRect();
+      if (rc.width < 2 || rc.height < 2) continue;
+      // utamakan elemen yang memang bagian dari daftar folder, bukan teks di kartu catatan
+      var score = el.closest('[data-folder],[data-folder-id],[class*="folder" i],[id*="folder" i]') ? 2
+                : (el.closest('button,[role="button"],[role="tab"]') ? 1 : 0);
+      if (score >= bestScore){ best = el; bestScore = score; }   // ">=" : pilih elemen terdalam
+    }
+    return bestScore > 0 ? best : null;
+  }
+
+  // Klik folder tujuan. Dicoba berulang karena Keep butuh waktu memuat daftar folder.
+  var folderTimer = null;
+  function openKeepFolder(name, done){
+    clearTimeout(folderTimer);
+    var tries = 0;
+    (function attempt(){
+      var btn = findFolderButton(name);
+      if (btn){ btn.click(); folderTimer = setTimeout(done, 250); return; }
+      if (++tries < 25) folderTimer = setTimeout(attempt, 200);
+      else done();   // folder tidak ketemu: tetap tampilkan pencarian
+    })();
   }
 
   // Cari kartu catatan itu di dalam halaman Keep (satu origin), lalu gulir ke sana dan sorot
@@ -2778,6 +2823,7 @@ try{
       keepHolder = null; keepHolderQ = null;
       // kolom search sidebar dikosongkan => isian otomatis di PK HARIAN & KEEP ikut dihapus
       clearFill('harian', harianFrame, harianMsg);
+      clearTimeout(folderTimer);
       clearFill('keep', keepFrame, null);
       return;
     }
