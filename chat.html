@@ -1462,6 +1462,30 @@
   #authScreen .auth-google:hover{ background:rgba(127,127,127,0.14); border-color:rgba(76,175,80,0.45); }
   #authScreen .auth-google:disabled{ opacity:.6; cursor:progress; }
   #authScreen .auth-google svg{ width:17px; height:17px; }
+  .row-time{ align-self:flex-start; flex-shrink:0; font-size:11px; opacity:.6; }
+  .msg-sheet.at-cursor{ display:block; background:transparent; }
+  .msg-sheet.at-cursor .msg-sheet-box{ position:absolute; box-shadow:0 8px 30px rgba(0,0,0,.45); }
+  .msg-sheet.at-cursor button:hover{ background:rgba(255,255,255,.08); }
+
+  /* ---------- Ukuran HP seperti WhatsApp ---------- */
+  @media (max-width:760px){
+    .chat-swipe-row.list-row{ min-height:72px; padding:10px 16px; gap:14px; border-radius:0; border-color:transparent; margin:0; }
+    .chat-swipe-row .avatar{ width:50px; height:50px; min-width:50px; font-size:17px; }
+    .chat-swipe-row .row-title{ font-size:16px; }
+    .chat-swipe-row .row-sub{ font-size:14px; margin-top:3px; }
+    .row-time{ font-size:12px; padding-top:5px; }
+    #searchBox{ font-size:16px; min-height:44px; border-radius:24px; padding-left:18px; }
+    .chat-header{ min-height:60px; padding-top:8px; padding-bottom:8px; }
+    .chat-header .row-title{ font-size:17px; }
+    .messages{ padding-left:10px; padding-right:10px; }
+    .bubble{ max-width:82%; font-size:15px; line-height:1.4; padding:7px 10px; }
+    .bubble .time{ font-size:11px; }
+    .chat-input-row{ gap:6px; padding:6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+    .chat-input-row textarea{ font-size:16px; min-height:46px; border-radius:24px; }
+    .attach-btn-round, .send-btn-round{ width:46px; height:46px; flex-shrink:0; }
+    .msg-sheet-box{ width:260px; }
+    .msg-sheet-box button{ font-size:16px; padding:15px 18px; }
+  }
 </style>
 </head>
 <body>
@@ -2099,6 +2123,13 @@
     let h = d.getHours().toString().padStart(2,'0');
     let m = d.getMinutes().toString().padStart(2,'0');
     return h + ':' + m;
+  }
+  // Waktu di daftar obrolan: jam untuk hari ini, tanggal untuk hari lain.
+  function fmtListTime(ts){
+    if (!ts) return '';
+    let d = new Date(ts);
+    if (d.toDateString() === new Date().toDateString()) return fmtTime(ts);
+    return d.toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'2-digit' });
   }
   function privateChatId(uidA, uidB){
     let pair = [uidA, uidB].sort();
@@ -3442,6 +3473,7 @@
           avatarHtml(name, photo, chat.type === 'group' ? 'grp' : '') +
           '<div class="row-main"><div class="row-title">' + escapeHtml(name) + '</div>' +
           '<div class="row-sub">' + escapeHtml(chat.lastMessage || 'Belum ada pesan') + '</div></div>' +
+          '<span class="row-time">' + fmtListTime(chat.lastMessageAt) + '</span>' +
         '</div>';
       let swipeRow = row.querySelector('.chat-swipe-row');
       enableChatRowSwipe(row, swipeRow, function(){ openChat(chatId, name); });
@@ -4365,7 +4397,9 @@
     row.addEventListener('contextmenu', function(e){
       e.preventDefault();
       clearTimeout(timer); down = false;
-      if (!selectionMode) openMsgMenu(msgId);
+      if (selectionMode) return;
+      let mouse = window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+      openMsgMenu(msgId, mouse ? { x: e.clientX, y: e.clientY } : null);
     });
     row.addEventListener('click', function(e){
       if (handled){ handled = false; e.stopPropagation(); e.preventDefault(); return; }
@@ -4490,7 +4524,7 @@
     let old = document.getElementById('msgSheet');
     if (old) old.remove();
   }
-  function openSheet(title, items){
+  function openSheet(title, items, pos){
     closeSheet();
     let back = el_('div', 'msg-sheet');
     back.id = 'msgSheet';
@@ -4509,6 +4543,12 @@
     let openedAt = Date.now();
     back.addEventListener('click', function(e){ if (e.target === back && Date.now() - openedAt > 400) closeSheet(); });
     document.body.appendChild(back);
+    if (pos){
+      back.classList.add('at-cursor');
+      box.style.left = Math.max(8, Math.min(pos.x, window.innerWidth - box.offsetWidth - 8)) + 'px';
+      box.style.top = Math.max(8, Math.min(pos.y, window.innerHeight - box.offsetHeight - 8)) + 'px';
+      openedAt = 0; // klik di luar menu langsung menutup
+    }
   }
 
   function openForward(m){
@@ -4533,7 +4573,7 @@
       .catch(function(err){ alert('Gagal meneruskan: ' + err.message); });
   }
 
-  function openMsgMenu(msgId){
+  function openMsgMenu(msgId, pos){
     let item = messageEls[msgId];
     if (!item) return;
     let m = item.data, chatId = activeChatId;
@@ -4555,7 +4595,7 @@
     items.push({ icon: '🗑', label: 'Hapus', danger: true, run: function(){
       enterSelectionMode(); toggleSelectMessage(msgId); btnDeleteSelectedMsg.click(); exitSelectionMode();
     } });
-    openSheet('', items);
+    openSheet('', items, pos);
   }
 
   function appendMessage(m, msgId){
