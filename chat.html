@@ -1488,6 +1488,15 @@
   }
   .voice-note{ display:block; width:230px; max-width:100%; height:40px; }
   .older-btn{ align-self:center; display:block; margin:6px auto; flex-shrink:0; }
+  #selBar{position:fixed;top:0;left:0;right:0;z-index:9000;display:none;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;background:#111b21;color:#e9edef}
+  #selBar.show{display:flex}
+  #selBar span{flex:1;font-size:19px;margin-left:12px}
+  #selBar button{background:none;border:0;color:inherit;width:44px;height:44px}
+  #selBar svg,.row-flag svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .row-flag svg{width:14px;height:14px;opacity:.6;margin-right:4px}
+  .chat-row-wrap.picked{filter:brightness(1.35);box-shadow:inset 4px 0 #22c55e}
+  .chat-row-wrap{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .arch-row{display:block;width:100%;padding:14px 18px;background:none;border:0;color:inherit;text-align:left;font:inherit;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2114,6 +2123,28 @@
     reader.onerror = function(){ callback(null); };
     reader.readAsDataURL(file);
   }
+  // Perkecil foto sampai sekitar 100 KB sebelum disimpan ke Firebase.
+  function compressChatImage(file, callback){
+    let url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      let size = 1000, q = 0.75, out, c = document.createElement('canvas');
+      do {
+        let k = Math.min(1, size / Math.max(img.width, img.height));
+        c.width = Math.max(1, Math.round(img.width * k));
+        c.height = Math.max(1, Math.round(img.height * k));
+        let x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (q > 0.5) q -= 0.1; else size = Math.round(size * 0.8);
+      } while (out.length > 137000 && size > 300);
+      callback(out);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); callback(null); };
+    img.src = url;
+  }
+
   function escapeHtml(str){
     return (str || '').replace(/[&<>"']/g, function(c){
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
@@ -3045,7 +3076,7 @@
   // Cari user / grup: filter percakapan yang sudah ada, DAN tampilkan
   // teman yang sudah ditambahkan sebelumnya walau belum pernah chat.
   const searchResultsWrap = document.getElementById('searchResultsWrap');
-  document.getElementById('searchBox').addEventListener('input', runSearch);
+  document.getElementById('searchBox').addEventListener('input', function(){ renderChatList(); runSearch(); });
 
   // Huruf besar/kecil dan spasi diabaikan: "evanalvaro" menemukan "Evan Alvaro".
   function searchNorm(t){ return String(t || '').toLowerCase().replace(/\s+/g, ''); }
@@ -3386,6 +3417,12 @@
   }
 
   function initChatsListener(){
+    lastSeenAt = {}; chatPrefs = {}; showArchived = false;
+    selChatId = null; selBar.classList.remove('show');
+    track(db.ref('users/' + currentUser.uid + '/chatPrefs'), 'value', function(snap){
+      chatPrefs = snap.val() || {};
+      renderChatList();
+    });
     track(db.ref('userChats/' + currentUser.uid), 'value', function(snap){
       let chatIds = Object.keys(snap.val() || {});
       // Obrolan yang sudah dihapus: lepas listener-nya supaya tidak muncul lagi.
@@ -3403,6 +3440,7 @@
         chatRefs[chatId] = watchChatMeta(chatId, function(val){
           if (val){
             chatsIndex[chatId] = Object.assign({ id: chatId }, val);
+            checkIncoming(chatId, chatsIndex[chatId]);
           } else {
             delete chatsIndex[chatId];
           }
@@ -3458,6 +3496,83 @@
     return 'Percakapan Privat';
   }
 
+  // ---- Semat / senyap / arsip, suara & notifikasi ----
+  let chatPrefs = {}, selChatId = null, showArchived = false, lastSeenAt = {}, audioCtx = null;
+  const ICON = {
+    back:'<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    pin:'<path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/>',
+    trash:'<path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/>',
+    mute:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8M10 21h4M3 3l18 18"/>',
+    arch:'<path d="M3 4h18v4H3zM5 8v12h14V8M12 11v6M9 14l3 3 3-3"/>'
+  };
+  function svg(n){ return '<svg viewBox="0 0 24 24">' + ICON[n] + '</svg>'; }
+  const selBar = document.createElement('div');
+  selBar.id = 'selBar';
+  selBar.innerHTML = [['back','Batal'],['pin','Semat'],['trash','Hapus'],['mute','Senyapkan'],['arch','Arsipkan']].map(function(a){
+    return '<button type="button" data-a="' + a[0] + '" aria-label="' + a[1] + '" title="' + a[1] + '">' + svg(a[0]) + '</button>' + (a[0] === 'back' ? '<span>1</span>' : '');
+  }).join('');
+  document.body.appendChild(selBar);
+  function selectChat(id){
+    selChatId = id;
+    selBar.classList.toggle('show', !!id);
+    renderChatList();
+  }
+  selBar.addEventListener('click', function(e){
+    let btn = e.target.closest('button');
+    if (!btn || !selChatId) return;
+    let act = btn.dataset.a, id = selChatId;
+    if (act === 'trash'){
+      let del = document.querySelector('.chat-row-wrap[data-id="' + id + '"] .chat-row-delete-btn');
+      selectChat(null);
+      if (del) del.click();
+      return;
+    }
+    if (act !== 'back'){
+      let key = { pin:'pinned', mute:'muted', arch:'archived' }[act];
+      db.ref('users/' + currentUser.uid + '/chatPrefs/' + id + '/' + key)
+        .set((chatPrefs[id] || {})[key] ? null : true)
+        .catch(function(err){ alert('Gagal menyimpan: ' + err.message); });
+    }
+    selectChat(null);
+  });
+  function beep(){
+    if (!audioCtx) return;
+    audioCtx.resume();
+    [880, 1175].forEach(function(f, i){
+      let o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.13;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.25, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.12);
+    });
+  }
+  // Browser hanya mengizinkan suara & izin notifikasi setelah ada ketukan/klik.
+  document.addEventListener('click', function(){
+    let AC = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx && AC) audioCtx = new AC();
+    if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+  function checkIncoming(chatId, chat){
+    let at = chat.lastMessageAt || 0, prev = lastSeenAt[chatId];
+    lastSeenAt[chatId] = Math.max(at, prev || 0);
+    if (prev === undefined || at <= prev) return;
+    db.ref('chats/' + chatId + '/messages').limitToLast(1).once('value').then(function(snap){
+      let m = Object.values(snap.val() || {})[0];
+      if (!m || !currentUser || m.sender === currentUser.uid || (chatPrefs[chatId] || {}).muted) return;
+      if (!isDesktopView()) beep();
+      if (activeChatId === chatId && !document.hidden) return;
+      if (!window.Notification || Notification.permission !== 'granted') return;
+      let title = chatDisplayName(chat);
+      let opt = { body: chat.lastMessage || 'Pesan baru', tag: chatId, renotify: true };
+      let plain = function(){ try { let n = new Notification(title, opt); n.onclick = function(){ window.focus(); openChat(chatId, title); n.close(); }; } catch(e){} };
+      if (navigator.serviceWorker){
+        navigator.serviceWorker.getRegistration().then(function(reg){ if (reg) reg.showNotification(title, opt); else plain(); });
+      } else plain();
+    });
+  }
+
   function renderChatList(){
     let wrap = document.getElementById('chatListWrap');
     let ids = Object.keys(chatsIndex);
@@ -3465,11 +3580,24 @@
       wrap.innerHTML = '<div class="empty-hint">Belum ada percakapan. Mulai chat dari tab TEMAN.</div>';
       return;
     }
+    let pref = function(id){ return chatPrefs[id] || {}; };
     ids.sort(function(a,b){
+      if (!!pref(a).pinned !== !!pref(b).pinned) return pref(a).pinned ? -1 : 1;
       return (chatsIndex[b].lastMessageAt || 0) - (chatsIndex[a].lastMessageAt || 0);
     });
     wrap.innerHTML = '';
     openSwipeRowEl = null;
+    let archived = ids.filter(function(id){ return pref(id).archived; });
+    if (!archived.length) showArchived = false;
+    if (!document.getElementById('searchBox').value.trim()){
+      if (archived.length){
+        let ab = el_('button', 'arch-row', showArchived ? '← Kembali ke obrolan' : 'Diarsipkan (' + archived.length + ')');
+        ab.type = 'button';
+        ab.addEventListener('click', function(){ showArchived = !showArchived; renderChatList(); });
+        wrap.appendChild(ab);
+      }
+      ids = ids.filter(function(id){ return !!pref(id).archived === showArchived; });
+    }
     ids.forEach(function(chatId){
       let chat = chatsIndex[chatId];
       let name = chatDisplayName(chat);
@@ -3482,7 +3610,8 @@
         if (otherUid) photo = personInfo(otherUid).photoURL || '';
       }
       let row = document.createElement('div');
-      row.className = 'chat-row-wrap';
+      row.className = 'chat-row-wrap' + (chatId === selChatId ? ' picked' : '');
+      row.dataset.id = chatId;
       let isPrivateRow = chat.type !== 'group';
       let deleteLabel = 'Hapus obrolan';
       row.innerHTML =
@@ -3493,10 +3622,16 @@
           avatarHtml(name, photo, chat.type === 'group' ? 'grp' : '') +
           '<div class="row-main"><div class="row-title">' + escapeHtml(name) + '</div>' +
           '<div class="row-sub">' + escapeHtml(chat.lastMessage || 'Belum ada pesan') + '</div></div>' +
+          (pref(chatId).pinned ? '<span class="row-flag">' + svg('pin') + '</span>' : '') +
+          (pref(chatId).muted ? '<span class="row-flag">' + svg('mute') + '</span>' : '') +
           '<span class="row-time">' + fmtListTime(chat.lastMessageAt) + '</span>' +
         '</div>';
       let swipeRow = row.querySelector('.chat-swipe-row');
-      enableChatRowSwipe(row, swipeRow, function(){ openChat(chatId, name); });
+      enableChatRowSwipe(row, swipeRow, function(){
+        if (selChatId) selectChat(selChatId === chatId ? null : chatId);
+        else openChat(chatId, name);
+      });
+      row.addEventListener('contextmenu', function(e){ if (!isDesktopView()) e.preventDefault(); });
       row.querySelector('.chat-row-delete-btn').addEventListener('click', function(e){
         e.stopPropagation();
         closeOpenSwipeRow();
@@ -3548,7 +3683,8 @@
         if (dragging && !decided){
           longPressFired = true;
           rowEl.classList.remove('dragging');
-          openDeleteBySwipe();
+          if (isDesktopView()) openDeleteBySwipe();
+          else { if (navigator.vibrate) navigator.vibrate(30); selectChat(wrapEl.dataset.id); }
         }
       }, LONG_PRESS_MS);
     });
@@ -4729,8 +4865,8 @@
     let file = chatPhotoInput.files && chatPhotoInput.files[0];
     chatPhotoInput.value = '';
     if (!file || !activeChatId) return;
-    resizeImageToDataUrl(file, 1000, function(dataUrl){
-      if (!dataUrl) return;
+    compressChatImage(file, function(dataUrl){
+      if (!dataUrl){ alert('Gagal memuat gambar.'); return; }
       sendImageMessage(dataUrl);
     });
   });
