@@ -1486,6 +1486,8 @@
     .msg-sheet-box{ width:260px; }
     .msg-sheet-box button{ font-size:16px; padding:15px 18px; }
   }
+  .voice-note{ display:block; width:230px; max-width:100%; height:40px; }
+  .older-btn{ align-self:center; display:block; margin:6px auto; flex-shrink:0; }
 </style>
 </head>
 <body>
@@ -3353,6 +3355,26 @@
   // ===================================================================
   let chatRefs = {}; // listener per obrolan yang sedang aktif
 
+  // Hanya baca info obrolan, bukan 'messages' (berisi gambar & suara yang besar).
+  const CHAT_META = ['type','name','photoURL','members','lastMessage','lastMessageAt','createdBy'];
+  function watchChatMeta(chatId, onValue, onError){
+    let data = {}, seen = {}, stopped = false, subs = [];
+    function off(){ stopped = true; subs.forEach(function(x){ x.ref.off('value', x.cb); }); subs = []; }
+    CHAT_META.forEach(function(key){
+      let ref = db.ref('chats/' + chatId + '/' + key);
+      let cb = function(snap){
+        if (stopped) return;
+        seen[key] = true;
+        if (snap.val() === null || snap.val() === undefined) delete data[key]; else data[key] = snap.val();
+        if (Object.keys(seen).length < CHAT_META.length) return;
+        onValue(data.type ? Object.assign({}, data) : null);
+      };
+      subs.push({ ref: ref, cb: cb });
+      ref.on('value', cb, function(err){ if (!stopped){ off(); onError(err); } });
+    });
+    return { off: off };
+  }
+
   function closeActiveChat(){
     detachMessagesListener();
     activeChatId = null;
@@ -3378,9 +3400,7 @@
       renderChatList();
       chatIds.forEach(function(chatId){
         if (chatRefs[chatId]) return;
-        chatRefs[chatId] = db.ref('chats/' + chatId);
-        chatRefs[chatId].on('value', function(csnap){
-          let val = csnap.val();
+        chatRefs[chatId] = watchChatMeta(chatId, function(val){
           if (val){
             chatsIndex[chatId] = Object.assign({ id: chatId }, val);
           } else {
@@ -3675,7 +3695,7 @@
     let updates = {};
     updates['friends/' + currentUser.uid + '/' + otherUid] = null;
     updates['friends/' + otherUid + '/' + currentUser.uid] = null;
-    db.ref('chats/' + chatId).once('value').then(function(snap){
+    db.ref('chats/' + chatId + '/type').once('value').then(function(snap){
       if (snap.exists()){
         updates['userChats/' + currentUser.uid + '/' + chatId] = null;
         updates['userChats/' + otherUid + '/' + chatId] = null;
@@ -3699,7 +3719,7 @@
 
   function openPrivateChat(friendUid, friendName){
     let chatId = privateChatId(currentUser.uid, friendUid);
-    db.ref('chats/' + chatId).once('value').then(function(snap){
+    db.ref('chats/' + chatId + '/type').once('value').then(function(snap){
       let updates = {};
       if (!snap.exists()){
         let members = {};
@@ -4119,7 +4139,7 @@
   }
 
   function attachMessagesListenerForChat(chatId){
-    let msgsRef = db.ref('chats/' + chatId + '/messages').limitToLast(200);
+    let msgsRef = db.ref('chats/' + chatId + '/messages').limitToLast(messageLimit);
     let cbAdded = function(snap){
       let mv = snap.val();
       // Pesan yang dibuat sebelum saya menghapus obrolan ini tetap ada
@@ -4134,13 +4154,38 @@
     let cbChanged = function(snap){ updateMessageInDOM(snap.key, snap.val()); };
     let cbRemoved = function(snap){ removeMessageFromDOM(snap.key); };
     watchPinned(chatId);
+    if (!messagesWrap.querySelector('.older-btn')) addOlderButton();
     msgsRef.on('child_added', cbAdded);
     msgsRef.on('child_changed', cbChanged);
     msgsRef.on('child_removed', cbRemoved);
     messagesListenerRef = { ref: msgsRef, handlers: { child_added: cbAdded, child_changed: cbChanged, child_removed: cbRemoved } };
   }
 
+  // Muat 60 pesan terakhir dulu; yang lebih lama dimuat kalau diminta.
+  let messageLimit = 60;
+  function loadOlderMessages(){
+    let chatId = activeChatId;
+    if (!chatId || !messagesListenerRef) return;
+    messageLimit += 60;
+    let h = messagesListenerRef.handlers;
+    ['child_added','child_changed','child_removed'].forEach(function(ev){ messagesListenerRef.ref.off(ev, h[ev]); });
+    messagesListenerRef = null;
+    messagesWrap.innerHTML = '';
+    messageEls = {};
+    exitSelectionMode();
+    addOlderButton();
+    attachMessagesListenerForChat(chatId);
+  }
+  function addOlderButton(){
+    let btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn small older-btn'; btn.textContent = 'Muat pesan lama';
+    btn.addEventListener('click', loadOlderMessages);
+    messagesWrap.appendChild(btn);
+  }
+
   function detachMessagesListener(){
+    messageLimit = 60;
+    cancelRecording();
     detachReadsListener();
     unwatchPinned();
     cancelReply();
@@ -4359,7 +4404,7 @@
     let bubble = row.querySelector('.bubble');
     function point(e){ return (e.touches && e.touches[0]) ? e.touches[0] : e; }
     function start(e){
-      if (e.button > 0) return;
+      if (e.button > 0 || e.target.tagName === 'AUDIO') return;
       let pt = point(e);
       down = true; handled = false; dx = 0; x0 = pt.clientX; y0 = pt.clientY;
       clearTimeout(timer);
@@ -4418,6 +4463,7 @@
     return n;
   }
   function messagePreview(m){
+    if (m.type === 'voice') return '🎤 Pesan suara';
     if (m.type === 'animemoji') return m.emoji;
     if (m.type === 'image') return m.isEmoji ? 'Emoji' : '📷 Foto';
     let t = m.text || '';
@@ -4564,7 +4610,7 @@
     let msgRef = db.ref('chats/' + chatId + '/messages').push();
     let payload = { sender: currentUser.uid, senderName: currentUser.name, text: m.text || '',
       createdAt: firebase.database.ServerValue.TIMESTAMP, forwarded: true };
-    ['type', 'imageData', 'isEmoji', 'emoji'].forEach(function(k){ if (m[k] !== undefined) payload[k] = m[k]; });
+    ['type', 'imageData', 'isEmoji', 'emoji', 'audio', 'dur'].forEach(function(k){ if (m[k] !== undefined) payload[k] = m[k]; });
     let updates = {};
     updates['chats/' + chatId + '/messages/' + msgRef.key] = payload;
     updates['chats/' + chatId + '/lastMessage'] = messagePreview(m);
@@ -4627,6 +4673,11 @@
       });
     }
     decorateBubble(row, m);
+    if (m.type === 'voice' && m.audio){
+      let audio = document.createElement('audio');
+      audio.controls = true; audio.preload = 'none'; audio.src = m.audio; audio.className = 'voice-note';
+      row.querySelector('.text').appendChild(audio);
+    }
     messagesWrap.appendChild(row);
     messagesWrap.scrollTop = messagesWrap.scrollHeight;
     messageEls[msgId] = { row: row, data: m };
@@ -4640,7 +4691,7 @@
     let isImage = m.type === 'image' && m.imageData;
     let isAnimEmoji = m.type === 'animemoji' && m.emoji;
     let isMe = m.sender === currentUser.uid;
-    el.row.querySelector('.text').textContent = (isImage || isAnimEmoji) ? '' : (m.text || '');
+    if (m.type !== 'voice') el.row.querySelector('.text').textContent = (isImage || isAnimEmoji) ? '' : (m.text || '');
     let ticksSpan = isMe ? ticksHtml(computeTickState(m, activeChatId)) : '';
     el.row.querySelector('.time').innerHTML = fmtTime(m.createdAt) + (m.edited ? '<span class="edited-tag">diedit</span>' : '') + ticksSpan;
     if (editingMessageId === msgId){
@@ -4995,7 +5046,97 @@
     autoGrow();
   }
 
-  btnSendMsg.addEventListener('click', sendMessage);
+  // Kotak kosong = tombol mikrofon; ada tulisan = tombol kirim.
+  const SEND_ICON = btnSendMsg.innerHTML;
+  const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg>';
+  let recording = null, micPending = false;
+
+  function updateSendIcon(){
+    let send = !!(recording || editingMessageId || msgInput.value.trim());
+    let mode = send ? 'send' : 'mic';
+    if (btnSendMsg.dataset.mode === mode) return;
+    btnSendMsg.dataset.mode = mode;
+    btnSendMsg.innerHTML = send ? SEND_ICON : MIC_ICON;
+    btnSendMsg.setAttribute('aria-label', send ? 'Kirim' : 'Rekam pesan suara');
+  }
+
+  const recBanner = document.createElement('div');
+  recBanner.className = 'edit-banner rec-banner';
+  recBanner.style.display = 'none';
+  recBanner.innerHTML = '<div class="edit-banner-text"><span></span></div><button class="icon-btn" aria-label="Batal rekam">✕</button>';
+  editBanner.parentNode.insertBefore(recBanner, editBanner);
+  recBanner.querySelector('button').addEventListener('click', function(){ cancelRecording(); });
+
+  function startRecording(){
+    if (recording || micPending || !activeChatId) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder){ alert('Browser ini belum mendukung pesan suara.'); return; }
+    let chatId = activeChatId;
+    micPending = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      micPending = false;
+      function release(){ stream.getTracks().forEach(function(t){ t.stop(); }); }
+      if (activeChatId !== chatId){ release(); return; }
+      let type = ['audio/mp4','audio/webm;codecs=opus','audio/webm'].filter(function(t){ return MediaRecorder.isTypeSupported(t); })[0];
+      let opts = { audioBitsPerSecond: 24000 };
+      if (type) opts.mimeType = type;
+      let rec = new MediaRecorder(stream, opts);
+      let job = { rec: rec, chatId: chatId, chunks: [], started: Date.now(), send: false };
+      rec.ondataavailable = function(e){ if (e.data.size) job.chunks.push(e.data); };
+      rec.onstop = function(){
+        release();
+        if (!job.send) return;
+        let dur = Math.max(1, Math.round((Date.now() - job.started) / 1000));
+        let reader = new FileReader();
+        reader.onload = function(){ sendVoice(job.chatId, reader.result, dur); };
+        reader.readAsDataURL(new Blob(job.chunks, { type: rec.mimeType || type || 'audio/webm' }));
+      };
+      recording = job;
+      rec.start();
+      let label = recBanner.querySelector('span');
+      function tick(){
+        let sec = Math.round((Date.now() - job.started) / 1000);
+        label.textContent = '🔴 Merekam ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' (maks. 1 menit)';
+        if (sec >= 60) finishRecording();
+      }
+      tick();
+      job.timer = setInterval(tick, 500);
+      recBanner.style.display = 'flex';
+      updateSendIcon();
+    }).catch(function(){
+      micPending = false;
+      alert('Mikrofon tidak bisa dipakai. Izinkan akses mikrofon untuk situs ini.');
+    });
+  }
+  function stopRecording(send){
+    if (!recording) return;
+    let job = recording;
+    recording = null;
+    clearInterval(job.timer);
+    job.send = send;
+    job.rec.stop();
+    recBanner.style.display = 'none';
+    updateSendIcon();
+  }
+  function finishRecording(){ stopRecording(true); }
+  function cancelRecording(){ stopRecording(false); }
+
+  function sendVoice(chatId, dataUrl, dur){
+    let msgRef = db.ref('chats/' + chatId + '/messages').push();
+    let payload = { sender: currentUser.uid, senderName: currentUser.name, type: 'voice', audio: dataUrl, dur: dur,
+      text: '🎤 Pesan suara', createdAt: firebase.database.ServerValue.TIMESTAMP };
+    if (replyingTo){ payload.replyTo = replyingTo; cancelReply(); }
+    let updates = {};
+    updates['chats/' + chatId + '/messages/' + msgRef.key] = payload;
+    updates['chats/' + chatId + '/lastMessage'] = '🎤 Pesan suara';
+    updates['chats/' + chatId + '/lastMessageAt'] = firebase.database.ServerValue.TIMESTAMP;
+    db.ref().update(updates).catch(function(err){ alert('Gagal mengirim suara: ' + err.message); });
+  }
+
+  btnSendMsg.addEventListener('click', function(){
+    if (recording) finishRecording();
+    else if (btnSendMsg.dataset.mode === 'mic') startRecording();
+    else sendMessage();
+  });
   msgInput.addEventListener('keydown', function(e){
     if (e.key === 'Enter' && !e.shiftKey){
       e.preventDefault();
@@ -5003,10 +5144,12 @@
     }
   });
   function autoGrow(){
+    updateSendIcon();
     msgInput.style.height = 'auto';
     msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
   }
   msgInput.addEventListener('input', autoGrow);
+  updateSendIcon();
   msgInput.addEventListener('focus', function(){
     setTimeout(function(){
       syncViewportHeight();
