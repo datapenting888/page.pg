@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="dark light">
@@ -5378,17 +5378,25 @@
   });
 
 
-  // Android: paksa keyboard muncul saat kolom pesan diketuk.
-  if (/Android/i.test(navigator.userAgent)){
-    let ty = 0;
-    msgInput.addEventListener('touchstart', function(e){ ty = e.touches[0].clientY; }, { passive: true });
-    msgInput.addEventListener('touchend', function(e){
-      if (Math.abs(e.changedTouches[0].clientY - ty) > 10) return;
-      let keyboardShown = document.body.classList.contains('keyboard-open');
-      if (document.activeElement === msgInput && !keyboardShown) msgInput.blur();
-      msgInput.readOnly = false;
-      msgInput.focus();
+  // Pelacak masalah keyboard: buka chat.html?debug
+  if (/[?&]debug/.test(location.search)){
+    let box = document.createElement('pre'), lines = [];
+    box.style.cssText = 'position:fixed;left:0;top:70px;right:0;z-index:99999;margin:0;padding:6px;background:rgba(0,0,0,.85);color:#0f0;font:11px/1.3 monospace;white-space:pre-wrap;pointer-events:none';
+    document.body.appendChild(box);
+    let log = function(t){
+      lines.push(t); lines = lines.slice(-9);
+      box.textContent = 'v3 | ' + navigator.userAgent + '\n' + lines.join('\n');
+    };
+    let name = function(el){ return el ? (el.id || el.className || el.tagName) : '-'; };
+    log('siap, tinggi=' + innerHeight);
+    document.addEventListener('touchstart', function(e){
+      let p = e.touches[0];
+      log('sentuh: ' + name(e.target) + ' | teratas: ' + name(document.elementFromPoint(p.clientX, p.clientY)));
+    }, true);
+    ['focusin', 'focusout', 'click'].forEach(function(n){
+      document.addEventListener(n, function(e){ log(n + ': ' + name(e.target)); }, true);
     });
+    window.addEventListener('resize', function(){ log('tinggi=' + innerHeight + ' aktif=' + name(document.activeElement)); });
   }
 
   // Khusus HP: kunci zoom (iOS mengabaikan user-scalable=no) dan kecilkan huruf 2px.
