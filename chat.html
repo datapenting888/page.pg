@@ -2573,52 +2573,60 @@
         let u = allUsersData[uid] || {};
         ownerRow(u.name || 'Pengguna', u.email || uid, 'Hapus', function(){ deleteAccount(uid, u); });
       });
-      if (Object.keys(blocked).length) ownerText('panel-section-title', 'Sudah dihapus');
-      Object.keys(blocked).forEach(function(uid){
-        ownerRow(blocked[uid].name || 'Pengguna', blocked[uid].email || uid, 'Pulihkan', function(){ restoreAccount(uid); });
-      });
     }).catch(function(err){
       ownerText('empty-hint', 'Tidak bisa memuat: ' + err.message + '. Pastikan Rules baru sudah di-Publish.');
     });
   }
 
   function deleteAccount(uid, u){
-    if (!confirm('Hapus akun ' + (u.name || u.email || uid) + '? Ia tidak akan bisa memakai chat lagi.')) return;
-    db.ref('userChats/' + uid).once('value').then(function(snap){
+    if (!confirm('Hapus PERMANEN akun ' + (u.name || u.email || uid) + '?\nData dan chat pribadinya hilang dan tidak bisa dipulihkan.')) return;
+    Promise.all([
+      db.ref('userChats/' + uid).once('value'),
+      db.ref('dashboardUsers/' + uid).once('value')
+    ]).then(function(res){
       let up = {};
-      up['blockedUsers/' + uid] = { name: u.name || '', email: u.email || '', at: firebase.database.ServerValue.TIMESTAMP };
+      // Tanda ini hanya untuk menolak login lama; tidak menyimpan nama atau email.
+      up['blockedUsers/' + uid] = true;
       up['users/' + uid] = null;
       if (u.email) up['userIndex/' + emailKey(u.email)] = null;
       up['friends/' + uid] = null;
       up['friendRequests/' + uid] = null;
       up['userChats/' + uid] = null;
+      let privateChats = {};
       Object.keys(allUsersData).forEach(function(other){
         if (other === uid) return;
         up['friends/' + other + '/' + uid] = null;
         up['friendRequests/' + other + '/' + uid] = null;
+        privateChats[privateChatId(uid, other)] = other;
       });
-      // Riwayat pesan tetap ada untuk lawan bicara; akun ini hanya dikeluarkan.
-      Object.keys(snap.val() || {}).forEach(function(chatId){
-        up['chats/' + chatId + '/members/' + uid] = null;
+      Object.keys(res[0].val() || {}).forEach(function(chatId){
+        if (privateChats[chatId]){
+          up['chats/' + chatId] = null;
+          up['userChats/' + privateChats[chatId] + '/' + chatId] = null;
+        } else {
+          up['chats/' + chatId + '/members/' + uid] = null;
+        }
       });
-      up['dashboardUsers/' + uid + '/status'] = 'dihapus';
+      if (res[1].exists()) up['dashboardUsers/' + uid + '/status'] = 'dihapus';
       return db.ref().update(up);
     }).then(renderOwnerPanel)
       .catch(function(err){ alert('Gagal menghapus: ' + err.message); });
   }
 
-  function restoreAccount(uid){
-    let up = {};
-    up['blockedUsers/' + uid] = null;
-    up['dashboardUsers/' + uid + '/status'] = null;
-    db.ref().update(up).then(renderOwnerPanel)
-      .catch(function(err){ alert('Gagal memulihkan: ' + err.message); });
-  }
-
   document.getElementById('btnSettings').addEventListener('click', renderOwnerPanel);
 
+  // Akun yang sudah dihapus owner: hapus juga login-nya di Authentication (hanya bisa
+  // dilakukan oleh akun itu sendiri), sehingga emailnya bisa didaftarkan ulang dari nol.
   function rejectBlocked(){
-    return auth.signOut().then(function(){ showAuthError('Akun ini sudah dihapus oleh owner.'); });
+    let user = auth.currentUser;
+    if (!user) return Promise.resolve();
+    return user.delete().then(function(){
+      showAuthError('Akun ini sudah dihapus permanen. Untuk memakai lagi, daftar ulang.');
+    }).catch(function(){
+      return auth.signOut().then(function(){
+        showAuthError('Akun ini sudah dihapus owner. Masuk sekali lagi untuk menyelesaikan penghapusan.');
+      });
+    });
   }
 
   // Akun yang baru masuk lewat Google belum punya data di users/{uid} (pendaftaran email
