@@ -15,3 +15,23 @@ self.addEventListener('push', function(e){
     body: d.body || '', tag: d.chatId || 'chat', renotify: true, vibrate: [200, 100, 200]
   }));
 });
+
+// Simpan file aplikasi di HP agar buka/refresh cepat; versi baru diambil di latar belakang.
+self.addEventListener('fetch', function(e){
+  var req = e.request, url = new URL(req.url);
+  var own = url.origin === location.origin && /(\.html|manifest\.json|\/)$/.test(url.pathname) && url.pathname.indexOf('/__/') !== 0;
+  var lib = (url.host === 'www.gstatic.com' && url.pathname.indexOf('/firebasejs/') === 0) ||
+    url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com';
+  if (req.method !== 'GET' || !(own || lib)) return;
+  e.respondWith(caches.open('app-v2').then(function(cache){
+    return cache.match(req).then(function(hit){
+      var net = fetch(req).then(function(res){
+        if (res.ok || res.type === 'opaque') return cache.put(req, res.clone()).then(function(){ return res; });
+        return res;
+      });
+      if (!hit) return net;
+      e.waitUntil(net.catch(function(){}));
+      return hit;
+    });
+  }));
+});
