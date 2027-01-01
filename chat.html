@@ -639,6 +639,19 @@
   #searchBox::placeholder, #msgInput::placeholder{ color:rgba(255,255,255,.55); }
   .attach-btn-round{ color:#fff !important; }
 
+.msg-row{ touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .msg-row .bubble{ transition:transform .12s ease; }
+  .reply-quote{ display:flex; flex-direction:column; border-left:3px solid var(--accent-emas); background:rgba(127,127,127,.22); border-radius:6px; padding:3px 8px; margin-bottom:4px; font-size:12px; cursor:pointer; }
+  .forwarded-tag{ display:block; font-size:11px; font-style:italic; opacity:.7; }
+  .pinned-bar{ align-items:center; padding:8px 16px; font-size:12.5px; cursor:pointer; border-bottom:1px solid var(--border-soft); color:var(--text-light); overflow:hidden; white-space:nowrap; }
+  .pinned-bar span{ overflow:hidden; text-overflow:ellipsis; }
+  .msg-sheet{ position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; }
+  .msg-sheet-box{ width:230px; max-height:80%; overflow:auto; background:#1f1f22; color:#fff; border-radius:14px; }
+  .msg-sheet-box button{ display:flex; gap:14px; width:100%; padding:13px 16px; background:none; border:0; border-bottom:1px solid rgba(255,255,255,.1); color:#fff; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+  .msg-sheet-box button i{ font-style:normal; width:20px; text-align:center; }
+  .msg-sheet-box button.danger{ color:#ff5a6a; }
+  .msg-sheet-title{ padding:12px 16px; font-weight:700; font-size:13px; }
+
   /* ---------- Settings modal (Pengaturan Akun) ---------- */
   .settings-modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
   .settings-modal-head h2{ margin:0; }
@@ -4088,6 +4101,7 @@
     };
     let cbChanged = function(snap){ updateMessageInDOM(snap.key, snap.val()); };
     let cbRemoved = function(snap){ removeMessageFromDOM(snap.key); };
+    watchPinned(chatId);
     msgsRef.on('child_added', cbAdded);
     msgsRef.on('child_changed', cbChanged);
     msgsRef.on('child_removed', cbRemoved);
@@ -4096,6 +4110,9 @@
 
   function detachMessagesListener(){
     detachReadsListener();
+    unwatchPinned();
+    cancelReply();
+    closeSheet();
     if (!messagesListenerRef) return;
     messagesListenerRef.ref.off('child_added', messagesListenerRef.handlers.child_added);
     messagesListenerRef.ref.off('child_changed', messagesListenerRef.handlers.child_changed);
@@ -4304,48 +4321,241 @@
     });
   }
 
-  // Tekan & tahan (atau klik saat sedang dalam mode pilih) untuk
-  // memilih satu pesan; klik pesan lain untuk menambah pilihan.
+  // Tekan lama (atau klik kanan) membuka menu pesan; geser ke kanan untuk membalas.
   function attachRowSelectionHandlers(row, msgId){
-    let pressTimer = null;
-    let longPressFired = false;
-    let startX = 0, startY = 0;
-    const MOVE_TOLERANCE = 12; // px toleransi geser jari sebelum long-press dibatalkan
-    function startPress(e){
-      longPressFired = false;
-      let pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
-      startX = pt.clientX;
-      startY = pt.clientY;
-      clearTimeout(pressTimer);
-      pressTimer = setTimeout(function(){
-        longPressFired = true;
-        if (navigator.vibrate) { try { navigator.vibrate(15); } catch(e){} }
-        enterSelectionMode();
-        toggleSelectMessage(msgId);
+    let timer = null, handled = false, down = false, dx = 0, x0 = 0, y0 = 0;
+    let bubble = row.querySelector('.bubble');
+    function point(e){ return (e.touches && e.touches[0]) ? e.touches[0] : e; }
+    function start(e){
+      if (e.button > 0) return;
+      let pt = point(e);
+      down = true; handled = false; dx = 0; x0 = pt.clientX; y0 = pt.clientY;
+      clearTimeout(timer);
+      if (selectionMode) return;
+      timer = setTimeout(function(){
+        handled = true; down = false;
+        if (navigator.vibrate) { try { navigator.vibrate(15); } catch(err){} }
+        openMsgMenu(msgId);
       }, 420);
     }
-    function cancelPress(){
-      clearTimeout(pressTimer);
-    }
-    function movePress(e){
-      let pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
-      let dx = Math.abs(pt.clientX - startX);
-      let dy = Math.abs(pt.clientY - startY);
-      if (dx > MOVE_TOLERANCE || dy > MOVE_TOLERANCE){
-        clearTimeout(pressTimer);
+    function move(e){
+      if (!down) return;
+      let pt = point(e), mx = pt.clientX - x0, my = pt.clientY - y0;
+      if (Math.abs(mx) > 12 || Math.abs(my) > 12) clearTimeout(timer);
+      if (!selectionMode && mx > 12 && mx > Math.abs(my) * 1.5){
+        dx = Math.min(mx, 80);
+        bubble.style.transform = 'translateX(' + dx + 'px)';
       }
     }
-    row.addEventListener('mousedown', startPress);
-    row.addEventListener('mouseup', cancelPress);
-    row.addEventListener('mouseleave', cancelPress);
-    row.addEventListener('touchstart', startPress, { passive: true });
-    row.addEventListener('touchend', cancelPress);
-    row.addEventListener('touchcancel', cancelPress);
-    row.addEventListener('touchmove', movePress, { passive: true });
-    row.addEventListener('click', function(){
-      if (longPressFired){ longPressFired = false; return; }
-      if (selectionMode) toggleSelectMessage(msgId);
+    function end(e){
+      clearTimeout(timer);
+      if (dx > 0) handled = true;
+      if (down && dx >= 55 && e.type !== 'touchcancel') startReply(msgId);
+      down = false; dx = 0;
+      bubble.style.transform = '';
+    }
+    row.addEventListener('mousedown', start);
+    row.addEventListener('mousemove', move);
+    row.addEventListener('mouseup', end);
+    row.addEventListener('mouseleave', end);
+    row.addEventListener('touchstart', start, { passive: true });
+    row.addEventListener('touchmove', move, { passive: true });
+    row.addEventListener('touchend', end);
+    row.addEventListener('touchcancel', end);
+    row.addEventListener('contextmenu', function(e){
+      e.preventDefault();
+      clearTimeout(timer); down = false;
+      if (!selectionMode) openMsgMenu(msgId);
     });
+    row.addEventListener('click', function(e){
+      if (handled){ handled = false; e.stopPropagation(); e.preventDefault(); return; }
+      if (selectionMode) toggleSelectMessage(msgId);
+    }, true);
+  }
+
+  // ---------- Balas, teruskan, salin, sematkan, hapus ----------
+  let replyingTo = null;
+  let pinnedListener = null;
+
+  function el_(tag, cls, text){
+    let n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function messagePreview(m){
+    if (m.type === 'animemoji') return m.emoji;
+    if (m.type === 'image') return m.isEmoji ? 'Emoji' : '📷 Foto';
+    let t = m.text || '';
+    return t.length > 80 ? t.slice(0, 80) + '…' : t;
+  }
+  function senderLabel(m){
+    if (m.sender === currentUser.uid) return 'Anda';
+    return (personInfo(m.sender) || {}).name || m.senderName || 'Pengguna';
+  }
+
+  let replyBanner = el_('div', 'edit-banner');
+  replyBanner.style.display = 'none';
+  let replyText = el_('div', 'edit-banner-text');
+  let replyClose = el_('button', 'icon-btn', '✕');
+  replyClose.setAttribute('aria-label', 'Batal balas');
+  replyClose.addEventListener('click', cancelReply);
+  replyBanner.appendChild(replyText);
+  replyBanner.appendChild(replyClose);
+  editBanner.parentNode.insertBefore(replyBanner, editBanner);
+
+  let pinnedBar = el_('div', 'pinned-bar');
+  pinnedBar.style.display = 'none';
+  let messagesArea = document.getElementById('messagesWrap');
+  messagesArea.parentNode.insertBefore(pinnedBar, messagesArea);
+
+  function startReply(msgId){
+    let item = messageEls[msgId];
+    if (!item) return;
+    if (editingMessageId) cancelEditMessage();
+    replyingTo = { id: msgId, name: item.data.senderName || '', sender: item.data.sender, text: messagePreview(item.data) };
+    replyText.innerHTML = '';
+    replyText.appendChild(el_('span', '', 'Membalas ' + senderLabel(item.data)));
+    replyText.appendChild(el_('span', 'edit-banner-preview', replyingTo.text));
+    replyBanner.style.display = 'flex';
+    msgInput.focus();
+  }
+  function cancelReply(){
+    replyingTo = null;
+    replyBanner.style.display = 'none';
+  }
+
+  function jumpToMessage(id){
+    let item = messageEls[id];
+    if (!item){ alert('Pesan itu sudah tidak ada di tampilan.'); return; }
+    if (item.row.scrollIntoView) item.row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    item.row.classList.add('selected');
+    setTimeout(function(){ if (!selectedIds[id]) item.row.classList.remove('selected'); }, 1200);
+  }
+
+  function decorateBubble(row, m){
+    let bubble = row.querySelector('.bubble');
+    let anchor = bubble.querySelector('.sender');
+    anchor = anchor ? anchor.nextSibling : bubble.firstChild;
+    if (m.forwarded) bubble.insertBefore(el_('span', 'forwarded-tag', '↪ Diteruskan'), anchor);
+    if (m.replyTo){
+      let quote = el_('span', 'reply-quote');
+      quote.appendChild(el_('b', '', senderLabel({ sender: m.replyTo.sender, senderName: m.replyTo.name })));
+      quote.appendChild(el_('span', '', m.replyTo.text || ''));
+      quote.addEventListener('click', function(){ if (!selectionMode) jumpToMessage(m.replyTo.id); });
+      bubble.insertBefore(quote, anchor);
+    }
+  }
+
+  function watchPinned(chatId){
+    unwatchPinned();
+    let ref = db.ref('chats/' + chatId + '/pinned');
+    let watch = { ref: ref, chatId: chatId, value: null };
+    watch.handler = function(snap){
+      watch.value = snap.val();
+      pinnedBar.innerHTML = '';
+      pinnedBar.style.display = watch.value ? 'flex' : 'none';
+      if (watch.value) pinnedBar.appendChild(el_('span', '', '📌 ' + watch.value.text));
+    };
+    pinnedListener = watch;
+    ref.on('value', watch.handler);
+  }
+  function unwatchPinned(){
+    if (pinnedListener){
+      pinnedListener.ref.off('value', pinnedListener.handler);
+    }
+    pinnedListener = null;
+    pinnedBar.style.display = 'none';
+  }
+  pinnedBar.addEventListener('click', function(){
+    if (pinnedListener && pinnedListener.value) jumpToMessage(pinnedListener.value.id);
+  });
+
+  function copyText(text){
+    function fallback(){
+      let area = el_('textarea');
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch(err){}
+      area.remove();
+      if (!ok) alert('Gagal menyalin.');
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(fallback);
+    else fallback();
+  }
+
+  function closeSheet(){
+    let old = document.getElementById('msgSheet');
+    if (old) old.remove();
+  }
+  function openSheet(title, items){
+    closeSheet();
+    let back = el_('div', 'msg-sheet');
+    back.id = 'msgSheet';
+    let box = el_('div', 'msg-sheet-box');
+    if (title) box.appendChild(el_('div', 'msg-sheet-title', title));
+    items.forEach(function(item){
+      let btn = el_('button', item.danger ? 'danger' : '');
+      btn.type = 'button';
+      btn.appendChild(el_('i', '', item.icon));
+      btn.appendChild(el_('span', '', item.label));
+      btn.addEventListener('click', function(){ closeSheet(); item.run(); });
+      box.appendChild(btn);
+    });
+    back.appendChild(box);
+    // Abaikan klik dari jari yang baru saja diangkat setelah tekan lama.
+    let openedAt = Date.now();
+    back.addEventListener('click', function(e){ if (e.target === back && Date.now() - openedAt > 400) closeSheet(); });
+    document.body.appendChild(back);
+  }
+
+  function openForward(m){
+    let items = Object.keys(chatsIndex).map(function(chatId){
+      let chat = chatsIndex[chatId];
+      let other = Object.keys(chat.members || {}).filter(function(u){ return u !== currentUser.uid; })[0];
+      let name = chat.type === 'group' ? (chat.name || 'Grup') : ((personInfo(other) || {}).name || 'Pengguna');
+      return { icon: '➤', label: name, run: function(){ forwardTo(chatId, m); } };
+    });
+    openSheet(items.length ? 'Teruskan ke' : 'Belum ada obrolan', items);
+  }
+  function forwardTo(chatId, m){
+    let msgRef = db.ref('chats/' + chatId + '/messages').push();
+    let payload = { sender: currentUser.uid, senderName: currentUser.name, text: m.text || '',
+      createdAt: firebase.database.ServerValue.TIMESTAMP, forwarded: true };
+    ['type', 'imageData', 'isEmoji', 'emoji'].forEach(function(k){ if (m[k] !== undefined) payload[k] = m[k]; });
+    let updates = {};
+    updates['chats/' + chatId + '/messages/' + msgRef.key] = payload;
+    updates['chats/' + chatId + '/lastMessage'] = messagePreview(m);
+    updates['chats/' + chatId + '/lastMessageAt'] = firebase.database.ServerValue.TIMESTAMP;
+    db.ref().update(updates).then(function(){ alert('Pesan diteruskan.'); })
+      .catch(function(err){ alert('Gagal meneruskan: ' + err.message); });
+  }
+
+  function openMsgMenu(msgId){
+    let item = messageEls[msgId];
+    if (!item) return;
+    let m = item.data, chatId = activeChatId;
+    let isText = !m.type && !!m.text;
+    let isPinned = !!(pinnedListener && pinnedListener.value && pinnedListener.value.id === msgId);
+    let items = [
+      { icon: '↩', label: 'Balas', run: function(){ startReply(msgId); } },
+      { icon: '↪', label: 'Teruskan', run: function(){ openForward(m); } }
+    ];
+    if (isText) items.push({ icon: '⧉', label: 'Salin', run: function(){ copyText(m.text); } });
+    items.push({ icon: '📌', label: isPinned ? 'Lepas sematan' : 'Sematkan', run: function(){
+      db.ref('chats/' + chatId + '/pinned').set(isPinned ? null : { id: msgId, text: messagePreview(m) })
+        .catch(function(err){ alert('Gagal menyematkan: ' + err.message); });
+    } });
+    if (isText && m.sender === currentUser.uid) items.push({ icon: '✎', label: 'Edit', run: function(){
+      enterSelectionMode(); toggleSelectMessage(msgId); btnEditSelectedMsg.click();
+    } });
+    items.push({ icon: '☑', label: 'Pilih', run: function(){ enterSelectionMode(); toggleSelectMessage(msgId); } });
+    items.push({ icon: '🗑', label: 'Hapus', danger: true, run: function(){
+      enterSelectionMode(); toggleSelectMessage(msgId); btnDeleteSelectedMsg.click(); exitSelectionMode();
+    } });
+    openSheet('', items);
   }
 
   function appendMessage(m, msgId){
@@ -4376,6 +4586,7 @@
         openImageViewer(m.imageData);
       });
     }
+    decorateBubble(row, m);
     messagesWrap.appendChild(row);
     messagesWrap.scrollTop = messagesWrap.scrollHeight;
     messageEls[msgId] = { row: row, data: m };
@@ -4407,6 +4618,10 @@
     if (editingMessageId === msgId) cancelEditMessage();
     el.row.remove();
     delete messageEls[msgId];
+    if (replyingTo && replyingTo.id === msgId) cancelReply();
+    if (pinnedListener && pinnedListener.value && pinnedListener.value.id === msgId){
+      db.ref('chats/' + pinnedListener.chatId + '/pinned').set(null);
+    }
   }
 
   const btnAttachPhoto = document.getElementById('btnAttachPhoto');
@@ -4730,6 +4945,7 @@
       text: text,
       createdAt: firebase.database.ServerValue.TIMESTAMP
     };
+    if (replyingTo){ payload.replyTo = replyingTo; cancelReply(); }
     let updates = {};
     updates['chats/' + activeChatId + '/messages/' + msgRef.key] = payload;
     updates['chats/' + activeChatId + '/lastMessage'] = text.length > 60 ? text.slice(0,60) + '…' : text;
