@@ -1501,6 +1501,7 @@
   .arch-row{display:block;width:100%;padding:14px 18px;background:none;border:0;color:inherit;text-align:left;font:inherit;font-weight:600;cursor:pointer}
   .chat-input-row{position:relative;z-index:20}
   #msgInput{-webkit-user-select:text;user-select:text;pointer-events:auto;touch-action:manipulation;position:relative;z-index:1}
+  html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>
 </head>
 <body>
@@ -3477,7 +3478,7 @@
     selChatId = null; selBar.classList.remove('show');
     track(db.ref('users/' + currentUser.uid + '/chatPrefs'), 'value', function(snap){
       chatPrefs = snap.val() || {};
-      renderChatList();
+      scheduleChatList();
     });
     track(db.ref('userChats/' + currentUser.uid), 'value', function(snap){
       let chatIds = Object.keys(snap.val() || {});
@@ -3500,7 +3501,7 @@
           } else {
             delete chatsIndex[chatId];
           }
-          renderChatList();
+          scheduleChatList();
           if (activeChatId === chatId){
             if (val){
               updateChatHeader();
@@ -3512,7 +3513,7 @@
               closeActiveChat();
             }
           }
-        }, function(){ delete chatRefs[chatId]; delete chatsIndex[chatId]; renderChatList(); });
+        }, function(){ delete chatRefs[chatId]; delete chatsIndex[chatId]; scheduleChatList(); });
       });
     });
   }
@@ -3629,6 +3630,18 @@
         navigator.serviceWorker.getRegistration().then(function(reg){ if (reg) reg.showNotification(title, opt); else plain(); });
       } else plain();
     });
+  }
+
+  // Gabungkan banyak pembaruan data jadi satu gambar ulang agar HP tidak lemot.
+  let chatListTimer = null;
+  function scheduleChatList(){
+    if (chatListTimer) return;
+    chatListTimer = setTimeout(function(){
+      chatListTimer = null;
+      if (!currentUser) return;
+      renderChatList();
+      if (document.getElementById('searchBox').value.trim()) runSearch();
+    }, 80);
   }
 
   function renderChatList(){
@@ -5355,6 +5368,26 @@
       messagesWrap.scrollTop = messagesWrap.scrollHeight;
     }, 300);
   });
+
+
+  // Khusus HP: kunci zoom (iOS mengabaikan user-scalable=no) dan kecilkan huruf 2px.
+  if (IS_PHONE){
+    ['gesturestart','gesturechange'].forEach(function(n){
+      document.addEventListener(n, function(e){ e.preventDefault(); }, { passive: false });
+    });
+    document.addEventListener('touchmove', function(e){ if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    (function shrink(rules){
+      Array.prototype.forEach.call(rules, function(rule){
+        if (rule.style){
+          let v = rule.style.getPropertyValue('font-size');
+          if (/^[\d.]+px$/.test(v)) rule.style.setProperty('font-size', Math.max(9, parseFloat(v) - 2) + 'px', rule.style.getPropertyPriority('font-size'));
+        }
+        if (rule.cssRules) shrink(rule.cssRules);
+      });
+    })(Array.prototype.reduce.call(document.querySelectorAll('style'), function(all, el){
+      return el.sheet ? all.concat(Array.from(el.sheet.cssRules)) : all;
+    }, []));
+  }
 
 })();
 </script>
