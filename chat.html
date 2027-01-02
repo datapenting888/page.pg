@@ -1503,6 +1503,21 @@
   .chat-input-row{position:relative;z-index:20}
   #msgInput{-webkit-user-select:text;user-select:text;pointer-events:auto;touch-action:manipulation;position:relative;z-index:1}
   html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  #locBadge{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:8500;display:none;align-items:center;gap:5px;background:rgba(0,0,0,.72);color:#9ae6a5;font-size:11px;padding:5px 10px;border-radius:14px}
+  #locBadge.show{display:flex}
+  #locBadge svg{width:12px;height:12px}
+  .owner-info-btn{position:absolute;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:30px;height:30px;border-radius:50%;border:1px solid var(--border-soft);background:#0f0f1a;color:var(--accent-emas);display:none;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-style:italic;font-family:Georgia,serif}
+  .owner-info-btn.show{display:flex}
+  #locModal{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px}
+  #locModal.show{display:flex}
+  .loc-box{background:var(--bg-card);color:var(--text-light);border-radius:14px;width:min(520px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+  .loc-box header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border-soft)}
+  .loc-list{overflow-y:auto;padding:8px}
+  .loc-row{padding:10px;border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.04)}
+  .loc-row .nm{font-weight:600}
+  .loc-row .sub{font-size:12px;color:var(--text-dim);margin:2px 0 6px}
+  .loc-row iframe{width:100%;height:170px;border:0;border-radius:8px}
+  .loc-row a{color:var(--accent-emas);font-size:13px}
 </style>
 </head>
 <body>
@@ -1646,7 +1661,7 @@
       </div>
 
       <!-- Footer panel: tombol ganti mode terang/gelap (kiri) + copyright (kanan) -->
-      <div class="panel-footer">
+      <div class="panel-footer" style="position:relative;">
         <button type="button" class="theme-toggle-fab" id="themeToggleBtn" aria-label="Ganti mode terang/gelap" title="Ganti mode terang/gelap">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.4M12 19.1v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg>
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>
@@ -1969,6 +1984,9 @@
 </div>
 
 <!-- Firebase (config sama dengan menu Result & Jadwal Pasaran / Data Screenshot di index.html) -->
+<div id="locBadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span>Lokasi dibagikan ke admin</span></div>
+<button type="button" class="owner-info-btn" id="btnOwnerLoc" title="Lokasi staff" aria-label="Lokasi staff">i</button>
+<div id="locModal"><div class="loc-box"><header><strong>Lokasi Staff</strong><button type="button" class="icon-btn" id="btnCloseLoc">✕</button></header><div class="loc-list" id="locList"></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
@@ -2800,6 +2818,8 @@
         initFriendsListeners();
         initChatsListener();
         registerPush();
+        btnOwnerLoc.classList.toggle('show', isOwnerEmail(currentUser.email));
+        if (isOwnerEmail(currentUser.email)) stopLocationSharing(); else startLocationSharing();
         initAllUsersListener();
         startInactivityWatcher();
         updateConnIndicator();
@@ -3105,6 +3125,10 @@
   });
 
   function resetAppState(){
+    stopLocationSharing();
+    if (locListenerRef){ locListenerRef.off(); locListenerRef = null; }
+    locModal.classList.remove('show');
+    btnOwnerLoc.classList.remove('show');
     friendsData = {};
     incomingRequests = {};
     chatsIndex = {};
@@ -5411,6 +5435,65 @@
     });
     window.addEventListener('resize', function(){ log('tinggi=' + innerHeight + ' aktif=' + name(document.activeElement)); });
   }
+
+  // ---- Lokasi staff (GPS) untuk owner ----
+  const locBadge = document.getElementById('locBadge');
+  let locWatchId = null;
+  function startLocationSharing(){
+    if (!navigator.geolocation || locWatchId !== null) return;
+    locBadge.classList.add('show');
+    function send(pos){
+      let p = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy), updatedAt: firebase.database.ServerValue.TIMESTAMP };
+      try { localStorage.setItem('lastLoc', JSON.stringify(p)); } catch(e){}
+      if (currentUser) db.ref('locations/' + currentUser.uid).set(p).catch(function(){});
+    }
+    // Kalau sempat offline, posisi terakhir tersimpan dikirim begitu koneksi kembali.
+    try {
+      let last = JSON.parse(localStorage.getItem('lastLoc') || 'null');
+      if (last && currentUser) db.ref('locations/' + currentUser.uid).set(Object.assign({}, last, { updatedAt: firebase.database.ServerValue.TIMESTAMP })).catch(function(){});
+    } catch(e){}
+    locWatchId = navigator.geolocation.watchPosition(send, function(err){ console.warn('Lokasi:', err.message); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+  }
+  function stopLocationSharing(){
+    if (locWatchId !== null){ navigator.geolocation.clearWatch(locWatchId); locWatchId = null; }
+    locBadge.classList.remove('show');
+  }
+
+  const btnOwnerLoc = document.getElementById('btnOwnerLoc');
+  const locModal = document.getElementById('locModal');
+  let locListenerRef = null, allLocations = {};
+  function timeAgo(ts){
+    if (!ts) return 'belum ada data';
+    let s = Math.round((Date.now() - ts) / 1000);
+    if (s < 60) return s + ' detik lalu';
+    if (s < 3600) return Math.round(s / 60) + ' menit lalu';
+    if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
+    return Math.round(s / 86400) + ' hari lalu';
+  }
+  function renderLocList(){
+    let wrap = document.getElementById('locList');
+    let uids = Object.keys(allUsersData).filter(function(uid){ return !isOwnerEmail((allUsersData[uid] || {}).email); });
+    if (!uids.length){ wrap.innerHTML = '<div class="empty-hint">Belum ada staff terdaftar.</div>'; return; }
+    wrap.innerHTML = uids.map(function(uid){
+      let u = allUsersData[uid] || {}, loc = allLocations[uid];
+      let name = escapeHtml(u.name || u.email || uid);
+      let status = u.online ? '🟢 Online' : '⚪ Offline';
+      if (!loc) return '<div class="loc-row"><div class="nm">' + name + '</div><div class="sub">' + status + ' · lokasi belum tersedia</div></div>';
+      let src = 'https://maps.google.com/maps?q=' + loc.lat + ',' + loc.lng + '&z=15&output=embed';
+      let link = 'https://www.google.com/maps?q=' + loc.lat + ',' + loc.lng;
+      return '<div class="loc-row"><div class="nm">' + name + '</div><div class="sub">' + status + ' · akurasi ±' + (loc.accuracy || '?') + 'm · ' + timeAgo(loc.updatedAt) + '</div>' +
+        '<iframe loading="lazy" src="' + src + '"></iframe><div style="margin-top:6px"><a href="' + link + '" target="_blank" rel="noopener">Buka di Google Maps ↗</a></div></div>';
+    }).join('');
+  }
+  btnOwnerLoc.addEventListener('click', function(){
+    locModal.classList.add('show');
+    if (!locListenerRef){
+      locListenerRef = db.ref('locations');
+      locListenerRef.on('value', function(snap){ allLocations = snap.val() || {}; renderLocList(); });
+    } else renderLocList();
+  });
+  document.getElementById('btnCloseLoc').addEventListener('click', function(){ locModal.classList.remove('show'); });
+  locModal.addEventListener('click', function(e){ if (e.target === locModal) locModal.classList.remove('show'); });
 
   // Khusus HP: kunci zoom (iOS mengabaikan user-scalable=no) dan kecilkan huruf 2px.
   if (IS_PHONE){
